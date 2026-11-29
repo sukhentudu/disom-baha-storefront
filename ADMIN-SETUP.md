@@ -14,6 +14,7 @@ project for logins and data. The website itself stays on GitHub Pages.
 | Chat | Live conversations with customers who sign in with Google; replies are also emailed |
 | Reviews | Approve, hide or delete reviews from customers whose order has shipped |
 | Content | Announcement bar text, catalog note, and plant care journal guides |
+| Pages | Every headline, text, button and photo on the homepage, the logos, the footer line, the WhatsApp number, and the Delivery & plant promise page |
 | SEO | Search titles and descriptions for each page, a site check for broken links and images, and a sitemap |
 | Analytics | Daily page views, top pages, top plants, where visitors come from |
 | Uptime | Live check of the website and database, plus GitHub's hourly checks |
@@ -211,6 +212,17 @@ replace the sample review.
 **Search.** The database also has a typo-tolerant product search
 (`search_products`). The storefront doesn't need it while the catalog is small;
 it is ready for when there are a few hundred plants.
+
+## 9. Editing the website's text and photos
+
+**Pages** in the admin panel lists every piece of the homepage (banner, promises, category tiles, section headings, plant care, help and contact), the logos, the footer line, the WhatsApp number and the Delivery & plant promise page. Change any box and click **Save changes**; the website shows the new version straight away.
+
+- Wrap a word in `*stars*` for the green italic style, and press Enter for a new line.
+- Clearing a text box hides that text. **Original** next to a changed box puts the website's first version back.
+- Photos: click **Upload photo** (PNG, JPG or WebP, up to 5 MB) or paste an `https://` address.
+- The policy page has sections you can add, remove and reorder. Leave an empty line between paragraphs.
+
+Plants, journal guides, the announcement bar and footer contact details stay where they were: **Products** and **Content**.
 
 ## Adding another admin
 

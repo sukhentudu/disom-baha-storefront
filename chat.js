@@ -15,7 +15,8 @@
     integrity: "sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O"
   };
   const STORAGE_KEY = `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
-  const WHATSAPP = "https://wa.me/918348938263";
+  // The number can be changed in Admin → Pages; script.js shares the settings.
+  const whatsappUrl = () => `https://wa.me/${String(window.DISOM_BAHA_SETTINGS?.whatsapp_number || "918348938263").replace(/\D/g, "") || "918348938263"}`;
   const params = new URLSearchParams(window.location.search);
   const returningFromGoogle = params.has("code") || /access_token=|error_description=/.test(window.location.hash);
   const askedToOpen = params.get("chat") === "open" || returningFromGoogle;
@@ -195,7 +196,7 @@
           <p>Questions about plants, delivery or an order? Sign in with Google so we can reply and keep your conversation safe.</p>
           <button class="chat-google" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6c1.9-5.6 7.2-9.7 13.6-9.7z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.4-.8-3-.8-4.8s.3-3.3.8-4.8l-7.8-6C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.4 0-11.7-4.1-13.6-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
           <p class="chat-error" role="alert"></p>
-          <a class="chat-alt" href="${WHATSAPP}" target="_blank" rel="noopener noreferrer">Prefer WhatsApp? Chat there instead ↗</a>
+          <a class="chat-alt" href="${whatsappUrl()}" target="_blank" rel="noopener noreferrer">Prefer WhatsApp? Chat there instead ↗</a>
         </div>`;
       $(".chat-google", body).addEventListener("click", signIn);
       return;
