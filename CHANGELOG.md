@@ -2,6 +2,18 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-11-29 (CMS Phase 2 begins)
+
+### CMS — Phase 2, increment 1 (database core)
+- Added CMS pages, site-wide globals (header, footer, theme, site), reusable sections, redirects, version history and an audit log (`supabase/upgrade-2026-11-cms-core.sql`, also appended to `schema.sql`).
+- Draft → publish → restore runs in database functions; publishing is one transaction, so a failed publish leaves the last good version live.
+- Visitors read published content only, through `cms_get_page`, `cms_list_published` and `cms_get_globals`. Only admins can write; the live copy changes only through the publish functions.
+- Added a repeatable SQL test suite for a local Postgres (`supabase/tests/run-local.sh`): 50 checks covering privacy of drafts, permissions, validation of unsafe links/styles/script, publish, restore, redirects and audit.
+- No existing table, function or record was changed.
+
+### Pull requests settled before Phase 2
+- #12 (handover docs) merged. #13 (homepage history) merged after its database functions were verified identical to production. #8 closed: since the hero became a carousel, its rule no longer applied.
+
 ## 2026-11-29
 
 ### Development workflow
