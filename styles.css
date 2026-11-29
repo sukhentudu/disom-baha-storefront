@@ -40,7 +40,7 @@ img { display: block; width: 100%; }
 .cart-count { position: absolute; top: 0; right: -2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 50%; background: #a5b28a; color: white; display: grid; place-items: center; font-size: 11px; }
 .mobile-menu-toggle { display: none; }
 
-.hero { min-height: 555px; display: grid; grid-template-columns: 47% 53%; padding: 0 6.5%; position: relative; background: #e9eadf; overflow: hidden; }
+.hero { min-height: 555px; display: grid; grid-template-columns: 47% 53%; padding: 0 6.5%; position: relative; background: #e9eadf; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .hero-copy { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 55px 8% 70px 0; position: relative; z-index: 1; }
 .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--terracotta); font-size: 12px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
 .eyebrow-line { width: 24px; height: 1px; background: currentColor; }
