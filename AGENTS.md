@@ -1,6 +1,6 @@
 # AGENTS.md — instructions for any AI coding agent working on Disom Baha
 
-Read this whole file before changing anything. Then read `AI_HANDOVER.md` (handover protocol between AI tools), `PROJECT_STATUS.md`, `DEVELOPMENT_RULES.md`, `CHANGELOG.md` and, for CMS work, `docs/cms/README.md` (all in the website folder / repository root).
+Read this whole file before changing anything. Then read the handover documents in `docs/ai-handover-system/`: `AI_HANDOVER.md` (handover protocol between AI tools), `PROJECT_STATUS.md`, `DEVELOPMENT_RULES.md`, `CHANGELOG.md` and, for CMS work, `docs/cms/README.md` (all in the website folder / repository root).
 
 ## The project in one paragraph
 
@@ -35,6 +35,7 @@ Disom Baha (https://disombaha.com) is an Indian online plant shop. The website i
 | `supabase/schema.sql` | Full database setup, safe to re-run. `supabase/upgrade-*.sql` are the individual upgrades (already applied to production). |
 | `supabase/functions/shop/` | Edge Function (Deno/TypeScript): Razorpay create/verify/webhook, contact form, chat, order emails. Deployed separately to Supabase. |
 | `supabase/tests/` | SQL tests on a throwaway local Postgres (`run-local.sh`). |
+| `docs/ai-handover-system/` | Handover protocol, project status, development rules, changelog. |
 | `docs/cms/README.md` | CMS content model, publishing and public API. |
 | `.github/workflows/pages.yml` | Publishes the site to GitHub Pages on every push to `main`. |
 | `.github/workflows/uptime.yml` | Hourly uptime/SSL/database check. |
@@ -82,4 +83,4 @@ Progress:
 - Phase 2.1 (CMS database core: pages, globals, reusable sections, redirects, versions, audit log, publish/restore functions, public read functions): done, live in the database, code in pull request #14.
 - Next: 2.2 admin MFA · 2.3 move all colours onto CSS variables (no visible change) · 2.4 categories, collections, product images, extra product fields · 2.5 media library + image optimisation. Then phases 3–10: dashboard, content management screens, visual builder, visual editor, headless API, theme/SEO/publishing, testing, docs.
 
-Work in small, tested pull requests and update `CHANGELOG.md` and `PROJECT_STATUS.md` with each one.
+Work in small, tested pull requests and update `docs/ai-handover-system/CHANGELOG.md` and `docs/ai-handover-system/PROJECT_STATUS.md` with each one.

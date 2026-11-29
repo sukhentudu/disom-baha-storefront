@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-11-29 (CMS Phase 2 begins)
 
+### Documentation
+- Moved the handover documents (`AI_HANDOVER.md`, `PROJECT_STATUS.md`, `DEVELOPMENT_RULES.md`, `CHANGELOG.md`) from the repository root into `docs/ai-handover-system/`, as requested in the CMS brief. `AGENTS.md` points to the new location.
+
 ### CMS — Phase 2, increment 1 (database core)
 - Added CMS pages, site-wide globals (header, footer, theme, site), reusable sections, redirects, version history and an audit log (`supabase/upgrade-2026-11-cms-core.sql`, also appended to `schema.sql`).
 - Draft → publish → restore runs in database functions; publishing is one transaction, so a failed publish leaves the last good version live.
