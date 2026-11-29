@@ -69,6 +69,7 @@
         <a href="#chat" data-nav="chat">Chat <span class="nav-badge" id="badge-chat" hidden></span></a>
         <a href="#reviews" data-nav="reviews">Reviews <span class="nav-badge" id="badge-reviews" hidden></span></a>
         <a href="#content" data-nav="content">Content</a>
+        <a href="#pages" data-nav="pages">Pages</a>
         <a href="#seo" data-nav="seo">SEO</a>
         <a href="#analytics" data-nav="analytics">Analytics</a>
         <a href="#uptime" data-nav="uptime">Uptime</a>
@@ -168,6 +169,15 @@
           <div class="card-head"><h2>Journal guides</h2><button class="btn btn-primary" type="button" id="posts-add">New guide</button></div>
           <div class="table-wrap"><table class="data-table" id="posts-table"></table></div>
         </div>
+      </section>
+
+      <section class="panel" data-section="pages" hidden>
+        <header class="panel-head"><h1>Pages</h1><a class="btn btn-small" id="pages-view" href="../" target="_blank" rel="noopener">View website ↗</a></header>
+        <p class="hint">Change the words, photos, logo, WhatsApp number and the delivery &amp; plant promise page. Wrap a word in <strong>*stars*</strong> for the green italic style, and press Enter for a new line. Clearing a text box hides that text on the website. <strong>Original</strong> puts the website's first version back. Changes go live as soon as you save.</p>
+        <form id="pages-form">
+          <div id="pages-groups"><div class="card muted">Loading the current page text…</div></div>
+          <div class="pages-savebar"><span class="muted" id="pages-status"></span><button class="btn btn-primary" type="submit">Save changes</button></div>
+        </form>
       </section>
 
       <section class="panel" data-section="seo" hidden>

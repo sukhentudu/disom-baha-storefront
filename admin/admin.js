@@ -183,7 +183,7 @@ function setupAuthForms() {
 
 const sections = {
   dashboard: loadDashboard, orders: loadOrders, products: loadProducts, customers: loadCustomers,
-  messages: loadMessages, chat: loadChat, reviews: loadReviews, content: loadContent, seo: loadSeo, analytics: loadAnalytics, uptime: loadUptime, team: loadTeam
+  messages: loadMessages, chat: loadChat, reviews: loadReviews, pages: loadPages, content: loadContent, seo: loadSeo, analytics: loadAnalytics, uptime: loadUptime, team: loadTeam
 };
 
 function route() {
@@ -661,6 +661,215 @@ function setupReviews() {
       if (set === "delete") await run(db.from("reviews").delete().eq("id", id));
       else await run(db.from("reviews").update({ status: set }).eq("id", id));
       await loadReviews();
+    });
+  });
+}
+
+// ─── Pages (editable website text and photos) ──────────────────────────────
+// The website's own HTML holds the original text. A saved setting with the
+// same key replaces it; fields left at the original are not stored at all.
+
+const DEFAULT_WHATSAPP = "918348938263";
+const T = (key, label, hint = "") => ({ key, label, hint, type: "text" });
+const L = (key, label, hint = "") => ({ key, label, hint, type: "long" });
+const I = (key, label, hint = "") => ({ key, label, hint, type: "image" });
+const PAGE_GROUPS = [
+  { title: "Homepage: top banner", page: "index.html", fields: [
+    T("hero_eyebrow", "Small line above the headline"), L("hero_title", "Headline"), L("hero_text", "Text under the headline"),
+    T("hero_button", "Main button"), T("hero_link", "Second link"), T("hero_note", "Note"), T("hero_note_strong", "Note, bold line"),
+    I("hero_image", "Banner photo", "A tall or square photo works best."), T("hero_caption_small", "Photo caption, small"), T("hero_caption_big", "Photo caption, large"),
+    T("hero_stamp_top", "Round stamp, top word"), T("hero_stamp_bottom", "Round stamp, bottom words")] },
+  { title: "Homepage: three promises", page: "index.html", fields: [1, 2, 3].flatMap((n) => [T(`promise_${n}_title`, `Promise ${n}`), T(`promise_${n}_text`, `Promise ${n}, small text`)]) },
+  { title: "Homepage: categories", page: "index.html", fields: [
+    T("categories_eyebrow", "Small line above the heading"), L("categories_title", "Heading"),
+    ...[1, 2, 3, 4, 5].flatMap((n) => [L(`category_${n}_title`, `Tile ${n} name`), I(`category_${n}_image`, `Tile ${n} photo`)])] },
+  { title: "Homepage: section headings", page: "index.html", fields: [
+    T("bestsellers_eyebrow", "Plant list, small line"), L("bestsellers_title", "Plant list heading"),
+    T("reviews_eyebrow", "Reviews, small line"), L("reviews_title", "Reviews heading", "Shown once you approve a 4 or 5 star review."),
+    T("journal_eyebrow", "Journal, small line"), L("journal_title", "Journal heading")] },
+  { title: "Homepage: plant care section", page: "index.html", fields: [
+    T("care_eyebrow", "Small line above the heading"), L("care_title", "Heading"), L("care_text", "Text"), T("care_button", "Button"), I("care_image", "Photo")] },
+  { title: "Homepage: help and contact", page: "index.html", fields: [
+    T("help_eyebrow", "Help band, small line"), L("help_title", "Help band heading"), L("help_text", "Help band text"), T("help_button", "Help band button"),
+    T("contact_eyebrow", "Contact form, small line"), L("contact_title", "Contact form heading"), L("contact_text", "Contact form text")] },
+  { title: "Every page: logo, footer and WhatsApp", page: "index.html", fields: [
+    I("logo_image", "Logo at the top", "Use a PNG with a transparent background."), I("logo_footer_image", "Logo in the dark footer", "A light-coloured version reads best on the dark green."),
+    T("footer_tagline", "Footer line"),
+    { key: "whatsapp_number", label: "WhatsApp number", hint: "With country code, digits only, for example 918348938263. Used by every WhatsApp button.", type: "phone" }] },
+  { title: "Delivery & plant promise page", page: "policies.html", fields: [
+    T("policy_eyebrow", "Small line above the heading"), L("policy_title", "Heading"), L("policy_intro", "Introduction"),
+    T("policy_badge", "Label under the introduction", "Clear it to hide the label."),
+    { key: "policy_sections", label: "Sections", hint: "Leave an empty line between paragraphs.", type: "sections" },
+    T("policy_help", "Line next to the WhatsApp button")] }
+];
+
+const pages = { defaults: {}, saved: {}, ready: false };
+
+function elementToMarkup(element) {
+  let text = "";
+  element.childNodes.forEach((node) => {
+    if (node.nodeType === Node.TEXT_NODE) text += node.textContent.replace(/\s+/g, " ");
+    else if (node.nodeName === "BR") text += "\n";
+    else if (node.nodeName === "EM") text += `*${node.textContent.trim()}*`;
+    else text += node.textContent.replace(/\s+/g, " ");
+  });
+  return text.split("\n").map((line) => line.trim()).join("\n").trim();
+}
+
+async function loadPageDefaults() {
+  const defaults = { whatsapp_number: DEFAULT_WHATSAPP };
+  for (const file of ["index.html", "policies.html"]) {
+    const html = await fetch(new URL(`../${file}`, window.location.href), { cache: "no-store" }).then((r) => r.text());
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("[data-c]").forEach((el) => { defaults[el.dataset.c] ??= elementToMarkup(el); });
+    doc.querySelectorAll("[data-c-src]").forEach((el) => { defaults[el.dataset.cSrc] ??= el.getAttribute("src") || ""; });
+    doc.querySelectorAll("[data-c-bg]").forEach((el) => {
+      defaults[el.dataset.cBg] ??= ((el.getAttribute("style") || "").match(/url\(['"]?([^'")]+)['"]?\)/) || [])[1] || "";
+    });
+    doc.querySelectorAll("[data-c-sections]").forEach((el) => {
+      defaults[el.dataset.cSections] ??= JSON.stringify([...el.querySelectorAll(".policy-card")].map((card) => ({
+        title: card.querySelector("h2")?.textContent.trim() || "",
+        body: [...card.querySelectorAll("p")].map((p) => elementToMarkup(p)).join("\n\n")
+      })));
+    });
+  }
+  return defaults;
+}
+
+const pageValue = (key) => (Object.prototype.hasOwnProperty.call(pages.saved, key) ? pages.saved[key] : pages.defaults[key] ?? "");
+
+function sectionItemMarkup(item = { title: "", body: "" }) {
+  return `<div class="policy-item">
+    <label>Section heading<input type="text" data-policy="title" maxlength="120" value="${esc(item.title)}"></label>
+    <label>Text<textarea data-policy="body" rows="5" maxlength="4000">${esc(item.body)}</textarea></label>
+    <div class="policy-item-actions"><button class="btn btn-small" type="button" data-policy-move="-1">Move up</button><button class="btn btn-small" type="button" data-policy-move="1">Move down</button><button class="btn btn-small btn-danger" type="button" data-policy-remove>Remove section</button></div>
+  </div>`;
+}
+
+function pageFieldMarkup(field) {
+  const value = pageValue(field.key);
+  const head = `<div class="page-field-head"><span>${esc(field.label)}${field.hint ? ` <small>${esc(field.hint)}</small>` : ""}</span><button class="restore" type="button" data-restore="${esc(field.key)}">Original</button></div>`;
+  if (field.type === "image") {
+    return `<div class="page-field" data-field="${esc(field.key)}" data-type="image">${head}
+      <div class="page-image${field.key.startsWith("logo") ? " is-logo" : ""}${field.key === "logo_footer_image" ? " is-dark" : ""}"><img alt="" src="${esc(resolveImage(value))}"><div class="page-image-actions">
+        <input type="text" name="${esc(field.key)}" value="${esc(value)}" maxlength="500" aria-label="${esc(field.label)} address">
+        <label class="btn btn-small file-btn">Upload photo<input type="file" accept="image/png,image/jpeg,image/webp" data-page-upload="${esc(field.key)}"></label>
+      </div></div></div>`;
+  }
+  if (field.type === "sections") {
+    let items = [];
+    try { items = JSON.parse(value || "[]"); } catch { items = []; }
+    return `<div class="page-field" data-field="${esc(field.key)}" data-type="sections">${head}
+      <div class="policy-editor">${items.map((item) => sectionItemMarkup(item)).join("")}</div>
+      <div><button class="btn btn-small" type="button" data-policy-add>Add section</button></div></div>`;
+  }
+  const control = field.type === "long"
+    ? `<textarea name="${esc(field.key)}" rows="${Math.min(6, Math.max(2, String(value).split("\n").length + 1))}" maxlength="1000">${esc(value)}</textarea>`
+    : `<input type="text" name="${esc(field.key)}" value="${esc(value)}" maxlength="${field.type === "phone" ? 20 : 300}"${field.type === "phone" ? ' inputmode="numeric"' : ""}>`;
+  return `<div class="page-field" data-field="${esc(field.key)}" data-type="${esc(field.type)}">${head}${control}</div>`;
+}
+
+function readPageField(wrapper) {
+  if (wrapper.dataset.type === "sections") {
+    return JSON.stringify($$(".policy-item", wrapper).map((item) => ({
+      title: $('[data-policy="title"]', item).value.trim(),
+      body: $('[data-policy="body"]', item).value.trim()
+    })).filter((item) => item.title || item.body));
+  }
+  const input = $("input[type=text], textarea", wrapper);
+  return wrapper.dataset.type === "phone" ? input.value.replace(/\D/g, "") : input.value.trim();
+}
+
+function refreshPageField(wrapper) {
+  const key = wrapper.dataset.field;
+  const changed = readPageField(wrapper) !== String(pages.defaults[key] ?? "").trim();
+  wrapper.classList.toggle("is-changed", changed);
+  $(".restore", wrapper).hidden = !changed;
+  if (wrapper.dataset.type === "image") $("img", wrapper).src = resolveImage(readPageField(wrapper));
+}
+
+async function loadPages() {
+  const [defaults, rows] = await Promise.all([loadPageDefaults(), run(db.from("site_settings").select("key,value"))]);
+  pages.defaults = defaults;
+  pages.saved = Object.fromEntries(rows.map((row) => [row.key, row.value]));
+  $("#pages-groups").innerHTML = PAGE_GROUPS.map((group, index) => `<details class="card page-group"${index === 0 ? " open" : ""}>
+    <summary>${esc(group.title)}</summary>${group.fields.map(pageFieldMarkup).join("")}
+    <p class="hint"><a href="../${group.page}" target="_blank" rel="noopener">Open this page ↗</a></p></details>`).join("");
+  $$("#pages-groups [data-field]").forEach(refreshPageField);
+  $("#pages-status").textContent = "";
+  pages.ready = true;
+}
+
+function setupPages() {
+  const form = $("#pages-form");
+  form.addEventListener("input", (event) => {
+    const wrapper = event.target.closest("[data-field]");
+    if (wrapper) refreshPageField(wrapper);
+    $("#pages-status").textContent = "Unsaved changes";
+  });
+  form.addEventListener("click", (event) => {
+    const restore = event.target.closest("[data-restore]");
+    const add = event.target.closest("[data-policy-add]");
+    const remove = event.target.closest("[data-policy-remove]");
+    const move = event.target.closest("[data-policy-move]");
+    const wrapper = event.target.closest("[data-field]");
+    if (restore) {
+      const field = PAGE_GROUPS.flatMap((g) => g.fields).find((f) => f.key === restore.dataset.restore);
+      const saved = pages.saved;
+      pages.saved = { ...saved };
+      delete pages.saved[field.key];
+      wrapper.outerHTML = pageFieldMarkup(field);
+      pages.saved = saved;
+      refreshPageField($(`[data-field="${field.key}"]`, form));
+    } else if (add) {
+      $(".policy-editor", wrapper).insertAdjacentHTML("beforeend", sectionItemMarkup());
+    } else if (remove) {
+      remove.closest(".policy-item").remove();
+    } else if (move) {
+      const item = move.closest(".policy-item");
+      const sibling = move.dataset.policyMove === "-1" ? item.previousElementSibling : item.nextElementSibling;
+      if (sibling) move.dataset.policyMove === "-1" ? sibling.before(item) : sibling.after(item);
+    } else return;
+    if (wrapper?.isConnected) refreshPageField(wrapper);
+    $("#pages-status").textContent = "Unsaved changes";
+  });
+  form.addEventListener("change", async (event) => {
+    const input = event.target.closest("[data-page-upload]");
+    if (!input) return;
+    const wrapper = input.closest("[data-field]");
+    const button = input.closest(".file-btn");
+    button.classList.add("is-busy");
+    try {
+      $("input[type=text]", wrapper).value = await uploadImage(input.files[0], "pages");
+      refreshPageField(wrapper);
+      $("#pages-status").textContent = "Photo uploaded. Save to put it on the website.";
+    } catch (error) { toast(error.message, true); }
+    finally { input.value = ""; button.classList.remove("is-busy"); }
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!pages.ready) return;
+    const upserts = [];
+    const removals = [];
+    for (const wrapper of $$("[data-field]", form)) {
+      const key = wrapper.dataset.field;
+      const value = readPageField(wrapper);
+      if (wrapper.dataset.type === "image" && value && !/^(https:\/\/[^\s"'()<>]+|assets\/[\w./-]+)$/i.test(value)) {
+        toast("Photos must be uploaded, or be an https:// address.", true); wrapper.closest("details").open = true; return;
+      }
+      if (wrapper.dataset.type === "phone" && value && (value.length < 10 || value.length > 15)) {
+        toast("The WhatsApp number needs the country code, for example 918348938263.", true); wrapper.closest("details").open = true; return;
+      }
+      if (value === String(pages.defaults[key] ?? "").trim()) { if (key in pages.saved) removals.push(key); }
+      else if (pages.saved[key] !== value) upserts.push({ key, value });
+    }
+    withBusy($("button[type=submit]", form), async () => {
+      if (upserts.length) await run(db.from("site_settings").upsert(upserts));
+      if (removals.length) await run(db.from("site_settings").delete().in("key", removals));
+      upserts.forEach(({ key, value }) => { pages.saved[key] = value; });
+      removals.forEach((key) => { delete pages.saved[key]; });
+      $("#pages-status").textContent = upserts.length || removals.length ? "Saved. The website shows the new version now." : "Nothing to save.";
+      toast(upserts.length || removals.length ? "Pages saved" : "Nothing changed");
     });
   });
 }
@@ -1210,6 +1419,7 @@ function start() {
   setupMessages();
   setupChat();
   setupReviews();
+  setupPages();
   setupContent();
   setupSeo();
   setupTeam();

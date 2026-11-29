@@ -246,3 +246,26 @@ a.mini-row:hover { color: var(--terracotta); }
   .chat-admin:not(.has-current) .chat-conversation { display: none; }
   .chat-back { display: inline-flex; }
 }
+
+/* Pages editor */
+.page-group { margin-bottom: 12px; }
+.page-group > summary { cursor: pointer; font-weight: 600; font-size: 16px; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+.page-group > summary::after { content: "Show"; color: var(--ink-soft); font-weight: 400; font-size: 13px; }
+.page-group[open] > summary::after { content: "Hide"; }
+.page-group[open] > summary { margin-bottom: 14px; }
+.page-field { display: grid; gap: 6px; margin-bottom: 14px; }
+.page-field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; font-weight: 600; }
+.page-field-head small { font-weight: 400; color: var(--ink-soft); }
+.page-field .restore { background: none; border: 0; padding: 0; color: var(--ink-soft); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.page-field .restore[hidden] { display: none; }
+.page-field.is-changed > .page-field-head > span::after { content: " · changed"; color: #7a5410; font-weight: 400; }
+.page-field input[type=text], .page-field textarea { width: 100%; }
+.page-image { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
+.page-image img { width: 96px; height: 72px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); background: #eee; }
+.page-image-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.policy-editor { display: grid; gap: 10px; }
+.policy-item { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
+.policy-item-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pages-savebar { position: sticky; bottom: 0; display: flex; justify-content: flex-end; align-items: center; gap: 14px; padding: 12px 0; background: linear-gradient(transparent, var(--bg, #f6f5f0) 30%); }
+.page-image.is-logo img { object-fit: contain; padding: 6px; background: #fff; }
+.page-image.is-dark img { background: #233a2f; }

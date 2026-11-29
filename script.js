@@ -7,6 +7,8 @@ const SUPABASE_KEY = String(SITE_CONFIG.supabaseAnonKey || "").trim();
 const supabaseReady = Boolean(SUPABASE_URL && SUPABASE_KEY);
 let catalog = window.DISOM_BAHA_CATALOG || {};
 let siteSettings = {};
+let whatsappNumber = WHATSAPP_NUMBER;
+const CONTENT_CACHE_KEY = "disom-baha-content-v1";
 // "whatsapp": order requests are sent to the concierge on WhatsApp.
 // "razorpay": customers pay online (chosen in the admin panel under Content).
 let checkoutMode = "whatsapp";
@@ -311,6 +313,8 @@ async function loadSiteContent() {
       supabaseRequest(`page_seo?select=title,description&path=eq.${encodeURIComponent(page)}`)
     ]);
     siteSettings = Object.fromEntries((settings || []).map((row) => [row.key, row.value]));
+    applyPageContent(siteSettings);
+    try { localStorage.setItem(CONTENT_CACHE_KEY, JSON.stringify(siteSettings)); } catch { /* Not available. */ }
     if (seo?.[0]?.title) document.title = seo[0].title;
     setMetaDescription(seo?.[0]?.description);
   } catch { return; }
@@ -699,7 +703,7 @@ document.querySelector("#send-order-whatsapp")?.addEventListener("click", async 
     `Address: ${pendingOrder.address}, ${pendingOrder.city}, ${pendingOrder.state} ${pendingOrder.pincode}`,
     "", "Please confirm stock, PIN-code serviceability, final amount, insurance coverage, and official payment instructions. Please use this request reference in your confirmation."
   ].join("\n");
-  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
   if (supabaseReady && !pendingOrder.recorded && !pendingOrder.sendWithoutSaving) {
     const label = button.innerHTML;
@@ -724,9 +728,89 @@ document.querySelector("#send-order-whatsapp")?.addEventListener("click", async 
   openWhatsApp(url);
 });
 
-document.querySelectorAll('[data-whatsapp="concierge"]').forEach((link) => {
-  link.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Disom Baha, I would like help with a plant order.")}`;
-});
+// ─── Editable page content (Admin → Pages) ──────────────────────────────────
+// Elements marked data-c / data-c-src / data-c-bg / data-c-sections show the
+// text written in the HTML until the owner saves their own version, which is
+// stored in site_settings under the same key. An empty saved text hides the
+// element; an empty saved image keeps the original photo.
+
+const originalContent = new Map();
+
+// *word* → italic accent, a new line → line break. Everything else is text.
+function contentMarkup(text) {
+  return escapeHtml(text).replace(/\*([^*\n]+)\*/g, "<em>$1</em>").replace(/\r?\n/g, "<br>");
+}
+
+function safeImageUrl(value) {
+  const url = String(value || "").trim();
+  if (/^https:\/\/[^\s"'()<>]+$/i.test(url) || /^assets\/[\w./-]+$/.test(url)) return url;
+  return "";
+}
+
+function remember(element, value) {
+  if (!originalContent.has(element)) originalContent.set(element, value);
+  return originalContent.get(element);
+}
+
+function formatWhatsapp(digits) {
+  return digits.length === 12 && digits.startsWith("91") ? `+91 ${digits.slice(2, 7)} ${digits.slice(7)}` : `+${digits}`;
+}
+
+function applyWhatsappLinks() {
+  const saved = String(siteSettings.whatsapp_number || "").replace(/\D/g, "");
+  whatsappNumber = saved.length >= 10 && saved.length <= 15 ? saved : WHATSAPP_NUMBER;
+  document.querySelectorAll('[data-whatsapp="concierge"]').forEach((link) => {
+    link.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Hi Disom Baha, I would like help with a plant order.")}`;
+  });
+  document.querySelectorAll("[data-whatsapp-label]").forEach((label) => { label.textContent = `WhatsApp ${formatWhatsapp(whatsappNumber)}`; });
+}
+
+function renderPolicySections(container, sections) {
+  container.innerHTML = sections.map((section, index) => {
+    const paragraphs = String(section.body || "").split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
+      .map((part) => `<p>${contentMarkup(part)}</p>`).join("");
+    return `<section class="policy-card"><span class="policy-number">${String(index + 1).padStart(2, "0")}</span><div><h2>${escapeHtml(section.title || "")}</h2>${paragraphs}</div></section>`;
+  }).join("");
+}
+
+function applyPageContent(settings) {
+  const has = (key) => Object.prototype.hasOwnProperty.call(settings, key);
+  document.querySelectorAll("[data-c]").forEach((element) => {
+    const original = remember(element, element.innerHTML);
+    const key = element.dataset.c;
+    if (has(key)) {
+      element.innerHTML = contentMarkup(settings[key]);
+      element.hidden = String(settings[key]).trim() === "";
+    } else {
+      element.innerHTML = original;
+      element.hidden = false;
+    }
+  });
+  document.querySelectorAll("[data-c-src]").forEach((image) => {
+    const original = remember(image, image.getAttribute("src"));
+    image.setAttribute("src", safeImageUrl(settings[image.dataset.cSrc]) || original);
+  });
+  document.querySelectorAll("[data-c-bg]").forEach((card) => {
+    const original = remember(card, card.style.getPropertyValue("--category-image"));
+    const url = safeImageUrl(settings[card.dataset.cBg]);
+    card.style.setProperty("--category-image", url ? `url("${url}")` : original);
+  });
+  document.querySelectorAll("[data-c-sections]").forEach((container) => {
+    const original = remember(container, container.innerHTML);
+    let sections = null;
+    try { sections = JSON.parse(settings[container.dataset.cSections] || "null"); } catch { sections = null; }
+    if (Array.isArray(sections) && sections.length) renderPolicySections(container, sections);
+    else container.innerHTML = original;
+  });
+  applyWhatsappLinks();
+}
+
+// Show the owner's last-known content straight away, then refresh it.
+try {
+  const cached = JSON.parse(localStorage.getItem(CONTENT_CACHE_KEY) || "null");
+  if (cached && typeof cached === "object") { siteSettings = cached; applyPageContent(cached); }
+} catch { /* No cached content. */ }
+applyWhatsappLinks();
 
 const menuToggle = document.querySelector(".mobile-menu-toggle");
 const primaryNav = document.querySelector(".primary-nav");
