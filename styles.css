@@ -674,3 +674,6 @@ body.drawer-open { overflow: hidden; }
 @media (min-width: 1001px) {
   .detail-gallery { position: sticky; top: 96px; align-self: start; }
 }
+
+/* Category view of the shop: the trail sits above the section heading. */
+.shop-breadcrumbs { width: auto; margin: 0 0 18px; }
