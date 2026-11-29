@@ -247,7 +247,7 @@
         await loadSlider();
       });
       if (act === "delete") {
-        if (!window.confirm(`Delete the "${row.draft.plant_name}" slide? It disappears from the website straight away and can't be undone.`)) return;
+        if (!window.confirm(`Delete the "${row.draft.plant_name}" slide? It disappears from the website straight away. You can bring it back later from History & Backups.`)) return;
         withBusy(button, async () => {
           await run(db.from("hero_slides").delete().eq("id", row.id));
           toast("Slide deleted.");
@@ -506,7 +506,7 @@
     });
     $("#slide-delete").addEventListener("click", (event) => {
       const row = hs.slides.find((r) => r.id === hs.editing?.id);
-      if (!row || !window.confirm(`Delete the "${row.draft.plant_name}" slide? It disappears from the website straight away and can't be undone.`)) return;
+      if (!row || !window.confirm(`Delete the "${row.draft.plant_name}" slide? It disappears from the website straight away. You can bring it back later from History & Backups.`)) return;
       withBusy(event.currentTarget, async () => {
         await run(db.from("hero_slides").delete().eq("id", row.id));
         $("#slide-dialog").close();
@@ -890,18 +890,120 @@
     });
   }
 
+  // ─── History & Backups ────────────────────────────────────────────────────
+  // homepage_versions holds the last 20 live versions (saved by the database
+  // on every live change). Backups are the same JSON document as a file.
+
+  const history = { versions: [] };
+  const BACKUP_FORMAT = "disom-baha-homepage-backup";
+  const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
+
+  function liveSlidesOf(snapshot) {
+    return (snapshot?.slides || [])
+      .filter((s) => s && s.published && s.published.active !== false)
+      .map((s) => ({ ...s.published, id: s.id }))
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  }
+
+  function versionSummary(snapshot) {
+    const names = liveSlidesOf(snapshot).map((s) => s.plant_name);
+    return `${names.length} live slide${names.length === 1 ? "" : "s"}${names.length ? `: ${names.join(", ")}` : ""}`;
+  }
+
+  function versionPayload(snapshot) {
+    const settings = snapshot?.settings || {};
+    return { slides: liveSlidesOf(snapshot), slider: readSlider(settings.hero_slider_settings), sections: readSections(settings.homepage_sections), content: settings };
+  }
+
+  function backupFileName(date = new Date()) {
+    return `disom-baha-homepage-${istDay(date)}-${String(date.getHours()).padStart(2, "0")}${String(date.getMinutes()).padStart(2, "0")}.json`;
+  }
+
+  async function loadHistory() {
+    history.versions = await run(db.from("homepage_versions").select("id,created_at,created_by,reason,snapshot").order("id", { ascending: false }));
+    $("#history-list").innerHTML = history.versions.length ? history.versions.map((v, i) => `
+      <article class="version-row" data-version="${esc(v.id)}">
+        <div class="version-meta">
+          <strong>Version ${esc(v.id)}</strong>${i === 0 ? ' <span class="badge badge-ok">Live now</span>' : ""}
+          <span>${esc(v.reason || "Homepage updated")}</span>
+          <small class="muted">${dateTime(v.created_at)} · ${esc(v.created_by || "automatic")}</small>
+          <small class="muted">${esc(versionSummary(v.snapshot))}</small>
+        </div>
+        <div class="slide-actions">
+          <button class="btn btn-small" type="button" data-version-act="preview">Preview</button>
+          <button class="btn btn-small" type="button" data-version-act="download">Download</button>
+          <button class="btn btn-small btn-primary" type="button" data-version-act="restore"${i === 0 ? ' disabled title="This is what the website shows now"' : ""}>Restore</button>
+        </div>
+      </article>`).join("")
+      : '<p class="muted">No versions yet. One is saved the next time you publish a change.</p>';
+  }
+
+  async function afterRestore(message) {
+    await Promise.all([loadSettings(), loadHistory()]);
+    hs.slides = [];
+    toast(message);
+  }
+
+  function setupHistory() {
+    $("#history-list").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-version-act]");
+      if (!button) return;
+      const version = history.versions.find((v) => String(v.id) === button.closest("[data-version]").dataset.version);
+      if (!version) return;
+      const when = dateTime(version.created_at);
+      if (button.dataset.versionAct === "preview") {
+        openPreviewDialog(`Version ${version.id} · ${when}`, versionPayload(version.snapshot), null);
+      } else if (button.dataset.versionAct === "download") {
+        downloadFile(backupFileName(new Date(version.created_at)).replace(".json", `-v${version.id}.json`), JSON.stringify(version.snapshot, null, 2), "application/json");
+      } else if (window.confirm(`Put the live homepage back to version ${version.id} (${when})?\n\n${versionSummary(version.snapshot)}\n\nThe current homepage is saved first, so you can undo this.`)) {
+        withBusy(button, async () => {
+          await run(db.rpc("homepage_restore_version", { p_id: version.id }));
+          await afterRestore(`Version ${version.id} is live again.`);
+        });
+      }
+    });
+
+    $("#backup-download").addEventListener("click", (event) => withBusy(event.currentTarget, async () => {
+      const backup = await run(db.rpc("homepage_export"));
+      downloadFile(backupFileName(), JSON.stringify(backup, null, 2), "application/json");
+      toast("Backup downloaded. Keep the file somewhere safe.");
+    }));
+
+    $("#backup-upload").addEventListener("change", async (event) => {
+      const input = event.currentTarget;
+      const file = input.files[0];
+      input.value = "";
+      if (!file) return;
+      try {
+        if (file.size > MAX_BACKUP_BYTES) throw new Error("That file is too large to be a homepage backup.");
+        let backup;
+        try { backup = JSON.parse(await file.text()); } catch { throw new Error("That file isn't a backup (it couldn't be read)."); }
+        if (!backup || backup.format !== BACKUP_FORMAT || !Array.isArray(backup.slides) || typeof backup.settings !== "object") {
+          throw new Error("That file isn't a Disom Baha homepage backup.");
+        }
+        const taken = backup.taken_at ? dateTime(backup.taken_at) : "an unknown date";
+        if (!window.confirm(`Restore the homepage from "${file.name}" (saved ${taken})?\n\n${versionSummary(backup)}\n\nThe current homepage is saved first, so you can undo this.`)) return;
+        await run(db.rpc("homepage_restore", { p_snapshot: backup, p_label: file.name.slice(0, 80) }));
+        await afterRestore("Backup restored. The website shows it now.");
+      } catch (error) {
+        toast(error.message, true);
+      }
+    });
+  }
+
   // ─── Wiring ───────────────────────────────────────────────────────────────
 
-  Object.assign(sections, { slider: loadSlider, "home-sections": loadHomeSections, featured: loadFeatured, promos: loadPromos });
+  Object.assign(sections, { slider: loadSlider, "home-sections": loadHomeSections, featured: loadFeatured, promos: loadPromos, "home-history": loadHistory });
   setupSliderList();
   setupSliderSettings();
   setupSlideEditor();
   setupSections();
   setupFeatured();
   setupPromos();
+  setupHistory();
   $$("#slide-dialog, #preview-dialog").forEach((dialog) => dialog.addEventListener("close", () => {
     $$("iframe[data-preview-frame]", dialog).forEach((frame) => { frame.removeAttribute("src"); previewFrames.delete(frame); });
   }));
   // admin.js may have routed before this file loaded: route again if needed.
-  if (["#slider", "#home-sections", "#featured", "#promos"].includes(window.location.hash) && !$("#app-view").hidden) route();
+  if (["#slider", "#home-sections", "#featured", "#promos", "#home-history"].includes(window.location.hash) && !$("#app-view").hidden) route();
 })();

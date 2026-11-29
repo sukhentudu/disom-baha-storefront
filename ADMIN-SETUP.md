@@ -237,7 +237,7 @@ Everything on the homepage can be changed here without touching code.
 4. **Position on desktop / mobile**: move the sliders until the plant overlaps the headline the way you like. **In front of the headline** lets leaves cross the words; **Soft edges** helps photos that aren't transparent. The live preview on the right shows a computer and a phone as you type.
 5. **Save draft** keeps it private. **Save & publish** puts it on the website straight away. **Open full preview** shows the whole homepage with your drafts. Only you can see previews.
 
-On the slider list you can drag slides (or use ↑ ↓) to reorder, **Duplicate** a slide as a starting point, **Delete** (asks first; removes it from the website at once), or switch a slide **Active** off. Order changes and other draft edits wait until you click **Publish all changes**.
+On the slider list you can drag slides (or use ↑ ↓) to reorder, **Duplicate** a slide as a starting point, **Delete** (asks first; removes it from the website at once, but you can bring it back from **History & Backups**), or switch a slide **Active** off. Order changes and other draft edits wait until you click **Publish all changes**.
 
 **Slider settings** (under the list) apply as soon as you save: autoplay, seconds per slide (each slide can override it), crossfade or sideways slide, speed, looping, pausing on hover or after a visitor uses the controls, arrows, dots and the preview cards. **Use recommended settings** restores 7 seconds, crossfade, looping, arrows and dots on.
 
@@ -254,6 +254,20 @@ Tick the plants to list first in "The bestsellers" and order them. **Save & publ
 ### Promotional Banners
 
 Edit the announcement bar messages at the top of every page (remove them all to hide the bar), and the optional green **homepage banner** for an offer or season (off until you tick **Show this banner on the homepage**).
+
+### History & Backups (undo and safety copies)
+
+Admin → **Homepage Management → History & Backups**.
+
+- **Saved versions**: every change that reaches the live homepage is saved automatically. That includes publishing slides, deleting a slide, saving homepage or page text, sections, banners and featured plants. Saving a draft isn't saved here. Changes made within two minutes are kept as one version, and the newest 20 are kept. Each version shows when it was made, by whom, and which slides were live.
+  - **Preview** shows that version privately on a computer and a phone.
+  - **Restore** puts it back on the website. The current homepage is always saved first, so a restore can itself be undone.
+  - **Download** saves that version as a file.
+- **Download backup** saves the whole homepage (slides with their drafts, all website text, featured plants) as a `.json` file. Do this before big changes and now and then, and keep the files on your computer or Google Drive.
+- **Restore from file** loads such a file back. The file is checked first, and a file that isn't a Disom Baha backup or contains an unsafe link is refused without changing anything.
+- A restore never changes the payment or chat switches (Content), and never touches products, orders or customers apart from which plants are featured.
+
+The history lives in the `homepage_versions` table (admin-only). The safety backup taken before this feature was added is version 1.
 
 ### Starting slides
 
