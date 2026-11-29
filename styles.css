@@ -111,12 +111,16 @@ h1 em, h2 em { color: var(--sage); font-weight: 500; }
 .product-category { color: #899288; font-family: var(--serif); font-size: 12px; font-style: italic; }
 .product-info h3 { margin: 4px 0 0; font-family: var(--serif); font-size: 18px; font-weight: 500; }
 .product-price { padding-top: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.product-bottom { display: flex; justify-content: space-between; align-items: center; gap: 7px; padding-top: 10px; border-top: 1px solid #d2d8cb; }
-.care-note { color: #68776c; font-size: 11px; white-space: nowrap; }
+.product-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 7px; padding-top: 10px; border-top: 1px solid #d2d8cb; }
+.care-note { color: #68776c; font-size: 11px; min-width: 0; }
 .care-note span { color: var(--terracotta); margin-right: 3px; }
 .add-button { padding: 7px 0 7px 6px; border: 0; background: transparent; color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .add-button span { margin-left: 8px; font-size: 15px; color: var(--terracotta); vertical-align: -1px; }
 .add-button:hover { color: var(--terracotta); }
+@media (min-width: 721px) and (max-width: 1320px) {
+  .product-bottom { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .product-bottom .add-button { padding-left: 0; }
+}
 
 .care-feature { min-height: 415px; display: grid; grid-template-columns: 1fr 1fr; background: #f1f0e8; }
 .care-photo { min-height: 415px; overflow: hidden; background: #c8d0bf; }
