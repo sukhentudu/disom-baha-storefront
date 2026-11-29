@@ -7,6 +7,15 @@ const SUPABASE_KEY = String(SITE_CONFIG.supabaseAnonKey || "").trim();
 const supabaseReady = Boolean(SUPABASE_URL && SUPABASE_KEY);
 let catalog = window.DISOM_BAHA_CATALOG || {};
 let siteSettings = {};
+// Admin → Homepage Management → Preview opens index.html?preview=1. The draft
+// lives only in the admin's own browser (localStorage), never on the server.
+const HOMEPAGE_PREVIEW = (() => {
+  if (new URLSearchParams(window.location.search).get("preview") !== "1") return null;
+  try {
+    const draft = JSON.parse(localStorage.getItem("disom-baha-homepage-preview") || "null");
+    return draft && typeof draft === "object" ? draft : null;
+  } catch { return null; }
+})();
 let whatsappNumber = WHATSAPP_NUMBER;
 const CONTENT_CACHE_KEY = "disom-baha-content-v1";
 // "whatsapp": order requests are sent to the concierge on WhatsApp.
@@ -244,7 +253,8 @@ function catalogFromRows(rows) {
     potColors: Array.isArray(row.pot_colors) ? row.pot_colors : [],
     height: row.height, potDiameter: row.pot_diameter, includes: row.includes, stock: row.stock,
     categories: Array.isArray(row.categories) ? row.categories : [],
-    description: row.description, review: row.review, reviewBy: row.review_by
+    description: row.description, review: row.review, reviewBy: row.review_by,
+    isFeatured: Boolean(row.is_featured), featuredOrder: Number(row.featured_order) || 0
   }]));
 }
 
@@ -319,14 +329,23 @@ async function loadSiteContent() {
       supabaseRequest(`page_seo?select=title,description&path=eq.${encodeURIComponent(page)}`)
     ]);
     siteSettings = Object.fromEntries((settings || []).map((row) => [row.key, row.value]));
-    applyPageContent(siteSettings);
     try { localStorage.setItem(CONTENT_CACHE_KEY, JSON.stringify(siteSettings)); } catch { /* Not available. */ }
+    // A preview carries the complete intended settings (including removed ones).
+    if (HOMEPAGE_PREVIEW?.content) siteSettings = { ...HOMEPAGE_PREVIEW.content };
+    applyPageContent(siteSettings);
     if (seo?.[0]?.title) document.title = seo[0].title;
     setMetaDescription(seo?.[0]?.description);
   } catch { return; }
 
+  renderAnnouncement();
+}
+
+// The green strip at the top. Saved with no messages (Admin → Promotional
+// Banners), it is hidden; never saved, it keeps the page's own text.
+function renderAnnouncement() {
   const parts = String(siteSettings.announcement || "").split("|").map((part) => part.trim()).filter(Boolean);
   const bar = document.querySelector(".announcement");
+  if (bar) bar.hidden = !parts.length && Object.prototype.hasOwnProperty.call(siteSettings, "announcement");
   if (bar && parts.length) {
     bar.replaceChildren(...parts.flatMap((part, index) => {
       const span = document.createElement("span");
@@ -494,6 +513,8 @@ function renderCatalog() {
     const priceMatch = !price || (price === "under-500" && product.price < 500) || (price === "500-749" && product.price >= 500 && product.price < 750) || (price === "750-999" && product.price >= 750 && product.price < 1000) || (price === "1000-up" && product.price >= 1000);
     return searchMatch && categoryMatch && lightMatch && waterMatch && sizeMatch && priceMatch;
   });
+  // Featured plants (Admin → Homepage Management → Featured Plants) come first.
+  products.sort(([, a], [, b]) => (Number(b.isFeatured) - Number(a.isFeatured)) || (a.isFeatured && b.isFeatured ? a.featuredOrder - b.featuredOrder : 0));
   grid.innerHTML = products.map(([id, product]) => `<article class="product-card" data-product="${escapeHtml(id)}">
     ${productImageMarkup(product, id)}
     <button class="favorite-button" type="button" aria-label="Save ${escapeHtml(product.name)} to favourites" aria-pressed="false">♡</button>
@@ -516,15 +537,31 @@ function syncCategoryAddress() {
   const url = new URL(window.location.href);
   if (selectedCategory) url.searchParams.set("category", selectedCategory);
   else url.searchParams.delete("category");
+  Object.entries(FILTER_PARAMS).forEach(([name, selector]) => {
+    const value = document.querySelector(selector)?.value || "";
+    if (value) url.searchParams.set(name, value); else url.searchParams.delete(name);
+  });
   url.hash = "shop";
   try { history.replaceState(null, "", url); } catch { /* Not allowed here. */ }
   renderBreadcrumbs();
 }
 
+const FILTER_PARAMS = { light: "#filter-light", water: "#filter-water", price: "#filter-price", size: "#filter-size" };
+// Sets the shop filters from a collection link such as ?light=low or ?price=under-500.
+function applyFilterParams(params) {
+  Object.entries(FILTER_PARAMS).forEach(([name, selector]) => {
+    const select = document.querySelector(selector);
+    const value = params.get(name);
+    if (select && value && [...select.options].some((option) => option.value === value)) select.value = value;
+  });
+}
+
 function setupCatalogFilters() {
   const form = document.querySelector("#catalog-filters");
   if (!form) return;
-  const linkedCategory = new URLSearchParams(window.location.search).get("category");
+  const linkParams = new URLSearchParams(window.location.search);
+  const linkedCategory = linkParams.get("category");
+  applyFilterParams(linkParams);
   if (linkedCategory && /^[a-z0-9-]{1,40}$/.test(linkedCategory)) selectedCategory = linkedCategory;
   form.addEventListener("input", renderCatalog);
   form.addEventListener("change", renderCatalog);
@@ -536,6 +573,24 @@ function setupCatalogFilters() {
     renderCatalog();
     syncCategoryAddress();
     document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
+  }));
+  // Collection links in the menu: filter in place on the home page.
+  document.querySelectorAll("[data-collection]").forEach((link) => link.addEventListener("click", (event) => {
+    event.preventDefault();
+    form.reset();
+    selectedCategory = "";
+    setTimeout(() => {
+      applyFilterParams(new URLSearchParams(link.dataset.collection));
+      renderCatalog();
+      syncCategoryAddress();
+      document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
+    }, 0);
+  }));
+  // The search icon jumps to the plant search box.
+  document.querySelectorAll("[data-search-link]").forEach((link) => link.addEventListener("click", (event) => {
+    event.preventDefault();
+    document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => document.querySelector("#filter-search")?.focus({ preventScroll: true }), 450);
   }));
   document.querySelector("#product-grid")?.addEventListener("click", (event) => {
     const favorite = event.target.closest(".favorite-button");
@@ -768,6 +823,12 @@ function safeImageUrl(value) {
   return "";
 }
 
+// Links set in the admin panel: https://…, #section, a page like index.html#shop, or ?filters.
+function safeLinkUrl(value) {
+  const url = String(value || "").trim();
+  return /^(https:\/\/[^\s"'<>]+|#[A-Za-z0-9_-]*|[a-z0-9-]+\.html([?#][^\s"'<>]*)?|\?[^\s"'<>]*)$/.test(url) ? url : "";
+}
+
 function remember(element, value) {
   if (!originalContent.has(element)) originalContent.set(element, value);
   return originalContent.get(element);
@@ -807,6 +868,15 @@ function applyPageContent(settings) {
       element.hidden = false;
     }
   });
+  document.querySelectorAll("[data-c-plain]").forEach((element) => {
+    const original = remember(element, element.textContent);
+    const value = String(settings[element.dataset.cPlain] ?? "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
+    element.textContent = value || original;
+  });
+  document.querySelectorAll("[data-c-href]").forEach((link) => {
+    const original = remember(link, link.getAttribute("href"));
+    link.setAttribute("href", safeLinkUrl(settings[link.dataset.cHref]) || original);
+  });
   document.querySelectorAll("[data-c-src]").forEach((image) => {
     const original = remember(image, image.getAttribute("src"));
     image.setAttribute("src", safeImageUrl(settings[image.dataset.cSrc]) || original);
@@ -829,7 +899,7 @@ function applyPageContent(settings) {
 // Show the owner's last-known content straight away, then refresh it.
 try {
   const cached = JSON.parse(localStorage.getItem(CONTENT_CACHE_KEY) || "null");
-  if (cached && typeof cached === "object") { siteSettings = cached; applyPageContent(cached); }
+  if (cached && typeof cached === "object") { siteSettings = HOMEPAGE_PREVIEW?.content ? { ...HOMEPAGE_PREVIEW.content } : cached; applyPageContent(siteSettings); }
 } catch { /* No cached content. */ }
 applyWhatsappLinks();
 
@@ -848,6 +918,39 @@ if (menuToggle && primaryNav) {
     primaryNav.classList.remove("is-open");
   }));
 }
+
+// Categories and Collections drop-downs: open on click (and on hover with a mouse).
+const navMenus = [...document.querySelectorAll(".nav-menu")];
+function setNavMenu(menu, open) {
+  menu.classList.toggle("is-open", open);
+  menu.querySelector(".nav-menu-toggle")?.setAttribute("aria-expanded", String(open));
+}
+navMenus.forEach((menu) => {
+  const toggle = menu.querySelector(".nav-menu-toggle");
+  let hoverOpenedAt = 0;
+  toggle?.addEventListener("click", () => {
+    // A mouse opens the menu on hover; the click that follows should keep it open.
+    const justHovered = Date.now() - hoverOpenedAt < 700;
+    const open = justHovered || !menu.classList.contains("is-open");
+    navMenus.forEach((other) => setNavMenu(other, other === menu && open));
+  });
+  menu.addEventListener("mouseenter", () => {
+    if (!window.matchMedia("(hover: hover) and (min-width: 1001px)").matches || menu.classList.contains("is-open")) return;
+    hoverOpenedAt = Date.now();
+    setNavMenu(menu, true);
+  });
+  menu.addEventListener("mouseleave", () => { if (window.matchMedia("(hover: hover) and (min-width: 1001px)").matches) setNavMenu(menu, false); });
+  menu.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setNavMenu(menu, false)));
+  menu.addEventListener("focusout", (event) => { if (!menu.contains(event.relatedTarget)) setNavMenu(menu, false); });
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".nav-menu")) navMenus.forEach((menu) => setNavMenu(menu, false));
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const open = navMenus.find((menu) => menu.classList.contains("is-open"));
+  if (open) { setNavMenu(open, false); open.querySelector(".nav-menu-toggle")?.focus(); }
+});
 
 // ─── Online payment (Razorpay) ──────────────────────────────────────────────
 

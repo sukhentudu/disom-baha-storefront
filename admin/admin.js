@@ -673,28 +673,32 @@ const DEFAULT_WHATSAPP = "918348938263";
 const T = (key, label, hint = "") => ({ key, label, hint, type: "text" });
 const L = (key, label, hint = "") => ({ key, label, hint, type: "long" });
 const I = (key, label, hint = "") => ({ key, label, hint, type: "image" });
-const PAGE_GROUPS = [
-  { title: "Homepage: top banner", page: "index.html", fields: [
+// Homepage text, by section. Edited in Homepage Management → Homepage Sections.
+const HOMEPAGE_TEXT = {
+  hero: [
     T("hero_eyebrow", "Small line above the headline"), L("hero_title", "Headline"), L("hero_text", "Text under the headline"),
     T("hero_button", "Main button"), T("hero_link", "Second link"), T("hero_note", "Note"), T("hero_note_strong", "Note, bold line"),
     I("hero_image", "Banner photo", "A tall or square photo works best."), T("hero_caption_small", "Photo caption, small"), T("hero_caption_big", "Photo caption, large"),
-    T("hero_stamp_top", "Round stamp, top word"), T("hero_stamp_bottom", "Round stamp, bottom words")] },
-  { title: "Homepage: three promises", page: "index.html", fields: [1, 2, 3].flatMap((n) => [T(`promise_${n}_title`, `Promise ${n}`), T(`promise_${n}_text`, `Promise ${n}, small text`)]) },
-  { title: "Homepage: categories", page: "index.html", fields: [
+    T("hero_stamp_top", "Round stamp, top word"), T("hero_stamp_bottom", "Round stamp, bottom words")],
+  how: [L("how_title", "Heading"), ...[1, 2, 3, 4].map((n) => L(`how_${n}`, `Point ${n}`))],
+  promises: [1, 2, 3].flatMap((n) => [T(`promise_${n}_title`, `Promise ${n}`), T(`promise_${n}_text`, `Promise ${n}, small text`)]),
+  categories: [
     T("categories_eyebrow", "Small line above the heading"), L("categories_title", "Heading"),
-    ...[1, 2, 3, 4, 5].flatMap((n) => [L(`category_${n}_title`, `Tile ${n} name`), I(`category_${n}_image`, `Tile ${n} photo`)])] },
-  { title: "Homepage: section headings", page: "index.html", fields: [
-    T("bestsellers_eyebrow", "Plant list, small line"), L("bestsellers_title", "Plant list heading"),
-    T("reviews_eyebrow", "Reviews, small line"), L("reviews_title", "Reviews heading", "Shown once you approve a 4 or 5 star review."),
-    T("journal_eyebrow", "Journal, small line"), L("journal_title", "Journal heading")] },
-  { title: "Homepage: plant care section", page: "index.html", fields: [
-    T("care_eyebrow", "Small line above the heading"), L("care_title", "Heading"), L("care_text", "Text"), T("care_button", "Button"), I("care_image", "Photo")] },
-  { title: "Homepage: help and contact", page: "index.html", fields: [
-    T("help_eyebrow", "Help band, small line"), L("help_title", "Help band heading"), L("help_text", "Help band text"), T("help_button", "Help band button"),
-    T("contact_eyebrow", "Contact form, small line"), L("contact_title", "Contact form heading"), L("contact_text", "Contact form text")] },
-  { title: "Every page: logo, footer and WhatsApp", page: "index.html", fields: [
+    ...[1, 2, 3, 4, 5].flatMap((n) => [L(`category_${n}_title`, `Tile ${n} name`, n === 1 ? "Also used in the Categories menu." : ""), I(`category_${n}_image`, `Tile ${n} photo`)])],
+  shop: [T("bestsellers_eyebrow", "Small line above the heading"), L("bestsellers_title", "Heading")],
+  reviews: [T("reviews_eyebrow", "Small line above the heading"), L("reviews_title", "Heading", "Shown once you approve a 4 or 5 star review.")],
+  care: [T("care_eyebrow", "Small line above the heading"), L("care_title", "Heading"), L("care_text", "Text"), T("care_button", "Button"), I("care_image", "Photo")],
+  journal: [T("journal_eyebrow", "Small line above the heading"), L("journal_title", "Heading")],
+  help: [T("help_eyebrow", "Small line above the heading"), L("help_title", "Heading"), L("help_text", "Text"), T("help_button", "Button")],
+  contact: [T("contact_eyebrow", "Small line above the heading"), L("contact_title", "Heading"), L("contact_text", "Text")],
+  promo: [T("promo_eyebrow", "Small line above the heading"), L("promo_title", "Heading"), L("promo_text", "Text"), T("promo_button", "Button"),
+    T("promo_link", "Button link", "For example #shop, index.html?category=indoor#shop or https://…")]
+};
+
+const PAGE_GROUPS = [
+  { title: "Every page: logo, header, footer and WhatsApp", page: "index.html", fields: [
     I("logo_image", "Logo at the top", "Use a PNG with a transparent background."), I("logo_footer_image", "Logo in the dark footer", "A light-coloured version reads best on the dark green."),
-    T("footer_tagline", "Footer line"),
+    T("header_tagline", "Line next to the logo"), T("footer_tagline", "Footer line"),
     { key: "whatsapp_number", label: "WhatsApp number", hint: "With country code, digits only, for example 918348938263. Used by every WhatsApp button.", type: "phone" }] },
   { title: "Delivery & plant promise page", page: "policies.html", fields: [
     T("policy_eyebrow", "Small line above the heading"), L("policy_title", "Heading"), L("policy_intro", "Introduction"),
@@ -723,6 +727,7 @@ async function loadPageDefaults() {
     const doc = new DOMParser().parseFromString(html, "text/html");
     doc.querySelectorAll("[data-c]").forEach((el) => { defaults[el.dataset.c] ??= elementToMarkup(el); });
     doc.querySelectorAll("[data-c-src]").forEach((el) => { defaults[el.dataset.cSrc] ??= el.getAttribute("src") || ""; });
+    doc.querySelectorAll("[data-c-href]").forEach((el) => { defaults[el.dataset.cHref] ??= el.getAttribute("href") || ""; });
     doc.querySelectorAll("[data-c-bg]").forEach((el) => {
       defaults[el.dataset.cBg] ??= ((el.getAttribute("style") || "").match(/url\(['"]?([^'")]+)['"]?\)/) || [])[1] || "";
     });
@@ -1047,7 +1052,6 @@ async function loadContent() {
   state.settings = Object.fromEntries(settings.map((row) => [row.key, row.value]));
   state.posts = posts;
   const form = $("#settings-form");
-  form.announcement.value = state.settings.announcement || "";
   form.catalog_note.value = state.settings.catalog_note || "";
   form.checkout_mode.value = state.settings.checkout_mode === "razorpay" ? "razorpay" : "whatsapp";
   form.chat_enabled.value = state.settings.chat_enabled === "true" ? "true" : "false";
@@ -1078,7 +1082,6 @@ function setupContent() {
     const form = event.currentTarget;
     withBusy($("button[type=submit]", form), async () => {
       await run(db.from("site_settings").upsert([
-        { key: "announcement", value: form.announcement.value.trim() },
         { key: "catalog_note", value: form.catalog_note.value.trim() },
         { key: "checkout_mode", value: form.checkout_mode.value },
         { key: "chat_enabled", value: form.chat_enabled.value },
