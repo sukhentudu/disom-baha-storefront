@@ -21,7 +21,7 @@ a { color: inherit; text-decoration: none; }
 img { display: block; width: 100%; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-.announcement { min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--ink); color: #f7f4e9; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; }
+.announcement { min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--ink); color: #f7f4e9; font-size: 9px; letter-spacing: .09em; text-transform: uppercase; }
 .announcement-dot { color: #c0cc9b; font-size: 13px; }
 .site-header { height: 80px; padding: 0 6.5%; display: flex; align-items: center; justify-content: space-between; background: var(--cream); position: sticky; top: 0; z-index: 19; }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-family: var(--serif); font-size: 26px; letter-spacing: -.045em; }
@@ -56,6 +56,8 @@ h1 em, h2 em { color: var(--sage); font-weight: 500; }
 .text-link { display: inline-flex; align-items: center; gap: 11px; font-size: 11px; font-weight: 600; }
 .text-link span { transition: transform .2s; }
 .text-link:hover span { transform: translateX(4px); }
+/* Hide the hero's secondary link when its text is cleared in Admin → Pages. */
+.hero-actions .text-link:has(> [data-c][hidden]) { display: none; }
 .hero-note { margin-top: 38px; display: flex; align-items: center; gap: 12px; color: #68786d; font-size: 12px; line-height: 1.7; }
 .hero-note strong { color: var(--ink); font-weight: 500; }
 .note-icon { width: 30px; height: 30px; border: 1px solid #c5cabb; border-radius: 50%; display: grid; place-items: center; color: var(--terracotta); font-size: 15px; }
@@ -70,7 +72,7 @@ h1 em, h2 em { color: var(--sage); font-weight: 500; }
 .hero-index span:first-child { color: var(--terracotta); }
 .hero-index i { width: 34px; height: 1px; background: #a9b0a4; }
 
-.promise-row { padding: 24px 8%; display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); background: var(--paper); }
+.promise-row { padding: 14px 8%; display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); background: var(--paper); }
 .promise { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 3px 12px; }
 .promise + .promise { border-left: 1px solid var(--line); }
 .promise-icon { width: 34px; height: 34px; border: 1px solid #d6ddcb; border-radius: 50%; display: grid; place-items: center; color: var(--sage); font-size: 16px; }
@@ -78,7 +80,11 @@ h1 em, h2 em { color: var(--sage); font-weight: 500; }
 .promise strong { font-size: 11px; font-weight: 600; }
 .promise small { margin-top: 4px; color: #859087; font-size: 11px; }
 .section { padding-left: 8%; padding-right: 8%; }
-.categories-section { padding-top: 64px; padding-bottom: 90px; }
+.categories-section { padding-top: 10px; padding-bottom: 7px; }
+@media (min-width: 721px) {
+  .categories-section .section-heading { margin-bottom: 22px; }
+  .categories-section .section-heading h2 { margin-top: 0; }
+}
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
 .section-heading h2, .care-copy h2, .newsletter h2 { margin: 10px 0 0; font-family: var(--serif); font-size: clamp(31px, 3.5vw, 46px); font-weight: 500; line-height: 1.15; letter-spacing: -.04em; }
 .section-heading > .text-link { margin-bottom: 8px; }
@@ -89,7 +95,7 @@ h1 em, h2 em { color: var(--sage); font-weight: 500; }
 .category-number { align-self: flex-end; font-size: 11px; letter-spacing: .1em; opacity: .8; }
 .category-title { font-family: var(--serif); font-size: clamp(18px, 1.8vw, 24px); line-height: 1.12; }
 .category-arrow { position: absolute; bottom: 15px; right: 13px; font-size: 14px; opacity: .85; }
-.bestsellers-section { background: #e9eadf; padding: 78px 0 84px; }
+.bestsellers-section { background: #e9eadf; padding: 0 0 33px; }
 .bestsellers-inner { max-width: 1440px; margin: auto; }
 .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .product-card { position: relative; min-width: 0; }
@@ -119,10 +125,10 @@ h1 em, h2 em { color: var(--sage); font-weight: 500; }
 .care-copy h2 { margin: 15px 0; font-size: clamp(33px, 3.7vw, 48px); }
 .care-copy p { max-width: 380px; margin-bottom: 20px; color: var(--ink-soft); font-size: 12px; line-height: 1.9; }
 .care-doodle { position: absolute; right: 12%; bottom: 10%; color: #d1d7c4; font-size: 76px; }
-.journal-section { padding-top: 85px; padding-bottom: 90px; }
+.journal-section { padding-top: 28px; padding-bottom: 20px; }
 .journal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 17px; }
 .journal-card { display: block; }
-.journal-card img { aspect-ratio: 1.5 / 1; object-fit: cover; background: #d6ddd0; margin-bottom: 15px; transition: filter .2s; }
+.journal-card img { aspect-ratio: 9 / 10; object-fit: cover; background: #d6ddd0; margin-bottom: 15px; transition: filter .2s; }
 .journal-card:hover img { filter: saturate(.8); }
 .journal-meta { color: var(--terracotta); font-size: 11px; letter-spacing: .1em; }
 .journal-card h3 { max-width: 300px; margin: 8px 0 10px; font-family: var(--serif); font-size: 19px; line-height: 1.3; font-weight: 500; }
@@ -517,7 +523,7 @@ body.drawer-open { overflow: hidden; }
 
 /* Contact form, journal page (content managed in the admin panel) */
 .catalog-note[hidden], .contact-section[hidden], .journal-article[hidden], #journal-list[hidden], #journal-list-wrap[hidden] { display: none; }
-.contact-section { padding-top: 60px; padding-bottom: 70px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px; align-items: start; }
+.contact-section { padding-top: 60px; padding-bottom: 20px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px; align-items: start; }
 .contact-section h2 { margin: 10px 0 0; font-family: var(--serif); font-size: clamp(30px, 3.5vw, 42px); font-weight: 500; line-height: 1.15; letter-spacing: -.04em; }
 .contact-section h2 em { color: var(--sage); }
 .contact-section p { max-width: 360px; margin: 11px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.7; }
