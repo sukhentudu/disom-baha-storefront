@@ -14,6 +14,7 @@ project for logins and data. The website itself stays on GitHub Pages.
 | Chat | Live conversations with customers who sign in with Google; replies are also emailed |
 | Reviews | Approve, hide or delete reviews from customers whose order has shipped |
 | Content | Announcement bar text, catalog note, and plant care journal guides |
+| Homepage Management | **Hero Slider** (the rotating plant banner), **Homepage Sections** (show/hide, reorder and edit every homepage section), **Featured Plants** (which plants are listed first) and **Promotional Banners** (the announcement bar and an optional offer banner) |
 | Pages | Every headline, text, button and photo on the homepage, the logos, the footer line, the WhatsApp number, and the Delivery & plant promise page |
 | SEO | Search titles and descriptions for each page, a site check for broken links and images, and a sitemap |
 | Analytics | Daily page views, top pages, top plants, where visitors come from |
@@ -223,6 +224,40 @@ it is ready for when there are a few hundred plants.
 - The policy page has sections you can add, remove and reorder. Leave an empty line between paragraphs.
 
 Plants, journal guides, the announcement bar and footer contact details stay where they were: **Products** and **Content**.
+
+## 10. Homepage Management (hero slider, sections, featured plants, banners)
+
+Everything on the homepage can be changed here without touching code.
+
+### Hero Slider: your routine
+
+1. Admin → **Homepage Management → Hero Slider** → **+ Add new slide** (or **Edit** on a slide).
+2. **Plant image**: click **Upload / replace**. PNG, WebP or JPEG up to 10 MB and at least 800 px wide. A transparent-background PNG or WebP (for example a 3D botanical render) looks best. The image is converted to WebP and stored permanently in your Supabase image store. A separate **mobile image** is optional.
+3. Enter the **plant name**, **botanical name** (shown in italics) and **common name**, the **headline** (wrap a word in `*stars*` for the green italic word, press Enter for a new line) and the **description**.
+4. **Position on desktop / mobile**: move the sliders until the plant overlaps the headline the way you like. **In front of the headline** lets leaves cross the words; **Soft edges** helps photos that aren't transparent. The live preview on the right shows a computer and a phone as you type.
+5. **Save draft** keeps it private. **Save & publish** puts it on the website straight away. **Open full preview** shows the whole homepage with your drafts. Only you can see previews.
+
+On the slider list you can drag slides (or use ↑ ↓) to reorder, **Duplicate** a slide as a starting point, **Delete** (asks first; removes it from the website at once), or switch a slide **Active** off. Order changes and other draft edits wait until you click **Publish all changes**.
+
+**Slider settings** (under the list) apply as soon as you save: autoplay, seconds per slide (each slide can override it), crossfade or sideways slide, speed, looping, pausing on hover or after a visitor uses the controls, arrows, dots and the preview cards. **Use recommended settings** restores 7 seconds, crossfade, looping, arrows and dots on.
+
+If no slide is active, the homepage shows the original banner instead (its words are under Homepage Sections → Hero slider).
+
+### Homepage Sections
+
+Switch any section on or off, drag it (or ↑ ↓) to a new place, and open **Edit words and photos** to change its headings and text. **Preview** shows the result privately; **Save & publish** makes it live. The "How it works (Auto Slider)" section is on by default; switch it off here if you'd rather customers didn't see it.
+
+### Featured Plants
+
+Tick the plants to list first in "The bestsellers" and order them. **Save & publish** applies it.
+
+### Promotional Banners
+
+Edit the announcement bar messages at the top of every page (remove them all to hide the bar), and the optional green **homepage banner** for an offer or season (off until you tick **Show this banner on the homepage**).
+
+### Starting slides
+
+The first three slides (Petrea volubilis, Bougainvillea, Monstera deliciosa) use cut-out photos from Pexels (free licence) stored in `assets/hero/`. Replace them with your own renders whenever you like by editing each slide.
 
 ## Adding another admin
 

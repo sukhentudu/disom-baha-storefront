@@ -15,6 +15,7 @@
   <script src="../site-config.js" defer></script>
   <script src="../catalog.js" defer></script>
   <script src="admin.js" defer></script>
+  <script src="homepage-admin.js" defer></script>
 </head>
 <body>
   <!-- Shown until Supabase details are added to site-config.js -->
@@ -68,6 +69,12 @@
         <a href="#messages" data-nav="messages">Messages <span class="nav-badge" id="badge-messages" hidden></span></a>
         <a href="#chat" data-nav="chat">Chat <span class="nav-badge" id="badge-chat" hidden></span></a>
         <a href="#reviews" data-nav="reviews">Reviews <span class="nav-badge" id="badge-reviews" hidden></span></a>
+        <span class="nav-group">Homepage Management</span>
+        <a href="#slider" data-nav="slider" class="nav-sub">Hero Slider <span class="nav-badge" id="badge-slider" hidden></span></a>
+        <a href="#home-sections" data-nav="home-sections" class="nav-sub">Homepage Sections</a>
+        <a href="#featured" data-nav="featured" class="nav-sub">Featured Plants</a>
+        <a href="#promos" data-nav="promos" class="nav-sub">Promotional Banners</a>
+        <span class="nav-group">Website</span>
         <a href="#content" data-nav="content">Content</a>
         <a href="#pages" data-nav="pages">Pages</a>
         <a href="#seo" data-nav="seo">SEO</a>
@@ -150,7 +157,7 @@
         <header class="panel-head"><h1>Content</h1></header>
         <form class="card form-grid" id="settings-form">
           <h2 class="form-wide">Site text</h2>
-          <label class="form-wide">Announcement bar <small>Separate messages with a | character</small><input name="announcement" maxlength="300"></label>
+          <p class="hint form-wide">The announcement bar is now edited in <a href="#promos">Homepage Management → Promotional Banners</a>.</p>
           <label class="form-wide">Catalog note <small>Optional line above the product grid. Leave blank to hide it.</small><input name="catalog_note" maxlength="200"></label>
           <label class="form-wide">How customers order
             <small>Switch to online payment only after your Razorpay keys are added and a test payment has worked (see ADMIN-SETUP.md). Then update the announcement bar text above, which still mentions WhatsApp.</small>
@@ -171,9 +178,67 @@
         </div>
       </section>
 
+      <section class="panel" data-section="slider" hidden>
+        <header class="panel-head"><h1>Hero Slider</h1>
+          <div class="head-actions"><button class="btn" type="button" id="slider-preview">Preview homepage</button><button class="btn btn-primary" type="button" id="slider-add">+ Add new slide</button></div>
+        </header>
+        <p class="hint">The big rotating banner at the top of the homepage. <strong>Save draft</strong> keeps changes private; <strong>Publish</strong> puts them on the website. Drag slides (or use ↑ ↓) to change their order.</p>
+        <div class="stat-grid" id="slider-stats"></div>
+        <div class="publish-bar" id="slider-publish-bar" hidden><span id="slider-publish-text">You have unpublished changes.</span><button class="btn" type="button" id="slider-preview-changes">Preview</button><button class="btn btn-primary" type="button" id="slider-publish-all">Publish all changes</button></div>
+        <div class="slide-list" id="slide-list"><div class="card muted">Loading slides…</div></div>
+        <form class="card form-grid slider-settings" id="slider-settings">
+          <h2 class="form-wide">Slider settings <small class="muted">These apply to the website as soon as you save.</small></h2>
+          <label class="check"><input type="checkbox" name="autoplay"> Play automatically</label>
+          <label>Seconds per slide <small>Each slide can override this</small><input type="number" name="duration" min="3" max="30" step="1" required></label>
+          <label>Transition<select name="transition"><option value="fade">Smooth crossfade</option><option value="slide">Slide sideways</option></select></label>
+          <label>Transition speed (ms)<input type="number" name="speed" min="200" max="2000" step="50" required></label>
+          <label class="check"><input type="checkbox" name="loop"> Loop back to the first slide</label>
+          <label class="check"><input type="checkbox" name="pause_hover"> Pause while the mouse is over the banner</label>
+          <label class="check"><input type="checkbox" name="pause_interaction"> Pause for 10 s after a visitor uses the arrows, dots or swipes</label>
+          <label class="check"><input type="checkbox" name="arrows"> Show arrows</label>
+          <label class="check"><input type="checkbox" name="dots"> Show dots</label>
+          <label class="check"><input type="checkbox" name="previews"> Show slide preview cards under the banner</label>
+          <div class="form-wide"><button class="btn btn-primary" type="submit">Save settings</button> <button class="btn" type="button" id="slider-settings-reset">Use recommended settings</button></div>
+        </form>
+      </section>
+
+      <section class="panel" data-section="home-sections" hidden>
+        <header class="panel-head"><h1>Homepage Sections</h1>
+          <div class="head-actions"><button class="btn" type="button" id="home-sections-preview">Preview</button><button class="btn btn-primary" type="button" id="home-sections-save">Save &amp; publish</button></div>
+        </header>
+        <p class="hint">Switch sections on or off, drag them (or use ↑ ↓) into a new order, and open a section to edit its words and photos. Wrap a word in <strong>*stars*</strong> for the green italic style. <strong>Preview</strong> shows your changes before anyone else sees them.</p>
+        <div class="section-list" id="home-section-list"><div class="card muted">Loading sections…</div></div>
+        <p class="muted" id="home-sections-status"></p>
+      </section>
+
+      <section class="panel" data-section="featured" hidden>
+        <header class="panel-head"><h1>Featured Plants</h1><button class="btn btn-primary" type="button" id="featured-save">Save &amp; publish</button></header>
+        <p class="hint">Featured plants are listed first in "The bestsellers" on the homepage, in the order shown here. Tick a plant to feature it, then drag (or use ↑ ↓) to order the featured ones.</p>
+        <div class="card"><table class="data-table" id="featured-table"></table></div>
+        <p class="muted" id="featured-status"></p>
+      </section>
+
+      <section class="panel" data-section="promos" hidden>
+        <header class="panel-head"><h1>Promotional Banners</h1>
+          <div class="head-actions"><button class="btn" type="button" id="promos-preview">Preview</button><button class="btn btn-primary" type="button" id="promos-save">Save &amp; publish</button></div>
+        </header>
+        <div class="card">
+          <h2>Announcement bar</h2>
+          <p class="hint">The thin green strip at the very top of every page. Each message is shown side by side. Remove all messages to hide the bar.</p>
+          <div class="promo-messages" id="promo-messages"></div>
+          <button class="btn btn-small" type="button" id="promo-message-add">+ Add message</button>
+        </div>
+        <div class="card">
+          <h2>Homepage banner</h2>
+          <p class="hint">A green banner between the categories and the plant list, for an offer or a season. It is <strong id="promo-state">off</strong>; switch it on here or in Homepage Sections.</p>
+          <label class="check"><input type="checkbox" id="promo-on"> Show this banner on the homepage</label>
+          <div id="promo-fields"></div>
+        </div>
+      </section>
+
       <section class="panel" data-section="pages" hidden>
         <header class="panel-head"><h1>Pages</h1><a class="btn btn-small" id="pages-view" href="../" target="_blank" rel="noopener">View website ↗</a></header>
-        <p class="hint">Change the words, photos, logo, WhatsApp number and the delivery &amp; plant promise page. Wrap a word in <strong>*stars*</strong> for the green italic style, and press Enter for a new line. Clearing a text box hides that text on the website. <strong>Original</strong> puts the website's first version back. Changes go live as soon as you save.</p>
+        <p class="hint">Homepage text is in <a href="#home-sections">Homepage Management → Homepage Sections</a>. Here: the logo, the line next to it, the footer, the WhatsApp number and the delivery &amp; plant promise page. Wrap a word in <strong>*stars*</strong> for the green italic style, and press Enter for a new line. Clearing a text box hides that text on the website. <strong>Original</strong> puts the website's first version back. Changes go live as soon as you save.</p>
         <form id="pages-form">
           <div id="pages-groups"><div class="card muted">Loading the current page text…</div></div>
           <div class="pages-savebar"><span class="muted" id="pages-status"></span><button class="btn btn-primary" type="submit">Save changes</button></div>
@@ -224,6 +289,78 @@
       </section>
     </main>
   </div>
+
+  <dialog class="modal modal-wide" id="slide-dialog">
+    <form class="modal-body slide-editor" id="slide-form" novalidate>
+      <header class="modal-head"><h2 id="slide-form-title">Slide</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
+      <div class="slide-editor-grid">
+        <div class="slide-editor-fields">
+          <fieldset><legend>Plant</legend>
+            <label>Plant name <small>Shown large next to the plant</small><input name="plant_name" maxlength="80" required></label>
+            <label>Botanical name <small>Shown in italics under the name, e.g. Bougainvillea glabra</small><input name="botanical_name" maxlength="80"></label>
+            <label>Common name <small>Shown when the botanical name is the same as the plant name</small><input name="common_name" maxlength="80"></label>
+          </fieldset>
+          <fieldset><legend>Plant image</legend>
+            <div class="slide-image" data-image="image"><img alt=""><div><strong>Desktop image</strong><span class="muted" data-image-info>No image</span><div class="slide-image-actions"><label class="btn btn-small file-btn">Upload / replace<input type="file" accept="image/png,image/jpeg,image/webp" data-slide-upload="image"></label></div></div></div>
+            <div class="slide-image" data-image="image_mobile"><img alt=""><div><strong>Mobile image <small class="muted">(optional)</small></strong><span class="muted" data-image-info>Uses the desktop image</span><div class="slide-image-actions"><label class="btn btn-small file-btn">Upload / replace<input type="file" accept="image/png,image/jpeg,image/webp" data-slide-upload="image_mobile"></label><button class="btn btn-small" type="button" data-image-clear="image_mobile">Remove</button></div></div></div>
+            <p class="hint">PNG, WebP or JPEG up to 10 MB, at least 800 px wide (500 px for mobile). Transparent PNG/WebP renders look best. Images are converted to WebP and saved permanently.</p>
+            <input type="hidden" name="image"><input type="hidden" name="image_mobile">
+            <label>Image description <small>For screen readers and search engines</small><input name="image_alt" maxlength="160"></label>
+          </fieldset>
+          <fieldset><legend>Words</legend>
+            <label>Headline <small>Wrap a word in *stars* for emphasis; Enter for a new line</small><textarea name="headline" rows="3" maxlength="200"></textarea></label>
+            <label>Emphasis style<select name="emphasis"><option value="green-italic">Green italic</option><option value="green">Green</option><option value="italic">Italic</option></select></label>
+            <label>Description<textarea name="description" rows="3" maxlength="400"></textarea></label>
+          </fieldset>
+          <fieldset class="two"><legend>Buttons</legend>
+            <label>Shop Plants button text<input name="shop_text" maxlength="40"></label>
+            <label>Shop Plants link<input name="shop_url" maxlength="300" placeholder="#shop"></label>
+            <label>Explore Collections button text<input name="explore_text" maxlength="40"></label>
+            <label>Explore Collections link<input name="explore_url" maxlength="300" placeholder="#categories"></label>
+            <p class="hint form-wide">Links: <code>#shop</code>, <code>#categories</code>, <code>index.html?category=indoor#shop</code>, <code>journal.html</code> or a full <code>https://</code> address. Leave a button's text empty to hide it.</p>
+          </fieldset>
+          <fieldset><legend>Position on desktop</legend>
+            <div class="range-row"><label for="sf-x">Left ↔ right</label><input id="sf-x" type="range" name="x" min="0" max="100" step="1"><output></output></div>
+            <div class="range-row"><label for="sf-y">Up ↕ down</label><input id="sf-y" type="range" name="y" min="0" max="100" step="1"><output></output></div>
+            <div class="range-row"><label for="sf-width">Width (% of banner)</label><input id="sf-width" type="range" name="width" min="20" max="100" step="1"><output></output></div>
+            <div class="range-row"><label for="sf-scale">Scale (%)</label><input id="sf-scale" type="range" name="scale" min="50" max="200" step="1"><output></output></div>
+            <div class="range-row"><label for="sf-rotation">Rotation (°)</label><input id="sf-rotation" type="range" name="rotation" min="-45" max="45" step="1"><output></output></div>
+            <label class="check"><input type="checkbox" name="foreground"> In front of the headline (plants can overlap the words)</label>
+            <label class="check"><input type="checkbox" name="fade"> Soft edges (for photos that aren't transparent)</label>
+          </fieldset>
+          <fieldset><legend>Position on mobile</legend>
+            <div class="range-row"><label for="sf-mx">Left ↔ right</label><input id="sf-mx" type="range" name="m_x" min="0" max="100" step="1"><output></output></div>
+            <div class="range-row"><label for="sf-my">Up ↕ down</label><input id="sf-my" type="range" name="m_y" min="0" max="100" step="1"><output></output></div>
+            <div class="range-row"><label for="sf-mw">Width (%)</label><input id="sf-mw" type="range" name="m_width" min="30" max="140" step="1"><output></output></div>
+            <div class="range-row"><label for="sf-ms">Scale (%)</label><input id="sf-ms" type="range" name="m_scale" min="50" max="200" step="1"><output></output></div>
+          </fieldset>
+          <fieldset class="two"><legend>Timing and status</legend>
+            <label>Seconds on screen <small>Blank = slider default</small><input type="number" name="duration" min="3" max="30" step="1"></label>
+            <label>Display order<input type="number" name="order" min="0" max="999" step="1"></label>
+            <label class="check form-wide"><input type="checkbox" name="active"> Active (shown on the homepage once published)</label>
+          </fieldset>
+        </div>
+        <aside class="slide-editor-preview">
+          <div class="preview-head"><strong>Live preview</strong><span class="muted">Updates as you type. Not public.</span></div>
+          <div class="preview-frame preview-desktop"><iframe title="Desktop preview" data-preview-frame="desktop"></iframe></div>
+          <div class="preview-frame preview-mobile"><iframe title="Mobile preview" data-preview-frame="mobile"></iframe></div>
+        </aside>
+      </div>
+      <p class="form-status" role="alert"></p>
+      <footer class="modal-foot"><button class="btn btn-danger" type="button" id="slide-delete">Delete</button><span></span><button class="btn" type="button" data-close>Cancel</button><button class="btn" type="button" id="slide-open-preview">Open full preview ↗</button><button class="btn" type="submit" value="draft">Save draft</button><button class="btn btn-primary" type="submit" value="publish">Save &amp; publish</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal modal-wide" id="preview-dialog">
+    <div class="modal-body">
+      <header class="modal-head"><h2 id="preview-dialog-title">Preview</h2><div class="head-actions"><a class="btn btn-small" id="preview-dialog-open" href="../index.html?preview=1" target="_blank" rel="noopener">Open full page ↗</a><button class="icon-btn" type="button" data-close aria-label="Close">×</button></div></header>
+      <p class="hint">How the homepage looks on a computer and on a phone with your unsaved and draft changes. Only you can see this.</p>
+      <div class="preview-pair">
+        <div class="preview-frame preview-desktop"><iframe title="Desktop preview" data-preview-frame="desktop"></iframe></div>
+        <div class="preview-frame preview-mobile"><iframe title="Mobile preview" data-preview-frame="mobile"></iframe></div>
+      </div>
+    </div>
+  </dialog>
 
   <dialog class="modal" id="order-dialog"><div class="modal-body" id="order-detail"></div></dialog>
 
