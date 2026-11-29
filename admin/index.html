@@ -74,6 +74,7 @@
         <a href="#home-sections" data-nav="home-sections" class="nav-sub">Homepage Sections</a>
         <a href="#featured" data-nav="featured" class="nav-sub">Featured Plants</a>
         <a href="#promos" data-nav="promos" class="nav-sub">Promotional Banners</a>
+        <a href="#home-history" data-nav="home-history" class="nav-sub">History &amp; Backups</a>
         <span class="nav-group">Website</span>
         <a href="#content" data-nav="content">Content</a>
         <a href="#pages" data-nav="pages">Pages</a>
@@ -216,6 +217,14 @@
         <p class="hint">Featured plants are listed first in "The bestsellers" on the homepage, in the order shown here. Tick a plant to feature it, then drag (or use ↑ ↓) to order the featured ones.</p>
         <div class="card"><table class="data-table" id="featured-table"></table></div>
         <p class="muted" id="featured-status"></p>
+      </section>
+
+      <section class="panel" data-section="home-history" hidden>
+        <header class="panel-head"><h1>History &amp; Backups</h1>
+          <div class="head-actions"><button class="btn" type="button" id="backup-download">Download backup</button><label class="btn file-btn">Restore from file<input type="file" accept="application/json,.json" id="backup-upload"></label></div>
+        </header>
+        <p class="hint">Every change that reaches the live homepage is saved here automatically: publishing slides, deleting a slide, and saving website text, sections, banners or featured plants. Saving a draft is not. Changes made within two minutes are kept as one version, and the newest 20 versions are kept. <strong>Restoring always saves the current homepage first</strong>, so you can undo a restore the same way. A restore never changes the payment or chat switches. Download a backup now and then and keep it on your computer.</p>
+        <div class="card"><h2>Saved versions</h2><div id="history-list" class="version-list"><p class="muted">Loading…</p></div></div>
       </section>
 
       <section class="panel" data-section="promos" hidden>

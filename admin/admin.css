@@ -357,3 +357,10 @@ a.mini-row:hover { color: var(--terracotta); }
 #promo-fields { margin-top: 14px; }
 .sidebar-nav a { padding-top: 7px; padding-bottom: 7px; }
 .nav-group { margin-top: 8px; }
+
+/* Homepage History & Backups */
+.version-list { display: flex; flex-direction: column; gap: 8px; }
+.version-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.version-row:first-child { border-color: var(--sage); }
+.version-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; overflow-wrap: anywhere; }
+.version-meta strong { font-size: 14px; }
