@@ -296,8 +296,16 @@ body.drawer-open { overflow: hidden; }
 .concierge-link { display: inline-flex; align-items: center; gap: 7px; color: #397254; font-size: 12px; font-weight: 600; }
 .concierge-link svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .concierge-link:hover, .detail-whatsapp:hover { color: #244a36; }
-.breadcrumbs { width: min(1200px, 84%); margin: 22px auto; display: flex; gap: 9px; color: #899288; font-size: 12px; }
-.breadcrumbs a:hover { color: var(--terracotta); }
+/* Breadcrumbs: built by renderBreadcrumbs() in script.js */
+.breadcrumbs { width: min(1200px, 84%); min-height: 18px; margin: 22px auto 0; color: #66725a; font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+.breadcrumbs ol { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.breadcrumbs li { display: flex; align-items: center; flex: 0 0 auto; min-width: 0; white-space: nowrap; }
+.breadcrumbs li:last-child { flex: 0 1 auto; }
+.breadcrumbs li + li::before { content: "/"; content: "/" / ""; margin: 0 16px; color: #b3b9a8; font-weight: 400; }
+.breadcrumbs a { color: inherit; padding: 4px 0; border-bottom: 1px solid transparent; transition: color .2s, border-color .2s; }
+.breadcrumbs a:hover { color: var(--ink); border-bottom-color: currentColor; }
+.breadcrumbs a:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; border-radius: 2px; }
+.breadcrumbs [aria-current="page"] { overflow: hidden; text-overflow: ellipsis; padding: 4px 0; border-bottom: 1px solid transparent; color: var(--ink-soft); }
 .product-detail { width: min(1200px, 84%); margin: 30px auto 78px; display: grid; grid-template-columns: 1fr .86fr; gap: clamp(35px, 7vw, 92px); align-items: start; }
 .detail-image-wrap { position: relative; overflow: hidden; aspect-ratio: 1 / 1.04; background: #e2e5d8; }
 .detail-image-wrap > img { width: 100%; height: 100%; object-fit: cover; }
@@ -374,7 +382,9 @@ body.drawer-open { overflow: hidden; }
   .concierge-link { width: 29px; height: 29px; justify-content: center; }
   .concierge-link span { display: none; }
   .concierge-link svg { width: 19px; height: 19px; }
-  .breadcrumbs { width: 90%; margin: 17px auto; }
+  .breadcrumbs { width: 90%; margin: 16px auto 0; font-size: 10px; letter-spacing: .05em; }
+  .breadcrumbs li + li::before { margin: 0 10px; }
+  .breadcrumbs a, .breadcrumbs [aria-current="page"] { display: inline-block; padding: 8px 0; }
   .product-detail { width: 90%; margin: 18px auto 53px; grid-template-columns: 1fr; gap: 25px; }
   .detail-copy { padding: 0; }
   .detail-copy h1 { font-size: 39px; }
