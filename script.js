@@ -229,10 +229,16 @@ function catalogFromCsv(text) {
   return Object.keys(parsed).length ? parsed : null;
 }
 
+// The demo photos also exist as much smaller WebP files. Saved products may
+// still point at the original PNGs.
+function lightImage(src) {
+  return String(src || "").replace(/^((?:\.?\/)?assets\/products\/[a-z-]+-demo)\.png$/, "$1.webp");
+}
+
 function catalogFromRows(rows) {
   if (!Array.isArray(rows) || rows.length === 0) return null;
   return Object.fromEntries(rows.map((row) => [row.id, {
-    name: row.name, botanical: row.botanical, price: Number(row.price) || 0, image: row.image, tag: row.tag, isDemo: Boolean(row.is_demo),
+    name: row.name, botanical: row.botanical, price: Number(row.price) || 0, image: lightImage(row.image), tag: row.tag, isDemo: Boolean(row.is_demo),
     light: row.light, lightFilter: row.light_filter, water: row.water, waterFilter: row.water_filter, humidity: row.humidity,
     sizeOptions: Array.isArray(row.size_options) ? row.size_options.map((option) => ({ label: String(option?.label ?? ""), extra: Number(option?.extra) || 0 })) : [],
     potColors: Array.isArray(row.pot_colors) ? row.pot_colors : [],
@@ -362,8 +368,8 @@ async function loadJournal() {
     catch { posts = []; }
   }
   if (homeGrid && posts.length) {
+    homeGrid.closest(".journal-section").hidden = false;
     homeGrid.innerHTML = posts.slice(0, 3).map(postCardMarkup).join("");
-    document.querySelectorAll('.journal-section a.text-link[href="#journal"]').forEach((link) => { link.href = "journal.html"; });
   }
   if (!journalRoot) return;
   const slug = new URLSearchParams(window.location.search).get("post");
