@@ -1,0 +1,85 @@
+# AGENTS.md — instructions for any AI coding agent working on Disom Baha
+
+Read this whole file before changing anything. Then read `AI_HANDOVER.md` (handover protocol between AI tools), `PROJECT_STATUS.md`, `DEVELOPMENT_RULES.md`, `CHANGELOG.md` and, for CMS work, `docs/cms/README.md` (all in the website folder / repository root).
+
+## The project in one paragraph
+
+Disom Baha (https://disombaha.com) is an Indian online plant shop. The website is **plain static HTML, CSS and JavaScript, with no build step, no framework and no `package.json`**. It is hosted on **GitHub Pages** from the repository `sukhentudu/disom-baha-storefront` (branch `main`). All live data comes from **Supabase** (Postgres database, login, file storage, one server function) in the browser. Payments use Razorpay through the Supabase Edge Function `shop`. The owner manages day-to-day content in the admin panel at `/admin/`.
+
+## Do not
+
+- Do not add React, Vue, Next.js, Vite, npm packages, a bundler or a build step. The owner explicitly decided: **plain JavaScript only**. One small library from a CDN is acceptable only if pinned to an exact version with an `integrity` hash, like the Supabase client in `admin/index.html`.
+- Do not put secrets in any file: no Supabase `service_role`/secret key, Razorpay secret, Gmail password, GitHub token. The **publishable** Supabase key in `site-config.js` is public by design and is fine.
+- Do not weaken database security (row-level security policies, `is_admin()` checks, `revoke`/`grant` lines) to make something work.
+- Do not change product `id` values. They appear in URLs, carts and past orders.
+- Do not rename or move existing pages (`index.html`, `product.html`, `journal.html`, `policies.html`, `track.html`, `admin/`). Their URLs are live and indexed.
+- Do not edit `main` directly. Use a branch and a pull request.
+- Do not run SQL against the real database unless the owner asks, and never destructive SQL (`drop`, `delete`, `truncate`) on real data.
+- Do not invent data (fake sales, reviews, visitor numbers).
+
+## File map
+
+| Path | What it does |
+| --- | --- |
+| `index.html` | Homepage. Text with `data-c="key"` can be overridden from admin (stored in `site_settings`). |
+| `product.html` | Product detail page (`product.html?product=snake`). |
+| `journal.html`, `policies.html`, `track.html` | Plant care journal, delivery & policies, order tracking. |
+| `styles.css` | All storefront styles. Colours partly use CSS variables in `:root` (`--ink`, `--sage`, …); many are still hard-coded. |
+| `script.js` | Storefront logic: catalogue loading from Supabase, filters, cart, checkout (`place_order`), settings-driven text, breadcrumbs. |
+| `homepage.js` | Homepage hero carousel and section order (from `hero_slides` + `site_settings`). |
+| `chat.js` | Customer chat (Google sign-in). |
+| `catalog.js` | Demo catalogue used only when Supabase is not configured. |
+| `site-config.js` | Supabase URL + publishable key, site URL. |
+| `admin/index.html`, `admin/admin.js`, `admin/admin.css` | Admin panel: orders, products, customers, messages, chat, reviews, content, pages, SEO, analytics, uptime, team. |
+| `admin/homepage-admin.js` | Homepage Management: hero slider, sections, featured plants, promo banners, history & backups. |
+| `supabase/schema.sql` | Full database setup, safe to re-run. `supabase/upgrade-*.sql` are the individual upgrades (already applied to production). |
+| `supabase/functions/shop/` | Edge Function (Deno/TypeScript): Razorpay create/verify/webhook, contact form, chat, order emails. Deployed separately to Supabase. |
+| `supabase/tests/` | SQL tests on a throwaway local Postgres (`run-local.sh`). |
+| `docs/cms/README.md` | CMS content model, publishing and public API. |
+| `.github/workflows/pages.yml` | Publishes the site to GitHub Pages on every push to `main`. |
+| `.github/workflows/uptime.yml` | Hourly uptime/SSL/database check. |
+| `ADMIN-SETUP.md` | Owner's setup guide (Supabase, domain, payments, chat, homepage management). |
+
+## How data flows
+
+- Pages ship with sensible default text in the HTML. On load, `script.js` fetches `site_settings`, products, SEO etc. from Supabase with the publishable key and replaces the defaults. **So most content changes are made in the admin panel, not in code.**
+- Visitors can only read public data. Everything else goes through database functions that validate input: `place_order`, `track_order`, `submit_review`, `submit_contact_message`, `cms_get_page`, … Admins are users listed in `admin_users`, and every admin action is checked in the database with `is_admin()`.
+- Prices are always recomputed in the database (`place_order`); never trust prices from the browser.
+
+## Database (Supabase project `prpnlxxplddmarxnugsw`, Mumbai, Free plan)
+
+Main tables: `products`, `orders`, `order_events`, `reviews`, `posts`, `site_settings`, `page_seo`, `hero_slides`, `homepage_versions`, `chat_threads`, `chat_messages`, `contact_messages`, `page_views_daily`, `admin_users`; CMS tables `cms_pages`, `cms_globals`, `cms_sections`, `cms_redirects`, `cms_versions`, `cms_audit_log`.
+
+To change the database:
+1. Write a new file `supabase/upgrade-YYYY-MM-<name>.sql` that is **additive** and **safe to run twice** (`create … if not exists`, `create or replace`, `drop policy if exists` before `create policy`). Append the same SQL to `supabase/schema.sql`.
+2. Add tests in `supabase/tests/` and run them on a local Postgres (see `docs/cms/README.md`).
+3. The owner (or an agent they authorise) runs the file in Supabase → SQL Editor. Say clearly in the pull request that this manual step is needed.
+
+## How to test a change
+
+- Serve the folder locally so relative paths work: `python3 -m http.server 8000`, then open http://localhost:8000/ (the admin is at /admin/). The live Supabase data loads normally.
+- Check the browser console for errors on: home (desktop and phone width), `product.html?product=snake`, `journal.html`, `policies.html`, `track.html`, `/admin/`.
+- Check desktop (about 1150–1440 px) and phone (about 390 px) layouts for any visual change.
+- Don't place real orders on the live site to test; checkout writes real rows.
+
+## How changes go live
+
+Push a branch → open a pull request → review → merge into `main` → GitHub Actions publishes in 1–2 minutes. Database changes are separate (see above). Content changes in the admin are instant and need no deploy.
+
+## CMS project status (big ongoing project)
+
+The owner is building a CMS + visual page builder + visual editor + headless content API, in 10 phases. Approved decisions:
+
+1. **Builder:** plain JavaScript + a small drag-and-drop library (SortableJS), component registry shared by storefront and admin, property inspector, reusable sections, responsive controls, undo/redo, live preview. No React migration.
+2. **URLs:** clean URLs (`/about/`, `/collections/indoor-plants/`) generated by the GitHub Pages workflow at deploy time from published Supabase content; keep all existing URLs; redirects where needed.
+3. **Security:** MFA (authenticator app) for admins; leaked-password protection is NOT available on the Free plan; only admins write CMS content; never expose service-role keys.
+4. **Hosting/plan:** stay on Supabase Free; optimise images in the browser (resize + WebP) before upload.
+5. **Variants:** per-size stock only where needed; products without variants keep today's checkout path, with tests for holds, deductions, failures and concurrent orders.
+6. Draft → preview → publish → restore for everything; content changes must not need a code deploy.
+
+Progress:
+- Phase 1 (audit): done.
+- Phase 2.1 (CMS database core: pages, globals, reusable sections, redirects, versions, audit log, publish/restore functions, public read functions): done, live in the database, code in pull request #14.
+- Next: 2.2 admin MFA · 2.3 move all colours onto CSS variables (no visible change) · 2.4 categories, collections, product images, extra product fields · 2.5 media library + image optimisation. Then phases 3–10: dashboard, content management screens, visual builder, visual editor, headless API, theme/SEO/publishing, testing, docs.
+
+Work in small, tested pull requests and update `CHANGELOG.md` and `PROJECT_STATUS.md` with each one.
