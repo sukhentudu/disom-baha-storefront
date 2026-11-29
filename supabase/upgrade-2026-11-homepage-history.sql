@@ -59,14 +59,16 @@ as $$
                  from public.products));
 $$;
 
--- What visitors can see, used to tell whether anything live has changed.
+-- What visitors can see (published slides only; drafts never count), used
+-- to tell whether anything live has changed.
 create or replace function public.homepage_live_hash(p_snapshot jsonb)
 returns text
 language sql immutable set search_path = public
 as $$
   select md5(jsonb_build_object(
     'slides', (select coalesce(jsonb_agg(jsonb_build_object('id', e ->> 'id', 'published', e -> 'published') order by e ->> 'id'), '[]'::jsonb)
-               from jsonb_array_elements(coalesce(p_snapshot -> 'slides', '[]'::jsonb)) e),
+               from jsonb_array_elements(coalesce(p_snapshot -> 'slides', '[]'::jsonb)) e
+               where jsonb_typeof(e -> 'published') = 'object'),
     'settings', coalesce(p_snapshot -> 'settings', '{}'::jsonb),
     'featured', coalesce(p_snapshot -> 'featured', '[]'::jsonb))::text);
 $$;

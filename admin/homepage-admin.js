@@ -247,7 +247,7 @@
         await loadSlider();
       });
       if (act === "delete") {
-        if (!window.confirm(`Delete the "${row.draft.plant_name}" slide? It disappears from the website straight away and can't be undone.`)) return;
+        if (!window.confirm(`Delete the "${row.draft.plant_name}" slide? It disappears from the website straight away. You can bring it back later from History & Backups.`)) return;
         withBusy(button, async () => {
           await run(db.from("hero_slides").delete().eq("id", row.id));
           toast("Slide deleted.");
@@ -506,7 +506,7 @@
     });
     $("#slide-delete").addEventListener("click", (event) => {
       const row = hs.slides.find((r) => r.id === hs.editing?.id);
-      if (!row || !window.confirm(`Delete the "${row.draft.plant_name}" slide? It disappears from the website straight away and can't be undone.`)) return;
+      if (!row || !window.confirm(`Delete the "${row.draft.plant_name}" slide? It disappears from the website straight away. You can bring it back later from History & Backups.`)) return;
       withBusy(event.currentTarget, async () => {
         await run(db.from("hero_slides").delete().eq("id", row.id));
         $("#slide-dialog").close();
