@@ -385,6 +385,8 @@ async function loadJournal() {
     setMetaDescription(post.excerpt);
     document.querySelector("#journal-article-meta").textContent = post.meta_line || "Plant care";
     document.querySelector("#journal-article-title").textContent = post.title;
+    breadcrumbPageTitle = post.title;
+    renderBreadcrumbs();
     const image = document.querySelector("#journal-article-image");
     image.hidden = !post.image;
     if (post.image) image.src = post.image;
@@ -511,6 +513,8 @@ function renderCatalog() {
 function setupCatalogFilters() {
   const form = document.querySelector("#catalog-filters");
   if (!form) return;
+  const linkedCategory = new URLSearchParams(window.location.search).get("category");
+  if (linkedCategory && /^[a-z0-9-]{1,40}$/.test(linkedCategory)) selectedCategory = linkedCategory;
   form.addEventListener("input", renderCatalog);
   form.addEventListener("change", renderCatalog);
   form.addEventListener("reset", () => { selectedCategory = ""; setTimeout(renderCatalog, 0); });
@@ -558,7 +562,6 @@ function renderProductDetail() {
   image.src = product.image;
   image.alt = `${product.isDemo ? "Illustrative demo photo of" : "Photo of"} ${product.name}`;
   document.querySelector(".detail-image-note").textContent = product.isDemo ? "Demo product image" : "Disom Baha product photo";
-  document.querySelector("#product-breadcrumb").textContent = product.name;
   document.querySelector("#care-light").textContent = product.light;
   document.querySelector("#care-water").textContent = product.water;
   document.querySelector("#care-humidity").textContent = product.humidity;
@@ -1119,7 +1122,76 @@ async function loadHomeReviews() {
   section.hidden = false;
 }
 
+// ─── Breadcrumbs ────────────────────────────────────────────────────────────
+// Built from the current page and its address, e.g. Home / Shop / Indoor
+// plants / Snake Plant. Earlier steps are links; the current page is plain text.
+
+const CATEGORY_LABELS = {
+  "indoor": "Indoor plants", "pet-friendly": "Pet friendly", "low-maintenance": "Low maintenance",
+  "air-purifying": "Air purifying", "pots-planters": "Pots & planters", "low-light": "Low light",
+  "medium-light": "Medium light", "bright-light": "Bright light"
+};
+const categoryLabel = (key) => CATEGORY_LABELS[key] || String(key).replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
+let breadcrumbPageTitle = "";
+
+function breadcrumbTrail() {
+  const params = new URLSearchParams(window.location.search);
+  const home = { label: "Home", href: "index.html" };
+  switch (currentPageFile()) {
+    case "product.html": {
+      const product = catalog[params.get("product") || "snake"];
+      const trail = [home, { label: "Shop", href: "index.html#shop" }];
+      const category = product?.categories?.[0];
+      if (category) trail.push({ label: categoryLabel(category), href: `index.html?category=${encodeURIComponent(category)}#shop` });
+      trail.push({ label: product ? product.name : "Plant not found" });
+      return trail;
+    }
+    case "journal.html":
+      return breadcrumbPageTitle
+        ? [home, { label: "Plant care journal", href: "journal.html" }, { label: breadcrumbPageTitle }]
+        : [home, { label: "Plant care journal" }];
+    case "policies.html": return [home, { label: "Delivery & plant promise" }];
+    case "track.html": return [home, { label: "Track your order" }];
+    default: return null;
+  }
+}
+
+function renderBreadcrumbs() {
+  const nav = document.querySelector("[data-breadcrumbs]");
+  const trail = breadcrumbTrail();
+  if (!nav || !trail) return;
+  const list = document.createElement("ol");
+  trail.forEach((step, index) => {
+    const item = document.createElement("li");
+    const last = index === trail.length - 1;
+    const node = document.createElement(last || !step.href ? "span" : "a");
+    node.textContent = step.label;
+    if (last) node.setAttribute("aria-current", "page");
+    else if (step.href) node.href = step.href;
+    item.append(node);
+    list.append(item);
+  });
+  nav.replaceChildren(list);
+
+  // Lets search engines show the trail in results.
+  let data = document.querySelector("#breadcrumb-data");
+  if (!data) {
+    data = document.createElement("script");
+    data.type = "application/ld+json";
+    data.id = "breadcrumb-data";
+    document.head.append(data);
+  }
+  data.textContent = JSON.stringify({
+    "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: trail.map((step, index) => ({
+      "@type": "ListItem", position: index + 1, name: step.label,
+      ...(step.href || index === trail.length - 1 ? { item: new URL(step.href || window.location.href, window.location.href).href.split("#")[0] } : {})
+    }))
+  });
+}
+
 async function startStorefront() {
+  renderBreadcrumbs();
   setupContactForm();
   trackPageView();
   setupTrackPage();
@@ -1130,6 +1202,7 @@ async function startStorefront() {
   applyCheckoutMode();
   renderFooterContact();
   await loadCatalogSource();
+  renderBreadcrumbs();
   reconcileCart();
   loadJournal();
   loadHomeReviews();
