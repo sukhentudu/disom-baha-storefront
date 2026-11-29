@@ -510,6 +510,17 @@ function renderCatalog() {
   document.querySelector("#empty-results").hidden = products.length > 0;
 }
 
+// Puts the chosen category in the address (shareable, survives a reload) and
+// shows Home / Shop / Category above the plant list.
+function syncCategoryAddress() {
+  const url = new URL(window.location.href);
+  if (selectedCategory) url.searchParams.set("category", selectedCategory);
+  else url.searchParams.delete("category");
+  url.hash = "shop";
+  try { history.replaceState(null, "", url); } catch { /* Not allowed here. */ }
+  renderBreadcrumbs();
+}
+
 function setupCatalogFilters() {
   const form = document.querySelector("#catalog-filters");
   if (!form) return;
@@ -517,12 +528,13 @@ function setupCatalogFilters() {
   if (linkedCategory && /^[a-z0-9-]{1,40}$/.test(linkedCategory)) selectedCategory = linkedCategory;
   form.addEventListener("input", renderCatalog);
   form.addEventListener("change", renderCatalog);
-  form.addEventListener("reset", () => { selectedCategory = ""; setTimeout(renderCatalog, 0); });
+  form.addEventListener("reset", () => { selectedCategory = ""; setTimeout(() => { renderCatalog(); syncCategoryAddress(); }, 0); });
   document.querySelectorAll("[data-category-filter]").forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
     form.reset();
     selectedCategory = link.dataset.categoryFilter;
     renderCatalog();
+    syncCategoryAddress();
     document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
   }));
   document.querySelector("#product-grid")?.addEventListener("click", (event) => {
@@ -1152,6 +1164,9 @@ function breadcrumbTrail() {
         : [home, { label: "Plant care journal" }];
     case "policies.html": return [home, { label: "Delivery & plant promise" }];
     case "track.html": return [home, { label: "Track your order" }];
+    // The shop filtered to one category (a category tile or index.html?category=…).
+    case "index.html":
+      return selectedCategory ? [home, { label: "Shop", href: "index.html#shop" }, { label: categoryLabel(selectedCategory) }] : null;
     default: return null;
   }
 }
@@ -1159,7 +1174,14 @@ function breadcrumbTrail() {
 function renderBreadcrumbs() {
   const nav = document.querySelector("[data-breadcrumbs]");
   const trail = breadcrumbTrail();
-  if (!nav || !trail) return;
+  if (!nav) return;
+  if (!trail) {
+    // Nothing to show (e.g. the unfiltered shop on the home page).
+    nav.hidden = true;
+    document.querySelector("#breadcrumb-data")?.remove();
+    return;
+  }
+  nav.hidden = false;
   const list = document.createElement("ol");
   trail.forEach((step, index) => {
     const item = document.createElement("li");
@@ -1207,6 +1229,7 @@ async function startStorefront() {
   loadJournal();
   loadHomeReviews();
   setupCatalogFilters();
+  renderBreadcrumbs(); // a linked category (index.html?category=…) is known only now
   renderCatalog();
   renderProductDetail();
   updateCart();
