@@ -17,13 +17,64 @@
   const ok = (data) => Promise.resolve({ data, error: null });
   const fail = (message) => Promise.resolve({ data: null, error: { message } });
 
-  function query() {
-    const result = { data: [], error: null, count: 0 };
+  // A tiny in-memory database: enough of the Supabase query builder for the
+  // admin screens (select/insert/update/delete/upsert, eq/in/neq/ilike filters,
+  // order, limit, single, count). Tests can seed window.__fakeSupabase.tables.
+  state.tables = state.tables || {};
+  state.writes = [];
+  let seq = 0;
+  function query(table) {
+    const q = { table, mode: "select", filters: [], order: [], limit: null, values: null, head: false, returning: false, single: false };
+    const rowsOf = () => (state.tables[table] = state.tables[table] || []);
+    const run = () => {
+      const all = rowsOf();
+      const match = (r) => q.filters.every((f) => f(r));
+      let data;
+      if (q.mode === "insert" || q.mode === "upsert") {
+        const list = (Array.isArray(q.values) ? q.values : [q.values]).map((v) => ({ id: v.id ?? `fake-${++seq}`, created_at: new Date().toISOString(), ...v }));
+        list.forEach((row) => {
+          const i = q.mode === "upsert" ? all.findIndex((r) => r.id === row.id) : -1;
+          if (i >= 0) { if (!q.ignoreDuplicates) all[i] = { ...all[i], ...row }; } else all.push(row);
+        });
+        state.writes.push({ table, op: q.mode, rows: list });
+        data = list;
+      } else if (q.mode === "update") {
+        data = all.filter(match);
+        data.forEach((r) => Object.assign(r, q.values));
+        state.writes.push({ table, op: "update", values: q.values, count: data.length });
+      } else if (q.mode === "delete") {
+        data = all.filter(match);
+        state.tables[table] = all.filter((r) => !match(r));
+        state.writes.push({ table, op: "delete", count: data.length });
+      } else {
+        data = all.filter(match).map((r) => ({ ...r }));
+        q.order.forEach(([col, asc]) => data.sort((a, b) => (a[col] > b[col] ? 1 : a[col] < b[col] ? -1 : 0) * (asc ? 1 : -1)));
+        if (q.limit != null) data = data.slice(0, q.limit);
+      }
+      const count = data.length;
+      if (q.head) data = null;
+      if (q.single) data = data && data.length ? data[0] : null;
+      if (q.mode !== "select" && !q.returning && !q.single) data = null;
+      return { data, error: null, count };
+    };
     const builder = new Proxy({}, {
       get(_, prop) {
-        if (prop === "then") return (resolve, reject) => Promise.resolve(result).then(resolve, reject);
-        if (prop === "single" || prop === "maybeSingle") return () => Promise.resolve({ data: null, error: null });
-        return () => builder;
+        switch (prop) {
+          case "then": return (resolve, reject) => Promise.resolve(run()).then(resolve, reject);
+          case "select": return (cols, opts) => { if (q.mode === "select") q.head = Boolean(opts?.head); else q.returning = true; return builder; };
+          case "insert": return (v) => { q.mode = "insert"; q.values = v; return builder; };
+          case "upsert": return (v, o) => { q.mode = "upsert"; q.values = v; q.ignoreDuplicates = Boolean(o?.ignoreDuplicates); return builder; };
+          case "update": return (v) => { q.mode = "update"; q.values = v; return builder; };
+          case "delete": return () => { q.mode = "delete"; return builder; };
+          case "eq": return (c, v) => { q.filters.push((r) => r[c] === v); return builder; };
+          case "neq": return (c, v) => { q.filters.push((r) => r[c] !== v); return builder; };
+          case "in": return (c, v) => { q.filters.push((r) => v.includes(r[c])); return builder; };
+          case "ilike": return (c, v) => { const re = new RegExp(`^${String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*")}$`, "i"); q.filters.push((r) => re.test(String(r[c] ?? ""))); return builder; };
+          case "order": return (c, o) => { q.order.push([c, o?.ascending !== false]); return builder; };
+          case "limit": return (n) => { q.limit = n; return builder; };
+          case "single": case "maybeSingle": return () => { q.single = true; return builder; };
+          default: return () => builder; // filters the fake does not model (gte, or, not, …) match everything
+        }
       },
     });
     return builder;
@@ -91,7 +142,7 @@
   window.supabase = {
     createClient: () => ({
       auth,
-      from: () => query(),
+      from: (table) => query(table),
       // Same rule as public.is_admin(): listed admin, and the code entered if two-step login is on.
       rpc(name) {
         if (name === "is_admin") {

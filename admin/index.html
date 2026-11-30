@@ -17,6 +17,7 @@
   <script src="icons.js" defer></script>
   <script src="admin.js" defer></script>
   <script src="homepage-admin.js" defer></script>
+  <script src="catalog-admin.js" defer></script>
 </head>
 <body>
   <!-- Shown until Supabase details are added to site-config.js -->
@@ -81,8 +82,8 @@
         <a href="#roadmap" class="nav-soon" data-soon><i data-icon="cursor"></i><span class="nav-label">Visual Editor</span><span class="soon-chip">Soon</span></a>
         <details class="nav-grp" data-grp="pages"><summary><i data-icon="file"></i><span class="nav-label">Pages</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#pages" data-nav="pages"><span class="nav-label">Page text &amp; photos</span></a><a href="#home-sections" data-nav="home-sections"><span class="nav-label">Homepage sections</span></a><a href="#slider" data-nav="slider"><span class="nav-label">Banners &amp; sliders</span> <span class="nav-badge" id="badge-slider" hidden></span></a><a href="#featured" data-nav="featured"><span class="nav-label">Featured plants</span></a><a href="#promos" data-nav="promos"><span class="nav-label">Promotional banners</span></a></div></details>
         <details class="nav-grp" data-grp="products"><summary><i data-icon="box"></i><span class="nav-label">Products</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#products" data-nav="products"><span class="nav-label">Products &amp; inventory</span></a><a href="#orders" data-nav="orders"><span class="nav-label">Orders</span> <span class="nav-badge" id="badge-orders" hidden></span></a><a href="#customers" data-nav="customers"><span class="nav-label">Customers</span></a><a href="#reviews" data-nav="reviews"><span class="nav-label">Reviews</span> <span class="nav-badge" id="badge-reviews" hidden></span></a></div></details>
-        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="tag"></i><span class="nav-label">Categories</span><span class="soon-chip">Soon</span></a>
-        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="layers"></i><span class="nav-label">Collections</span><span class="soon-chip">Soon</span></a>
+        <a href="#categories" data-nav="categories"><i data-icon="tag"></i><span class="nav-label">Categories</span></a>
+        <a href="#collections" data-nav="collections"><i data-icon="layers"></i><span class="nav-label">Collections</span></a>
         <a href="#roadmap" class="nav-soon" data-soon><i data-icon="image"></i><span class="nav-label">Media Library</span><span class="soon-chip">Soon</span></a>
         <a href="#roadmap" class="nav-soon" data-soon><i data-icon="menu"></i><span class="nav-label">Navigation</span><span class="soon-chip">Soon</span></a>
         <a href="#content" data-nav="content"><i data-icon="pen"></i><span class="nav-label">Blog &amp; Content</span></a>
@@ -145,11 +146,23 @@
               <div class="live-preview"><iframe id="dash-preview" title="Live storefront preview" loading="lazy" tabindex="-1"></iframe></div></div>
             <div class="qa-block"><h2 class="qa-title"><i data-icon="activity"></i>Quick Actions</h2><div class="quick-actions">
               <a class="qa" href="#products" data-quick="add-product"><i data-icon="plusSquare"></i><span>Add Product</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="builder"></i><span>Build Page</span><span class="soon-chip">Soon</span></a><a class="qa" href="#pages"><i data-icon="cursor"></i><span>Edit Website</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="image"></i><span>Upload Media</span><span class="soon-chip">Soon</span></a>
-              <a class="qa is-soon" href="#roadmap"><i data-icon="tag"></i><span>Create Collection</span><span class="soon-chip">Soon</span></a><a class="qa" href="#content"><i data-icon="file"></i><span>Write Blog</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="palette"></i><span>Edit Theme</span><span class="soon-chip">Soon</span></a><a class="qa" href="#slider"><i data-icon="send"></i><span>Publish Updates</span></a>
+              <a class="qa" href="#collections" data-quick="add-collection"><i data-icon="tag"></i><span>Create Collection</span></a><a class="qa" href="#content"><i data-icon="file"></i><span>Write Blog</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="palette"></i><span>Edit Theme</span><span class="soon-chip">Soon</span></a><a class="qa" href="#slider"><i data-icon="send"></i><span>Publish Updates</span></a>
             </div></div>
             <div class="card"><div class="card-head"><h2><i data-icon="clock"></i>Recent Activity</h2><a class="view-all" href="#home-history">View all <i data-icon="arrowRight"></i></a></div><div id="dash-activity"></div></div>
           </aside>
         </div>
+      </section>
+
+      <section class="panel" data-section="categories" hidden>
+        <header class="panel-head"><h1>Categories</h1><button class="btn btn-primary" type="button" id="category-add">Add category</button></header>
+        <p class="hint">Categories group your plants for shoppers (for example <em>Indoor plants</em> → <em>Succulents</em>). The website's filters use the category's web address, so changing an address also changes which products appear under it. Hidden categories stay assigned to products but are not shown to visitors.</p>
+        <div class="card"><div id="category-list"></div></div>
+      </section>
+
+      <section class="panel" data-section="collections" hidden>
+        <header class="panel-head"><h1>Collections</h1><button class="btn btn-primary" type="button" id="collection-add">Create collection</button></header>
+        <p class="hint">Collections are curated groups such as <em>Best sellers</em> or <em>Under ₹500</em>. Pick products by hand in the order you want, or let a rule fill the collection automatically. Only products on sale are shown to visitors.</p>
+        <div id="collection-list" class="collection-grid"></div>
       </section>
 
       <section class="panel" data-section="api" hidden>
@@ -498,9 +511,75 @@
       <label>Review <small>Only a genuine review shared with permission</small><input name="review" maxlength="400"></label>
       <label>Review by<input name="review_by" maxlength="80"></label>
       <label>Sort order<input name="sort_order" type="number" step="1" value="0"></label>
-      <div class="checks"><label class="check"><input type="checkbox" name="is_active"> Show on website</label><label class="check"><input type="checkbox" name="is_demo"> Demo content</label></div>
+      <label>Status<select name="status"><option value="active">Active: on sale</option><option value="draft">Draft: hidden</option><option value="archived">Archived: no longer sold</option></select></label>
+      <div class="checks"><label class="check"><input type="checkbox" name="is_demo"> Demo content</label></div>
+      <fieldset class="form-wide product-more"><legend>More details</legend>
+        <label>SKU <small>Your own stock code</small><input name="sku" maxlength="40" pattern="[A-Za-z0-9._\-]{1,40}"></label>
+        <label>Was price (₹) <small>Shown crossed out when higher than the price</small><input name="compare_at_price" type="number" min="1" step="1"></label>
+        <label>Tags <small>Separate with commas, e.g. gift, beginner</small><input name="tags" maxlength="200"></label>
+        <label>Weight (grams)<input name="weight_g" type="number" min="0" step="1"></label>
+        <label>Dimensions<input name="dimensions" maxlength="80" placeholder="e.g. 45 × 20 cm"></label>
+        <label>Shipping note<input name="shipping_note" maxlength="200"></label>
+        <label class="form-wide">Care instructions<textarea name="care" rows="2" maxlength="2000"></textarea></label>
+        <label>SEO title<input name="seo_title" maxlength="70"></label>
+        <label>SEO description<input name="seo_description" maxlength="170"></label>
+      </fieldset>
+      <fieldset class="form-wide product-photos"><legend>More photos <small>shown after the main image</small></legend>
+        <div id="product-photos" class="photo-list"></div>
+        <div class="photo-add"><input id="photo-url" maxlength="500" placeholder="https://… photo address"><button class="btn" type="button" id="photo-add-url">Add</button><label class="btn file-btn">Upload photo<input type="file" accept="image/png,image/jpeg,image/webp" id="photo-upload"></label></div>
+      </fieldset>
       <p class="form-status form-wide" role="alert"></p>
       <footer class="modal-foot form-wide"><button class="btn btn-danger" type="button" id="product-delete">Delete</button><span></span><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save product</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="category-dialog">
+    <form class="modal-body form-grid" id="category-form">
+      <header class="modal-head form-wide"><h2 id="category-form-title">Category</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
+      <label>Name<input name="name" required maxlength="80"></label>
+      <label>Web address <small>Lowercase words joined by dashes</small><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="60"></label>
+      <label>Inside <small>Leave empty for a main category</small><select name="parent_id"></select></label>
+      <label>Order<input name="sort_order" type="number" step="1" value="0"></label>
+      <label class="form-wide">Description<textarea name="description" rows="2" maxlength="2000"></textarea></label>
+      <div class="form-wide image-field">
+        <label>Image<input name="image" maxlength="500" placeholder="https://… or assets/…"></label>
+        <label class="btn file-btn">Upload image<input type="file" accept="image/png,image/jpeg,image/webp" data-catalog-upload="categories"></label>
+        <img class="image-preview" alt="" hidden>
+      </div>
+      <label>SEO title<input name="seo_title" maxlength="70"></label>
+      <label>SEO description<input name="seo_description" maxlength="170"></label>
+      <div class="checks form-wide"><label class="check"><input type="checkbox" name="is_visible" checked> Show on website</label></div>
+      <p class="form-status form-wide" role="alert"></p>
+      <footer class="modal-foot form-wide"><button class="btn btn-danger" type="button" id="category-delete">Delete</button><span></span><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save category</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="collection-dialog">
+    <form class="modal-body form-grid" id="collection-form">
+      <header class="modal-head form-wide"><h2 id="collection-form-title">Collection</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
+      <label>Name<input name="name" required maxlength="80"></label>
+      <label>Web address<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="60"></label>
+      <label class="form-wide">Description<textarea name="description" rows="2" maxlength="2000"></textarea></label>
+      <div class="form-wide image-field">
+        <label>Banner image<input name="banner" maxlength="500" placeholder="https://… or assets/…"></label>
+        <label class="btn file-btn">Upload banner<input type="file" accept="image/png,image/jpeg,image/webp" data-catalog-upload="collections"></label>
+        <img class="image-preview" alt="" hidden>
+      </div>
+      <fieldset class="form-wide checks"><legend>How are products chosen?</legend>
+        <label class="check"><input type="radio" name="mode" value="manual" checked> Picked by hand, in my order</label>
+        <label class="check"><input type="radio" name="mode" value="rule"> Automatically, by a rule</label>
+      </fieldset>
+      <div class="form-wide rule-fields" id="rule-fields" hidden>
+        <label>Rule<select name="rule_type"><option value="category">In a category</option><option value="tag">Has a tag</option><option value="featured">Featured plants</option><option value="new">Added recently</option><option value="max_price">Price up to</option></select></label>
+        <label id="rule-value-label">Value<input name="rule_value" maxlength="60"></label>
+      </div>
+      <div class="form-wide" id="manual-fields"><p class="hint">Tick the products to include, then use ↑ ↓ to set their order.</p><div id="collection-products" class="pick-list"></div></div>
+      <label>SEO title<input name="seo_title" maxlength="70"></label>
+      <label>SEO description<input name="seo_description" maxlength="170"></label>
+      <label>Order<input name="sort_order" type="number" step="1" value="0"></label>
+      <div class="checks"><label class="check"><input type="checkbox" name="is_visible" checked> Show on website</label></div>
+      <p class="form-status form-wide" role="alert"></p>
+      <footer class="modal-foot form-wide"><button class="btn btn-danger" type="button" id="collection-delete">Delete</button><span></span><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save collection</button></footer>
     </form>
   </dialog>
 

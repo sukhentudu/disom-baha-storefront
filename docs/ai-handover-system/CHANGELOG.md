@@ -4,6 +4,13 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-11-30
 
+### Catalogue admin screens (CMS Phase 2.4, step 2 of 3)
+- **Categories** screen (`admin/catalog-admin.js`): nested list with product counts and visibility; add/edit dialog with parent, image upload, description, order, SEO; a category can't be put inside itself; changing a category's address moves its products along; delete warns about products and sub-categories.
+- **Collections** screen: cards with banner, how products are chosen and how many are on sale; dialog to pick products by hand and order them (↑ ↓), or choose a rule (category, tag, featured, recently added, price up to); banner upload; SEO.
+- **Product editor**: Status (Active / Draft / Archived) replaces the "Show on website" tick box; new SKU, was-price (must be higher than the price), tags, weight, dimensions, shipping note, care, SEO title/description; categories listed by name from the Categories table; "More photos" with upload or address, alt text and ordering.
+- Sidebar: Categories and Collections are live (no longer "Soon"); the dashboard's Create Collection quick action works.
+- Test stand-in `tests/browser/fake-supabase.js` is now a small in-memory database; new `tests/browser/catalog-admin.test.js` (23 checks).
+
 ### Catalogue database (CMS Phase 2.4, step 1 of 3)
 - New tables: `categories` (nested, slug, image, description, SEO, order, visibility; seeded with the 8 slugs the storefront already filters by), `collections` + `collection_products` (hand-picked in order, or by rule: category, tag, featured, new, max_price), `product_images` (ordered photos with alt text).
 - New product fields: `status` (draft / active / archived, kept in sync with `is_active` both ways, so the existing admin and checkout are unaffected), `sku` (unique), `compare_at_price`, `tags`, `weight_g`, `dimensions`, `shipping_note`, `care`, `seo`.
