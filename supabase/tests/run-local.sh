@@ -23,6 +23,16 @@ run -f upgrade-2026-11-cms-core.sql
 run -f upgrade-2026-11-cms-core.sql   # must be safe to run twice
 run -f upgrade-2026-11-admin-mfa.sql
 run -f upgrade-2026-11-admin-mfa.sql
-for t in tests/cms_core_test.sql tests/admin_mfa_test.sql; do
+# The products table and its visitor rule, as in schema.sql + the hero-slider upgrade.
+{ sed -n '/^create table if not exists public.products (/,/^);/p' schema.sql
+  echo "alter table public.products add column if not exists is_featured boolean not null default false;"
+  echo "alter table public.products enable row level security;"
+  echo "create policy \"Anyone reads live products\" on public.products for select using (is_active or public.is_admin());"
+  echo "create policy \"Admins manage products\" on public.products for all to authenticated using (public.is_admin()) with check (public.is_admin());"
+  echo "grant select on public.products to anon, authenticated; grant insert, update, delete on public.products to authenticated;"
+} | run
+run -f upgrade-2026-11-catalog.sql
+run -f upgrade-2026-11-catalog.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done

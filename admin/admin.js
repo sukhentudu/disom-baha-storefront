@@ -1758,9 +1758,9 @@ function setupApi() {
 const ROADMAP = [
   ["Done", "CMS database core", "Pages, site-wide content, reusable sections, versions, audit log, publish and restore, public content API."],
   ["Done", "Two-step login and Security & Profile", "Authenticator-app codes enforced by the database."],
-  ["Done", "Unified admin layout", "Six workspaces, menu search, breadcrumb, phone menu, new dashboard."],
-  ["Next", "Design tokens", "Every website colour and size on shared tokens, with no visible change: the base for the theme editor."],
-  ["Planned", "Categories & collections, product images", "Nested categories, collections with manual order, several photos per product, SKU, sale price, tags, per-product SEO."],
+  ["Done", "Admin redesign", "Green sidebar with icons, global search, notifications, real-data dashboard with charts, inventory, orders, content status and performance."],
+  ["Done", "Design tokens", "Every storefront and admin colour on shared tokens, with no visible change: the base for the theme editor."],
+  ["Next", "Categories & collections, product images", "Database done: nested categories, collections (hand-picked or by rule), several photos per product, SKU, sale price, tags, status, per-product SEO. Next: the admin screens, then the storefront."],
   ["Planned", "Media library", "Upload, folders, alt text, sizes, usage check before delete, automatic resize and WebP before upload."],
   ["Planned", "Pages & page builder", "Create pages, drag-and-drop sections from a component library, property panel, desktop/tablet/mobile, undo/redo, templates and saved sections."],
   ["Planned", "Navigation, header, footer, theme", "Menus and footer columns, global colours, fonts, buttons, spacing, with preview before publishing."],

@@ -68,6 +68,16 @@ Callable with the public (anon) key, published content only:
 
 Drafts, versions and the audit log are not reachable without an admin login.
 
+## Catalogue (categories, collections, photos)
+
+| Table / function | Visitors | Notes |
+| --- | --- | --- |
+| `categories` | visible ones | Nested via `parent_id` (no cycles, max 5 levels). Products reference categories by slug in `products.categories`. |
+| `collections` | visible ones | `rule` null = hand-picked (`collection_products`, ordered by `position`); or `{"type":"category"|"tag","value":"…"}`, `{"type":"featured"}`, `{"type":"new","days":30}`, `{"type":"max_price","value":500}`. |
+| `rpc/collection_product_ids` `{"p_slug":"…"}` | yes | Product ids in display order; only products on sale. |
+| `product_images` | photos of products on sale | `products.image` stays the main photo. |
+| `products.status` | — | `draft` / `active` / `archived`; kept in sync with `is_active` (on sale) both ways. |
+
 ## Testing
 
 ```bash
