@@ -14,6 +14,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
   <script src="../site-config.js" defer></script>
   <script src="../catalog.js" defer></script>
+  <script src="icons.js" defer></script>
   <script src="admin.js" defer></script>
   <script src="homepage-admin.js" defer></script>
 </head>
@@ -73,94 +74,81 @@
 
   <div class="app" id="app-view" hidden>
     <aside class="sidebar" id="sidebar">
-      <a class="sidebar-brand" href="#dashboard"><img src="../assets/brand/disom-baha-logo-light.png" alt="Disom Baha"><span>Admin</span></a>
-      <label class="nav-search"><span class="sr-only">Search the menu</span><input type="search" id="nav-search" placeholder="Search menu…" autocomplete="off"></label>
+      <a class="sidebar-brand" href="#dashboard"><img src="../assets/brand/disom-baha-logo-light.png" alt="Disom Baha"><span class="brand-sub">Plant living · Admin</span></a>
       <nav class="sidebar-nav" aria-label="Admin sections">
-        <details class="ws" open data-ws="CMS Dashboard"><summary><span class="ws-num">01</span>CMS Dashboard</summary>
-          <span class="nav-group">Overview</span>
-          <a href="#dashboard" data-nav="dashboard">Dashboard</a>
-          <a href="#analytics" data-nav="analytics">Website Analytics</a>
-          <span class="nav-group">E-commerce</span>
-          <a href="#orders" data-nav="orders">Orders <span class="nav-badge" id="badge-orders" hidden></span></a>
-          <a href="#products" data-nav="products">Products &amp; Inventory</a>
-          <a href="#customers" data-nav="customers">Customers</a>
-          <a href="#reviews" data-nav="reviews">Customer Reviews <span class="nav-badge" id="badge-reviews" hidden></span></a>
-          <a href="#roadmap" class="nav-soon" data-soon>Categories &amp; Collections<span class="soon-chip">Soon</span></a>
-          <a href="#roadmap" class="nav-soon" data-soon>Discounts &amp; Coupons<span class="soon-chip">Soon</span></a>
-          <span class="nav-group">Content</span>
-          <a href="#pages" data-nav="pages">Page Text &amp; Photos</a>
-          <a href="#content" data-nav="content">Journal, Announcement &amp; Settings</a>
-          <a href="#slider" data-nav="slider">Banners &amp; Sliders <span class="nav-badge" id="badge-slider" hidden></span></a>
-          <a href="#home-sections" data-nav="home-sections">Homepage Sections</a>
-          <a href="#featured" data-nav="featured">Featured Plants</a>
-          <a href="#promos" data-nav="promos">Promotional Banners</a>
-          <span class="nav-group">Customer Support</span>
-          <a href="#messages" data-nav="messages">Messages <span class="nav-badge" id="badge-messages" hidden></span></a>
-          <a href="#chat" data-nav="chat">Live Chat <span class="nav-badge" id="badge-chat" hidden></span></a>
-        </details>
-        <details class="ws" data-ws="Website Builder"><summary><span class="ws-num">02</span>Website Builder</summary>
-          <a href="#roadmap" class="nav-soon" data-soon>Pages &amp; Page Builder<span class="soon-chip">Soon</span></a>
-          <a href="#roadmap" class="nav-soon" data-soon>Section &amp; Component Library<span class="soon-chip">Soon</span></a>
-          <a href="#roadmap" class="nav-soon" data-soon>Templates &amp; Saved Sections<span class="soon-chip">Soon</span></a>
-          <a href="#roadmap" class="nav-soon" data-soon>Navigation, Header &amp; Footer<span class="soon-chip">Soon</span></a>
-          <a href="#roadmap" class="nav-soon" data-soon>Theme &amp; Design System<span class="soon-chip">Soon</span></a>
-          <a href="#roadmap" class="nav-soon" data-soon>Media Library<span class="soon-chip">Soon</span></a>
-        </details>
-        <details class="ws" data-ws="Live Visual Editor"><summary><span class="ws-num">03</span>Live Visual Editor</summary>
-          <a href="#roadmap" class="nav-soon" data-soon>Edit the Live Storefront<span class="soon-chip">Soon</span></a>
-        </details>
-        <details class="ws" data-ws="Headless CMS &amp; API"><summary><span class="ws-num">04</span>Headless CMS &amp; API</summary>
-          <a href="#api" data-nav="api">Content API</a>
-          <a href="#roadmap" class="nav-soon" data-soon>Content Models &amp; Entries<span class="soon-chip">Soon</span></a>
-          <a href="#roadmap" class="nav-soon" data-soon>Webhooks &amp; Integrations<span class="soon-chip">Soon</span></a>
-        </details>
-        <details class="ws" data-ws="Publishing &amp; Versions"><summary><span class="ws-num">05</span>Publishing &amp; Versions</summary>
-          <a href="#home-history" data-nav="home-history">Homepage History &amp; Backups</a>
-          <a href="#roadmap" class="nav-soon" data-soon>Page Versions &amp; Scheduling<span class="soon-chip">Soon</span></a>
-        </details>
-        <details class="ws" data-ws="Security &amp; System"><summary><span class="ws-num">06</span>Security &amp; System</summary>
-          <a href="#security" data-nav="security">Security &amp; Profile</a>
-          <a href="#team" data-nav="team">Users &amp; Permissions</a>
-          <a href="#seo" data-nav="seo">SEO &amp; Sitemap</a>
-          <a href="#uptime" data-nav="uptime">System Health</a>
-          <a href="#roadmap" data-nav="roadmap">Platform Roadmap</a>
-        </details>
+        <a href="#dashboard" data-nav="dashboard"><i data-icon="home"></i><span class="nav-label">Dashboard</span></a>
+        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="builder"></i><span class="nav-label">Website Builder</span><span class="soon-chip">Soon</span></a>
+        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="cursor"></i><span class="nav-label">Visual Editor</span><span class="soon-chip">Soon</span></a>
+        <details class="nav-grp" data-grp="pages"><summary><i data-icon="file"></i><span class="nav-label">Pages</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#pages" data-nav="pages"><span class="nav-label">Page text &amp; photos</span></a><a href="#home-sections" data-nav="home-sections"><span class="nav-label">Homepage sections</span></a><a href="#slider" data-nav="slider"><span class="nav-label">Banners &amp; sliders</span> <span class="nav-badge" id="badge-slider" hidden></span></a><a href="#featured" data-nav="featured"><span class="nav-label">Featured plants</span></a><a href="#promos" data-nav="promos"><span class="nav-label">Promotional banners</span></a></div></details>
+        <details class="nav-grp" data-grp="products"><summary><i data-icon="box"></i><span class="nav-label">Products</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#products" data-nav="products"><span class="nav-label">Products &amp; inventory</span></a><a href="#orders" data-nav="orders"><span class="nav-label">Orders</span> <span class="nav-badge" id="badge-orders" hidden></span></a><a href="#customers" data-nav="customers"><span class="nav-label">Customers</span></a><a href="#reviews" data-nav="reviews"><span class="nav-label">Reviews</span> <span class="nav-badge" id="badge-reviews" hidden></span></a></div></details>
+        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="tag"></i><span class="nav-label">Categories</span><span class="soon-chip">Soon</span></a>
+        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="layers"></i><span class="nav-label">Collections</span><span class="soon-chip">Soon</span></a>
+        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="image"></i><span class="nav-label">Media Library</span><span class="soon-chip">Soon</span></a>
+        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="menu"></i><span class="nav-label">Navigation</span><span class="soon-chip">Soon</span></a>
+        <a href="#content" data-nav="content"><i data-icon="pen"></i><span class="nav-label">Blog &amp; Content</span></a>
+        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="palette"></i><span class="nav-label">Theme Settings</span><span class="soon-chip">Soon</span></a>
+        <a href="#seo" data-nav="seo"><i data-icon="search"></i><span class="nav-label">SEO</span></a>
+        <a href="#api" data-nav="api"><i data-icon="link"></i><span class="nav-label">API &amp; Integrations</span></a>
+        <details class="nav-grp" data-grp="care"><summary><i data-icon="chat"></i><span class="nav-label">Customer Care</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#messages" data-nav="messages"><span class="nav-label">Messages</span> <span class="nav-badge" id="badge-messages" hidden></span></a><a href="#chat" data-nav="chat"><span class="nav-label">Live chat</span> <span class="nav-badge" id="badge-chat" hidden></span></a></div></details>
+        <details class="nav-grp" data-grp="users"><summary><i data-icon="users"></i><span class="nav-label">Users &amp; Roles</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#team" data-nav="team"><span class="nav-label">Users &amp; permissions</span></a><a href="#security" data-nav="security"><span class="nav-label">Security &amp; profile</span></a></div></details>
+        <a href="#home-history" data-nav="home-history"><i data-icon="send"></i><span class="nav-label">Publish Manager</span></a>
+        <details class="nav-grp" data-grp="insights"><summary><i data-icon="chart"></i><span class="nav-label">Insights</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#analytics" data-nav="analytics"><span class="nav-label">Website analytics</span></a><a href="#uptime" data-nav="uptime"><span class="nav-label">System health</span></a><a href="#roadmap" data-nav="roadmap"><span class="nav-label">Platform roadmap</span></a></div></details>
       </nav>
       <div class="sidebar-foot">
-        <a class="btn btn-live" href="../index.html" target="_blank" rel="noopener">View live storefront ↗</a>
+        <a class="btn-live" href="../index.html" target="_blank" rel="noopener"><i data-icon="external"></i>View live storefront</a>
         <span id="signed-in-as"></span>
-        <button class="btn-link" type="button" data-action="sign-out">Sign out</button>
       </div>
+      <svg class="side-leaves" viewBox="0 0 260 190" aria-hidden="true"><defs><linearGradient id="lf1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2f6b3c"/><stop offset="1" stop-color="#7fb85a"/></linearGradient><linearGradient id="lf2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#245733"/><stop offset="1" stop-color="#5fa04a"/></linearGradient></defs><path d="M40 190C30 120 70 60 150 40c-10 70-50 120-110 150z" fill="url(#lf1)"/><path d="M40 190C70 140 105 95 150 40" stroke="#cfe6b8" stroke-width="2" fill="none" opacity=".6"/><path d="M110 190c10-60 60-100 130-100-20 55-70 90-130 100z" fill="url(#lf2)"/><path d="M110 190c35-35 75-70 130-100" stroke="#cfe6b8" stroke-width="2" fill="none" opacity=".5"/><path d="M0 150c25-40 60-55 95-50-15 35-55 55-95 50z" fill="url(#lf2)" opacity=".9"/></svg>
     </aside>
     <div class="sidebar-scrim" data-close-nav hidden></div>
 
     <main class="content" id="content" tabindex="-1">
       <header class="topbar">
-        <button class="icon-btn nav-toggle" type="button" id="nav-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open the menu">☰</button>
-        <nav class="crumbs" aria-label="Breadcrumb"><span id="crumb-ws">CMS Dashboard</span><span aria-hidden="true">›</span><strong id="crumb-page">Dashboard</strong></nav>
-        <div class="topbar-actions"><a class="btn btn-small" href="../index.html" target="_blank" rel="noopener">View site ↗</a></div>
+        <button class="icon-btn nav-toggle" type="button" id="nav-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open the menu"><i data-icon="menu"></i></button>
+        <div class="top-title">
+          <div id="top-welcome"><h1 class="welcome" id="dash-greeting">Welcome back</h1><p class="muted">Manage your DISOM BAHA website, products and content in one place.</p></div>
+          <nav class="crumbs" aria-label="Breadcrumb" id="top-crumbs" hidden><span id="crumb-ws">Admin</span><span aria-hidden="true">›</span><strong id="crumb-page">Dashboard</strong></nav>
+        </div>
+        <div class="global-search">
+          <i data-icon="search"></i>
+          <input type="search" id="global-search" placeholder="Search anything… (products, orders, pages)" autocomplete="off" aria-label="Search the admin">
+          <kbd>Ctrl K</kbd>
+          <div class="search-results" id="global-results" hidden></div>
+        </div>
+        <div class="top-actions">
+          <div class="pop-wrap"><button class="icon-btn" type="button" id="bell" aria-label="Notifications" aria-expanded="false"><i data-icon="bell"></i><span class="bell-dot" hidden></span></button>
+            <div class="popover" id="bell-pop" hidden><strong>Notifications</strong><div id="bell-list"></div></div></div>
+          <a class="icon-btn" href="https://github.com/sukhentudu/disom-baha-storefront/blob/main/ADMIN-SETUP.md" target="_blank" rel="noopener" aria-label="Help: admin guide"><i data-icon="help"></i></a>
+          <div class="pop-wrap"><button class="user-chip" type="button" id="user-chip" aria-expanded="false"><span class="avatar" id="user-avatar">A</span><span class="user-text"><strong id="user-name">Admin</strong><small>Super Admin</small></span><i data-icon="chevronDown"></i></button>
+            <div class="popover" id="user-pop" hidden><a href="#security"><i data-icon="shield"></i>Security &amp; profile</a><a href="../index.html" target="_blank" rel="noopener"><i data-icon="external"></i>View storefront</a><button type="button" data-action="sign-out"><i data-icon="logout"></i>Sign out</button></div></div>
+          <a class="btn-publish" href="#slider" id="publish-btn" title="Publish homepage changes"><i data-icon="send"></i>Publish<span class="publish-count" id="publish-count" hidden></span></a>
+        </div>
       </header>
       <section class="panel" data-section="dashboard" hidden>
-        <header class="panel-head dash-head">
-          <div><h1 id="dash-greeting">Dashboard</h1><p class="muted" id="dash-date"></p></div>
-          <button class="btn" type="button" data-action="refresh">Refresh</button>
-        </header>
-        <div class="kpi-grid" id="dashboard-kpis"></div>
-        <div class="quick-actions" aria-label="Quick actions">
-          <a class="qa" href="#products" data-quick="add-product"><span class="qa-icon" aria-hidden="true">＋</span><strong>Add product</strong><small>New plant or planter</small></a>
-          <a class="qa" href="#slider"><span class="qa-icon" aria-hidden="true">▣</span><strong>Edit homepage</strong><small>Slides, sections, banners</small></a>
-          <a class="qa" href="#pages"><span class="qa-icon" aria-hidden="true">✎</span><strong>Edit page text</strong><small>Words and photos</small></a>
-          <a class="qa" href="#content"><span class="qa-icon" aria-hidden="true">❧</span><strong>Write a guide</strong><small>Plant care journal</small></a>
-          <a class="qa" href="#orders"><span class="qa-icon" aria-hidden="true">⇢</span><strong>Process orders</strong><small>Confirm, ship, track</small></a>
-        </div>
-        <div class="dash-grid">
-          <div class="card dash-wide"><div class="card-head"><h2>Sales, last 30 days</h2><span class="muted" id="dash-sales-total"></span></div><div id="dash-sales-chart" class="sales-chart"></div></div>
-          <div class="card"><h2>Needs attention</h2><div id="dashboard-alerts"></div></div>
-          <div class="card"><h2>Latest orders</h2><div id="dashboard-orders"></div></div>
-          <div class="card"><h2>Publishing status</h2><div id="dash-publishing"></div></div>
-          <div class="card"><h2>Recent website activity</h2><div id="dash-activity"></div></div>
-          <div class="card dash-wide"><div class="card-head"><h2>Live storefront</h2><a class="btn btn-small" href="../index.html" target="_blank" rel="noopener">Open ↗</a></div>
-            <div class="live-preview"><iframe id="dash-preview" title="Live storefront preview" loading="lazy" tabindex="-1"></iframe></div></div>
+        <div class="dash">
+          <div class="dash-main">
+            <div class="kpi-grid" id="dashboard-kpis"></div>
+            <div class="dash-row r-chart">
+              <div class="card chart-card"><div class="card-head"><h2>Sales &amp; Visitors Overview</h2><select id="chart-range" aria-label="Chart period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></div>
+                <div class="chart-legend"><span class="lg lg-sales">Sales (₹)</span><span class="lg lg-visits">Visitors</span></div><div id="dash-chart" class="dash-chart"></div></div>
+              <div class="card"><div class="card-head"><h2><i data-icon="bell"></i>Inventory Alerts</h2><a class="view-all" href="#products">View all <i data-icon="arrowRight"></i></a></div><div id="dash-inventory"></div></div>
+            </div>
+            <div class="dash-row r-orders">
+              <div class="card"><div class="card-head"><h2><i data-icon="cart"></i>Recent Orders</h2><a class="view-all" href="#orders">View all orders <i data-icon="arrowRight"></i></a></div><div id="dashboard-orders"></div></div>
+              <div class="card"><div class="card-head"><h2><i data-icon="layers"></i>Content Status</h2><a class="view-all" href="#home-history">View all <i data-icon="arrowRight"></i></a></div><div id="dash-content"></div></div>
+            </div>
+            <div class="card perf-card"><div class="card-head"><h2><i data-icon="chart"></i>Website Performance</h2><span class="muted small" id="perf-note">Quick check of the live homepage</span></div><div id="dash-perf"></div></div>
+            <div class="card"><div class="card-head"><h2><i data-icon="alert"></i>Needs Attention</h2></div><div id="dashboard-alerts"></div></div>
+          </div>
+          <aside class="dash-side">
+            <div class="card preview-card"><div class="card-head"><h2><i data-icon="monitor"></i>Live Storefront Preview</h2><a class="icon-btn" href="../index.html" target="_blank" rel="noopener" aria-label="Open the storefront"><i data-icon="external"></i></a></div>
+              <div class="live-preview"><iframe id="dash-preview" title="Live storefront preview" loading="lazy" tabindex="-1"></iframe></div></div>
+            <div class="qa-block"><h2 class="qa-title"><i data-icon="activity"></i>Quick Actions</h2><div class="quick-actions">
+              <a class="qa" href="#products" data-quick="add-product"><i data-icon="plusSquare"></i><span>Add Product</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="builder"></i><span>Build Page</span><span class="soon-chip">Soon</span></a><a class="qa" href="#pages"><i data-icon="cursor"></i><span>Edit Website</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="image"></i><span>Upload Media</span><span class="soon-chip">Soon</span></a>
+              <a class="qa is-soon" href="#roadmap"><i data-icon="tag"></i><span>Create Collection</span><span class="soon-chip">Soon</span></a><a class="qa" href="#content"><i data-icon="file"></i><span>Write Blog</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="palette"></i><span>Edit Theme</span><span class="soon-chip">Soon</span></a><a class="qa" href="#slider"><i data-icon="send"></i><span>Publish Updates</span></a>
+            </div></div>
+            <div class="card"><div class="card-head"><h2><i data-icon="clock"></i>Recent Activity</h2><a class="view-all" href="#home-history">View all <i data-icon="arrowRight"></i></a></div><div id="dash-activity"></div></div>
+          </aside>
         </div>
       </section>
 
@@ -374,7 +362,8 @@
 
       <section class="panel" data-section="security" hidden>
         <header class="panel-head"><h1>Security &amp; Profile</h1><button class="btn" type="button" data-action="sign-out">Sign out</button></header>
-        <div class="card security-card"><h2>Your account</h2><div id="security-account" class="mini-list"></div></div>
+        <div class="card security-card"><h2>Your account</h2><div id="security-account" class="mini-list"></div>
+          <form class="inline-form name-form" id="name-form"><label>Display name<input name="full_name" maxlength="60" autocomplete="name" placeholder="e.g. Sukhen Tudu" required></label><button class="btn" type="submit">Save name</button></form></div>
         <div class="card security-card">
           <div class="card-head"><h2>Two-step login</h2><span id="mfa-badge"></span></div>
           <p class="hint">With two-step login, signing in needs your password <strong>and</strong> a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy or similar). Someone who learns your password still cannot get in. The database enforces it: without the code, a session has no admin rights.</p>

@@ -138,6 +138,7 @@ async function handleSession(session) {
     return;
   }
   $("#signed-in-as").textContent = currentUser.email || "";
+  showUser();
   showOnly("app-view");
   if (!bootedApp) { bootedApp = true; route(); refreshBadges(); subscribeToChat(); }
 }
@@ -249,102 +250,242 @@ async function refreshBadges() {
     set("#badge-messages", messages.count);
     set("#badge-chat", chats.count);
     set("#badge-reviews", reviews.count);
+    const slides = await db.from("hero_slides").select("draft,published");
+    const pendingSlides = (slides.data || []).filter((r) => JSON.stringify(r.draft) !== JSON.stringify(r.published)).length;
+    set("#badge-slider", pendingSlides);
+    updateNotices({ orders: orders.count || 0, messages: messages.count || 0, chats: chats.count || 0, reviews: reviews.count || 0, slides: pendingSlides });
   } catch { /* Badges are optional. */ }
+}
+
+// Bell, Publish button and the group badges in the sidebar follow the counts.
+function updateNotices(counts) {
+  const items = [
+    [counts.orders, "order", "orders", "need action", "#orders"],
+    [counts.messages, "new message", "new messages", "", "#messages"],
+    [counts.chats, "unread chat", "unread chats", "", "#chat"],
+    [counts.reviews, "review", "reviews", "to approve", "#reviews"],
+    [counts.slides, "slide", "slides", "with unpublished changes", "#slider"]
+  ].filter(([n]) => n > 0);
+  $(".bell-dot").hidden = !items.length;
+  $("#bell-list").innerHTML = items.length
+    ? items.map(([n, one, many, tail, href]) => `<a href="${href}"><strong>${n}</strong> ${n === 1 ? one : many} ${tail}</a>`).join("")
+    : '<p class="muted">You\'re all caught up.</p>';
+  $("#publish-count").textContent = counts.slides || "";
+  $("#publish-count").hidden = !counts.slides;
+  $("#publish-btn").title = counts.slides ? `${counts.slides} homepage slide${counts.slides === 1 ? " has" : "s have"} unpublished changes` : "Publish homepage changes";
+  $$(".nav-grp").forEach((grp) => {
+    const sum = $$(".nav-badge", grp).reduce((total, b) => total + (Number(b.textContent) || 0), 0);
+    const badge = $(".grp-badge", grp);
+    badge.textContent = sum || "";
+    badge.hidden = !sum || grp.open;
+  });
 }
 
 // ─── Dashboard ──────────────────────────────────────────────────────────────
 
 // Dashboard: real numbers only. Revenue counts paid online orders and
 // confirmed WhatsApp orders (isSale); unfinished online checkouts are ignored.
-async function loadDashboard() {
-  const now = new Date();
-  const hour = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(now));
-  const name = (currentUser?.email || "").split("@")[0].replace(/[._\d]+/g, " ").trim().split(" ")[0];
-  $("#dash-greeting").textContent = `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}${name ? `, ${name.charAt(0).toUpperCase()}${name.slice(1)}` : ""}`;
-  $("#dash-date").textContent = `Here's DISOM BAHA today, ${new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeZone: "Asia/Kolkata" }).format(now)}.`;
-  const preview = $("#dash-preview");
-  if (!preview.src) preview.src = "../index.html";
+// Trends compare the last 30 days with the 30 days before.
+const dashData = { sales: [], views: [] };
 
-  const since30 = istDay(new Date(Date.now() - 29 * 86400000));
-  const [orders, products, newMessages, views, customers, slides, versions, cmsPages, audit] = await Promise.all([
-    run(db.from("orders").select("id,reference,status,payment_status,subtotal,customer_name,city,created_at,admin_note").order("created_at", { ascending: false }).limit(1000)),
-    run(db.from("products").select("id,name,stock,is_active,is_demo,image,description")),
-    db.from("contact_messages").select("id", { count: "exact", head: true }).eq("status", "new"),
-    run(db.from("page_views_daily").select("day,views").gte("day", since30)),
-    db.from("customer_summary").select("phone_digits", { count: "exact", head: true }),
-    db.from("hero_slides").select("id,draft,published,updated_at,published_at"),
-    db.from("homepage_versions").select("id,created_at,created_by,reason").order("id", { ascending: false }).limit(6),
+function displayName() {
+  const meta = currentUser?.user_metadata || {};
+  if (meta.full_name) return String(meta.full_name);
+  const base = (currentUser?.email || "").split("@")[0].replace(/[._\d]+/g, " ").trim();
+  return base ? base.replace(/\b\w/g, (c) => c.toUpperCase()) : "Admin";
+}
+
+function trend(current, previous, kind = "pct") {
+  if (!current && !previous) return '<small class="trend flat">— vs last 30 days</small>';
+  if (!previous) return `<small class="trend up">${icon("arrowUp")}New in the last 30 days</small>`;
+  const change = ((current - previous) / previous) * 100;
+  const dir = change > 0 ? "up" : change < 0 ? "down" : "flat";
+  const text = kind === "count" ? `${current - previous > 0 ? "+" : ""}${number(current - previous)}` : `${change > 0 ? "+" : ""}${change.toFixed(1)}%`;
+  return `<small class="trend ${dir}">${dir === "up" ? icon("arrowUp") : dir === "down" ? icon("arrowDown") : ""}${text} vs last 30 days</small>`;
+}
+
+function relTime(iso) {
+  const mins = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  return days < 30 ? `${days} day${days === 1 ? "" : "s"} ago` : dateOnly(iso);
+}
+
+const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+
+async function loadDashboard() {
+  const name = displayName();
+  $("#dash-greeting").textContent = `Welcome back, ${name} 👋`;
+  const preview = $("#dash-preview");
+  if (!preview.src) { preview.addEventListener("load", measurePreview, { once: true }); preview.src = "../index.html"; }
+
+  const day = 86400000;
+  const since90 = istDay(new Date(Date.now() - 89 * day));
+  const [orders, products, views, slides, cmsPages, posts, versions, audit, seo] = await Promise.all([
+    run(db.from("orders").select("id,reference,status,payment_status,subtotal,customer_name,city,created_at,admin_note,items").order("created_at", { ascending: false }).limit(1000)),
+    run(db.from("products").select("id,name,stock,is_active,is_demo,image,created_at,price")),
+    run(db.from("page_views_daily").select("day,views").gte("day", since90)),
+    db.from("hero_slides").select("id,draft,published"),
     db.from("cms_pages").select("id,status"),
-    db.from("cms_audit_log").select("at,actor_email,action,entity,entity_id").order("at", { ascending: false }).limit(6)
+    db.from("posts").select("id,is_published"),
+    db.from("homepage_versions").select("id,created_at,created_by,reason").order("id", { ascending: false }).limit(8),
+    db.from("cms_audit_log").select("at,actor_email,action,entity,entity_id").order("at", { ascending: false }).limit(8),
+    db.from("page_seo").select("path,title,description")
   ]);
   const real = orders.filter((order) => !isUnfinishedCheckout(order));
   const sales = real.filter(isSale);
-  const revenue = sales.reduce((sum, order) => sum + order.subtotal, 0);
-  const viewCount = views.reduce((sum, row) => sum + row.views, 0);
-  const activeProducts = products.filter((p) => p.is_active);
-  const newCount = real.filter(needsAction).length;
-  const toShip = real.filter((order) => isSale(order) && !["shipped", "delivered", "cancelled"].includes(order.status)).length;
+  const inWindow = (iso, from, to) => { const t = new Date(iso).getTime(); return t >= Date.now() - from * day && t < Date.now() - to * day; };
+  const sum = (list) => list.reduce((total, o) => total + o.subtotal, 0);
+  const viewsBetween = (from, to) => views.filter((v) => v.day >= istDay(new Date(Date.now() - (from - 1) * day)) && v.day <= istDay(new Date(Date.now() - to * day))).reduce((t, v) => t + v.views, 0);
+  const active = products.filter((p) => p.is_active);
+  dashData.sales = sales;
+  dashData.views = views;
 
-  const kpi = (label, value, note, href, tone = "") => `<a class="kpi ${tone}" href="${href}"><span>${label}</span><strong>${value}</strong><small>${note}</small></a>`;
+  const cur = { sales: sum(sales.filter((o) => inWindow(o.created_at, 30, 0))), orders: real.filter((o) => inWindow(o.created_at, 30, 0)).length, visits: viewsBetween(30, 0), products: active.filter((p) => inWindow(p.created_at, 30, 0)).length };
+  const prev = { sales: sum(sales.filter((o) => inWindow(o.created_at, 60, 30))), orders: real.filter((o) => inWindow(o.created_at, 60, 30)).length, visits: viewsBetween(60, 30) };
+  const kpi = (tone, ic, value, label, trendHtml, href) => `<a class="kpi kpi-${tone}" href="${href}"><span class="kpi-icon">${icon(ic)}</span><span class="kpi-body"><strong>${value}</strong><span class="kpi-label">${label}</span>${trendHtml}</span></a>`;
   $("#dashboard-kpis").innerHTML = [
-    kpi("Total revenue", money(revenue), `${number(sales.length)} paid or confirmed orders`, "#orders"),
-    kpi("Total orders", number(real.length), `${number(newCount)} need action · ${number(toShip)} to ship`, "#orders", newCount ? "is-alert" : ""),
-    kpi("Customers", number(customers.count || 0), "People who have ordered", "#customers"),
-    kpi("Products", number(activeProducts.length), `${number(products.length - activeProducts.length)} hidden · ${number(products.filter((p) => p.is_demo).length)} demo`, "#products"),
-    kpi("Website visitors", number(viewCount), "Page views, last 30 days", "#analytics"),
-    kpi("New messages", number(newMessages.count || 0), "From the contact form", "#messages", newMessages.count ? "is-alert" : "")
+    kpi("green", "cart", money(sum(sales)), "Total Sales", trend(cur.sales, prev.sales), "#orders"),
+    kpi("peach", "bag", number(real.length), "Orders", trend(cur.orders, prev.orders), "#orders"),
+    kpi("lilac", "users", number(cur.visits), "Visitors", trend(cur.visits, prev.visits), "#analytics"),
+    kpi("sand", "box", number(active.length), "Products", cur.products ? `<small class="trend up">${icon("arrowUp")}${cur.products} added in 30 days</small>` : `<small class="trend flat">${products.filter((p) => p.is_demo).length} demo · ${products.length - active.length} hidden</small>`, "#products")
   ].join("");
 
-  // Sales chart: one bar per day for the last 30 days (India dates).
-  const days = Array.from({ length: 30 }, (_, i) => istDay(new Date(Date.now() - (29 - i) * 86400000)));
-  const perDay = Object.fromEntries(days.map((d) => [d, 0]));
-  sales.forEach((order) => { const d = istDay(new Date(order.created_at)); if (d in perDay) perDay[d] += order.subtotal; });
-  const total30 = Object.values(perDay).reduce((a, b) => a + b, 0);
-  const max = Math.max(...Object.values(perDay), 1);
-  $("#dash-sales-total").textContent = `${money(total30)} in 30 days`;
-  $("#dash-sales-chart").innerHTML = total30
-    ? `<div class="bars">${days.map((d) => `<span class="bar" style="height:${Math.max(2, Math.round(perDay[d] / max * 100))}%" title="${esc(dateOnly(d))}: ${esc(money(perDay[d]))}"></span>`).join("")}</div><div class="bar-axis"><span>${esc(dateOnly(days[0]))}</span><span>Today</span></div>`
-    : '<p class="muted empty-chart">No sales in the last 30 days yet. Paid online orders and confirmed WhatsApp orders will appear here.</p>';
+  drawChart();
 
+  // Inventory alerts: tracked stock at 20 or below, lowest first.
+  const low = active.filter((p) => p.stock !== null && p.stock <= 20).sort((a, b) => a.stock - b.stock).slice(0, 5);
+  const tracked = active.filter((p) => p.stock !== null).length;
+  $("#dash-inventory").innerHTML = low.length
+    ? `<div class="inv-list">${low.map((p) => {
+      const [label, tone] = p.stock === 0 ? ["Out of stock", "bad"] : p.stock <= 5 ? ["Low stock", "bad"] : ["Running low", "warn"];
+      return `<a class="inv-row" href="#products">${p.image ? `<img src="${esc(resolveImage(p.image))}" alt="" loading="lazy">` : `<span class="thumb-ph">${icon("box")}</span>`}<strong>${esc(p.name)}</strong><span class="pill pill-${tone}">${label}</span><span class="inv-left">${number(p.stock)} left</span></a>`;
+    }).join("")}</div>`
+    : `<p class="empty">${icon("checkCircle")}${tracked ? "All products are well stocked." : "Stock isn't tracked for any product yet. Add stock numbers in Products to get alerts."}</p>`;
+
+  // Recent orders table.
+  const statusTone = { new: "warn", confirmed: "info", paid: "info", shipped: "info", delivered: "ok", cancelled: "bad" };
   $("#dashboard-orders").innerHTML = real.length
-    ? `<div class="mini-list">${real.slice(0, 6).map((order) => `<a class="mini-row" href="#orders" data-open-order="${esc(order.id)}"><span class="grow"><strong>${esc(order.reference)}</strong> · ${esc(order.customer_name)}<span class="cell-sub">${dateTime(order.created_at)}</span></span><span>${money(order.subtotal)}</span>${badge(order.status)}</a>`).join("")}</div>`
-    : '<p class="muted">No orders yet. They will appear here when customers check out on the website.</p>';
+    ? `<div class="table-wrap"><table class="orders-mini"><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead><tbody>${real.slice(0, 6).map((o) => {
+      const count = Array.isArray(o.items) ? o.items.reduce((t, i) => t + (Number(i.qty || i.quantity) || 1), 0) : 0;
+      return `<tr data-open-order="${esc(o.id)}"><td><a href="#orders" data-open-order="${esc(o.id)}">${esc(o.reference)}</a></td><td><span class="who"><span class="avatar sm">${esc(initials(o.customer_name))}</span>${esc(o.customer_name)}</span></td><td>${count} item${count === 1 ? "" : "s"}</td><td>${money(o.subtotal)}</td><td><span class="pill pill-${statusTone[o.status] || "info"}">${esc(o.status)}</span></td></tr>`;
+    }).join("")}</tbody></table></div>`
+    : `<p class="empty">${icon("cart")}No orders yet. They appear here when customers check out on the website.</p>`;
 
+  // Content status.
+  const slideRows = slides.data || [];
+  const liveSlides = slideRows.filter((r) => r.published && r.published.active !== false).length;
+  const pendingSlides = slideRows.filter((r) => JSON.stringify(r.draft) !== JSON.stringify(r.published)).length;
+  const pages = cmsPages.data || [];
+  const postRows = posts.data || [];
+  const row = (ic, title, sub, ok, href) => `<a class="cs-row" href="${href}"><span class="cs-icon">${icon(ic)}</span><span class="grow"><strong>${title}</strong><small>${sub}</small></span><span class="cs-state ${ok ? "ok" : "warn"}">${icon(ok ? "check" : "alert")}</span></a>`;
+  $("#dash-content").innerHTML = [
+    row("file", "Pages", `5 built-in · ${pages.filter((p) => p.status === "published").length} CMS published · ${pages.filter((p) => p.status === "draft").length} drafts`, true, "#pages"),
+    row("pen", "Blog posts", `${postRows.filter((p) => p.is_published).length} published · ${postRows.filter((p) => !p.is_published).length} drafts`, true, "#content"),
+    row("image", "Banners & Sliders", `${liveSlides} live · ${pendingSlides} with unpublished changes`, !pendingSlides, "#slider"),
+    row("layers", "Collections", "Not set up yet (coming with categories)", true, "#roadmap")
+  ].join("");
+
+  // Needs attention (unchanged rules).
   const alerts = [];
   products.filter((p) => p.is_active && p.stock !== null && p.stock <= 3).forEach((p) => alerts.push([p.stock === 0 ? "bad" : "warn", `${p.name}: ${p.stock === 0 ? "out of stock" : `only ${p.stock} left`}`, "#products"]));
   const demoCount = products.filter((p) => p.is_active && p.is_demo).length;
   if (demoCount) alerts.push(["warn", `${demoCount} live product${demoCount > 1 ? "s are" : " is"} still marked as demo content`, "#products"]);
   if (!products.length) alerts.push(["warn", "No products in the database yet. Import the demo catalog or add your first product.", "#products"]);
   products.filter((p) => p.is_active && !p.image).forEach((p) => alerts.push(["warn", `${p.name} has no image`, "#products"]));
-  const oldNew = real.filter((o) => needsAction(o) && Date.now() - new Date(o.created_at) > 2 * 86400000).length;
+  const oldNew = real.filter((o) => needsAction(o) && Date.now() - new Date(o.created_at) > 2 * day).length;
   if (oldNew) alerts.push(["bad", `${oldNew} order${oldNew > 1 ? "s have" : " has"} been waiting more than 2 days`, "#orders"]);
   real.filter((o) => o.payment_status === "paid" && /stock was short/i.test(o.admin_note || "") && o.status !== "cancelled")
     .forEach((o) => alerts.push(["bad", `${o.reference} was paid but stock was short. Restock or refund it`, "#orders"]));
   $("#dashboard-alerts").innerHTML = alerts.length
-    ? `<div class="mini-list">${alerts.map(([level, text, href]) => `<a class="mini-row" href="${href}"><span class="grow">${esc(text)}</span><span class="badge badge-${level}">${level === "bad" ? "urgent" : "check"}</span></a>`).join("")}</div>`
-    : '<p class="muted">All clear. Nothing needs attention right now.</p>';
+    ? `<div class="mini-list">${alerts.map(([level, text, href]) => `<a class="mini-row" href="${href}"><span class="grow">${esc(text)}</span><span class="pill pill-${level}">${level === "bad" ? "urgent" : "check"}</span></a>`).join("")}</div>`
+    : `<p class="empty">${icon("checkCircle")}All clear. Nothing needs attention right now.</p>`;
 
-  // Publishing status: live slides, unpublished slide drafts, CMS pages.
-  const slideRows = slides.data || [];
-  const liveSlides = slideRows.filter((r) => r.published && r.published.active !== false).length;
-  const pendingSlides = slideRows.filter((r) => JSON.stringify(r.draft) !== JSON.stringify(r.published)).length;
-  const pages = cmsPages.data || [];
-  const pageCount = (st) => pages.filter((p) => p.status === st).length;
-  $("#dash-publishing").innerHTML = `<div class="mini-list">${[
-    ["Homepage slides live", number(liveSlides), "#slider", ""],
-    ["Slides with unpublished changes", number(pendingSlides), "#slider", pendingSlides ? "warn" : ""],
-    ["CMS pages published", number(pageCount("published")), "#roadmap", ""],
-    ["CMS page drafts", number(pageCount("draft")), "#roadmap", ""]
-  ].map(([label, value, href, tone]) => `<a class="mini-row" href="${href}"><span class="grow">${label}</span>${tone ? `<span class="badge badge-${tone}">${value}</span>` : `<strong>${value}</strong>`}</a>`).join("")}</div>`;
+  // SEO readiness feeds the performance card.
+  const seoRows = seo.data || [];
+  dashData.seoReady = SEO_PAGES.filter((pg) => seoRows.some((r) => r.path === pg.path && r.title && r.description)).length / SEO_PAGES.length;
+  renderPerf();
 
-  // Recent website activity: homepage versions and CMS audit entries, newest first.
+  // Recent activity.
   const activity = [
-    ...(versions.data || []).map((v) => ({ at: v.created_at, text: v.reason || "Homepage updated", who: v.created_by })),
-    ...(audit.data || []).map((a) => ({ at: a.at, text: `${a.action} · ${a.entity.replace(/^cms_/, "").replace(/_/g, " ")}`, who: a.actor_email }))
+    ...(versions.data || []).map((v) => ({ at: v.created_at, text: v.reason || "Homepage updated", who: v.created_by, ic: "history" })),
+    ...(audit.data || []).map((a) => ({ at: a.at, text: `${a.action.charAt(0).toUpperCase()}${a.action.slice(1)} · ${a.entity.replace(/^cms_/, "").replace(/_/g, " ")}`, who: a.actor_email, ic: a.action === "publish" ? "send" : "pen" }))
   ].sort((x, y) => new Date(y.at) - new Date(x.at)).slice(0, 6);
   $("#dash-activity").innerHTML = activity.length
-    ? `<div class="mini-list">${activity.map((item) => `<div class="mini-row"><span class="grow">${esc(item.text)}<span class="cell-sub">${esc(dateTime(item.at))}${item.who ? ` · ${esc(item.who)}` : ""}</span></span></div>`).join("")}</div>`
-    : '<p class="muted">No website changes recorded yet.</p>';
+    ? `<div class="act-list">${activity.map((item) => `<div class="act-row"><span class="act-icon">${icon(item.ic)}</span><span class="grow">${esc(item.text)}${item.who ? `<small>${esc(item.who)}</small>` : ""}</span><time datetime="${esc(item.at)}">${esc(relTime(item.at))}</time></div>`).join("")}</div>`
+    : `<p class="empty">${icon("clock")}No website changes recorded yet.</p>`;
+}
+
+// Sales (area, left axis) and visitors (line, right axis), drawn as SVG.
+function drawChart() {
+  const range = Number($("#chart-range").value) || 30;
+  const day = 86400000;
+  const days = Array.from({ length: range }, (_, i) => istDay(new Date(Date.now() - (range - 1 - i) * day)));
+  const salesBy = Object.fromEntries(days.map((d) => [d, 0]));
+  const visitsBy = Object.fromEntries(days.map((d) => [d, 0]));
+  dashData.sales.forEach((o) => { const d = istDay(new Date(o.created_at)); if (d in salesBy) salesBy[d] += o.subtotal; });
+  dashData.views.forEach((v) => { if (v.day in visitsBy) visitsBy[v.day] += v.views; });
+  const sales = days.map((d) => salesBy[d]);
+  const visits = days.map((d) => visitsBy[d]);
+  const W = 640, H = 230, L = 56, R = 44, T = 12, B = 28;
+  const niceMax = (v) => { if (v <= 0) return 4; const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
+  const sMax = niceMax(Math.max(...sales)), vMax = niceMax(Math.max(...visits));
+  const x = (i) => L + (range === 1 ? 0 : (i / (range - 1)) * (W - L - R));
+  const ys = (v) => T + (1 - v / sMax) * (H - T - B);
+  const yv = (v) => T + (1 - v / vMax) * (H - T - B);
+  const path = (vals, y) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const grid = [0, 1, 2, 3, 4].map((k) => {
+    const y = T + (k / 4) * (H - T - B);
+    const sl = sMax * (1 - k / 4), vl = vMax * (1 - k / 4);
+    return `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="gl"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" class="ax">${esc(sl >= 1000 ? `₹${Math.round(sl / 1000)}k` : `₹${Math.round(sl)}`)}</text><text x="${W - R + 8}" y="${y + 4}" class="ax">${esc(String(Math.round(vl)))}</text>`;
+  }).join("");
+  const step = Math.max(1, Math.round(range / 6));
+  const labels = days.map((d, i) => (i % step === 0 || i === range - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" class="ax">${esc(new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }))}</text>` : "").join("");
+  const area = `${path(sales, ys)} L${x(range - 1)} ${H - B} L${x(0)} ${H - B} Z`;
+  const last = range - 1;
+  const totalSales = sales.reduce((a, b) => a + b, 0), totalVisits = visits.reduce((a, b) => a + b, 0);
+  $("#dash-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sales ${esc(money(totalSales))} and ${totalVisits} visitors in the last ${range} days">
+    <defs><linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f9a56" stop-opacity=".35"/><stop offset="1" stop-color="#4f9a56" stop-opacity=".02"/></linearGradient></defs>
+    ${grid}${labels}
+    <path d="${area}" fill="url(#salesFill)"/>
+    <path d="${path(sales, ys)}" class="ln-sales"/>
+    <path d="${path(visits, yv)}" class="ln-visits"/>
+    <circle cx="${x(last)}" cy="${ys(sales[last])}" r="4.5" class="pt-sales"/>
+  </svg>
+  <p class="chart-sum">${esc(money(totalSales))} in sales · ${number(totalVisits)} page views in ${range} days${totalSales ? "" : " (no sales yet)"}</p>`;
+}
+
+// Quick checks of the live homepage: load time (from the preview frame),
+// mobile layout (viewport tag), SEO (titles and descriptions filled in).
+function measurePreview() {
+  try {
+    const nav = $("#dash-preview").contentWindow.performance.getEntriesByType("navigation")[0];
+    const doc = $("#dash-preview").contentDocument;
+    dashData.loadMs = nav && nav.loadEventEnd > 0 ? nav.loadEventEnd : null;
+    dashData.mobile = Boolean(doc.querySelector('meta[name="viewport"][content*="width=device-width"]'));
+  } catch { dashData.loadMs = null; }
+  renderPerf();
+}
+
+function renderPerf() {
+  if (!$("#dash-perf")) return;
+  const load = dashData.loadMs;
+  const loadScore = load == null ? null : load < 2500 ? 100 : load < 4000 ? 75 : 45;
+  const seoPct = dashData.seoReady == null ? null : Math.round(dashData.seoReady * 100);
+  const mobile = dashData.mobile;
+  const parts = [loadScore, mobile == null ? null : (mobile ? 100 : 0), seoPct].filter((v) => v != null);
+  const score = parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : null;
+  const word = score == null ? "Checking…" : score >= 90 ? "Excellent" : score >= 70 ? "Good" : "Needs work";
+  const C = 2 * Math.PI * 34;
+  $("#dash-perf").innerHTML = `<div class="perf">
+    <div class="perf-score"><svg viewBox="0 0 80 80" class="ring" aria-hidden="true"><circle cx="40" cy="40" r="34" class="ring-bg"/><circle cx="40" cy="40" r="34" class="ring-fg" stroke-dasharray="${((score || 0) / 100 * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 40 40)"/></svg><strong>${score ?? "–"}</strong><span><b>Site health</b><em class="${score >= 90 ? "ok" : score >= 70 ? "warn" : ""}">${word}</em></span></div>
+    <div class="perf-item">${icon("monitor")}<span><strong>${load == null ? "–" : `${(load / 1000).toFixed(1)}s`}</strong><small>Homepage load time</small></span></div>
+    <div class="perf-item">${icon("phone")}<span><strong>${mobile == null ? "–" : mobile ? "Yes" : "No"}</strong><small>Mobile friendly</small></span></div>
+    <div class="perf-item">${icon("shield")}<span><strong>${seoPct == null ? "–" : `${seoPct}%`}</strong><small>SEO ready pages</small></span></div>
+  </div>`;
 }
 
 document.addEventListener("click", (event) => {
@@ -1488,16 +1629,21 @@ function setupTeam() {
   });
 }
 
-// ─── Admin shell: workspaces, breadcrumb, menu search, phone menu ───────────
+// ─── Admin shell: sidebar groups, top bar, search, notifications ────────────
 
 function updateShell(section) {
   const link = $(`.sidebar-nav [data-nav="${section}"]`);
-  const workspace = link?.closest("details.ws");
-  if (workspace) workspace.open = true;
-  $("#crumb-ws").textContent = workspace?.dataset.ws || "Admin";
-  $("#crumb-page").textContent = link ? link.childNodes[0].textContent.trim() : "Dashboard";
-  document.title = `${$("#crumb-page").textContent} · Disom Baha Admin`;
+  const group = link?.closest("details.nav-grp");
+  if (group) group.open = true;
+  const label = link ? $(".nav-label", link).textContent.trim() : "Dashboard";
+  const isDash = section === "dashboard";
+  $("#top-welcome").hidden = !isDash;
+  $("#top-crumbs").hidden = isDash;
+  $("#crumb-ws").textContent = group ? $(":scope > summary .nav-label", group).textContent.trim() : "Admin";
+  $("#crumb-page").textContent = label;
+  document.title = `${label} · Disom Baha Admin`;
   setNavOpen(false);
+  closePopovers();
 }
 
 function setNavOpen(open) {
@@ -1506,30 +1652,74 @@ function setNavOpen(open) {
   $(".sidebar-scrim").hidden = !open;
 }
 
+function closePopovers(except) {
+  [["#bell", "#bell-pop"], ["#user-chip", "#user-pop"]].forEach(([btn, pop]) => {
+    if (pop === except) return;
+    $(pop).hidden = true;
+    $(btn).setAttribute("aria-expanded", "false");
+  });
+  if (except !== "#global-results") $("#global-results").hidden = true;
+}
+
+function togglePopover(btn, pop) {
+  const open = $(pop).hidden;
+  closePopovers(pop);
+  $(pop).hidden = !open;
+  $(btn).setAttribute("aria-expanded", String(open));
+}
+
+// Global search: menu entries, products and orders.
+let searchTimer = null;
+async function runGlobalSearch(term) {
+  const box = $("#global-results");
+  if (term.length < 2) { box.hidden = true; return; }
+  const q = term.toLowerCase();
+  const menu = $$(".sidebar-nav a[data-nav]").filter((a) => a.textContent.toLowerCase().includes(q)).slice(0, 5)
+    .map((a) => `<a href="${a.getAttribute("href")}">${icon("chevron")}<span>${esc($(".nav-label", a).textContent)}</span><small>Admin page</small></a>`);
+  const like = `%${term.replace(/[%_,()]/g, " ")}%`;
+  const [prods, ords] = await Promise.all([
+    db.from("products").select("id,name").ilike("name", like).limit(5),
+    db.from("orders").select("id,reference,customer_name").or(`reference.ilike.${like},customer_name.ilike.${like}`).limit(5)
+  ]);
+  const products = (prods.data || []).map((p) => `<a href="#products" data-search-product="${esc(p.id)}">${icon("box")}<span>${esc(p.name)}</span><small>Product</small></a>`);
+  const orders = (ords.data || []).map((o) => `<a href="#orders" data-open-order="${esc(o.id)}">${icon("cart")}<span>${esc(o.reference)} · ${esc(o.customer_name)}</span><small>Order</small></a>`);
+  const all = [...menu, ...products, ...orders];
+  box.innerHTML = all.length ? all.join("") : `<p class="muted">Nothing found for “${esc(term)}”.</p>`;
+  box.hidden = false;
+}
+
 function setupShell() {
   $("#nav-toggle").addEventListener("click", () => setNavOpen(!document.body.classList.contains("nav-open")));
   $(".sidebar-scrim").addEventListener("click", () => setNavOpen(false));
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && document.body.classList.contains("nav-open")) setNavOpen(false); });
-
-  // Menu search: show matching links (and their workspaces), hide the rest.
-  $("#nav-search").addEventListener("input", (event) => {
-    const term = event.target.value.trim().toLowerCase();
-    $$(".sidebar-nav details.ws").forEach((ws) => {
-      let hits = 0;
-      $$("a", ws).forEach((link) => {
-        const match = !term || link.textContent.toLowerCase().includes(term);
-        link.hidden = !match;
-        if (match) hits += 1;
-      });
-      $$(".nav-group", ws).forEach((group) => { group.hidden = Boolean(term); });
-      ws.hidden = Boolean(term) && hits === 0;
-      if (term && hits) ws.open = true;
-    });
+  $("#bell").addEventListener("click", (event) => { event.stopPropagation(); togglePopover("#bell", "#bell-pop"); });
+  $("#user-chip").addEventListener("click", (event) => { event.stopPropagation(); togglePopover("#user-chip", "#user-pop"); });
+  document.addEventListener("click", (event) => { if (!event.target.closest(".pop-wrap, .global-search")) closePopovers(); });
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); $("#global-search").focus(); }
+    if (event.key === "Escape") { closePopovers(); if (document.body.classList.contains("nav-open")) setNavOpen(false); }
   });
-
+  $("#global-search").addEventListener("input", (event) => {
+    clearTimeout(searchTimer);
+    const term = event.target.value.trim();
+    searchTimer = setTimeout(() => runGlobalSearch(term).catch(() => {}), 220);
+  });
+  $("#global-results").addEventListener("click", (event) => {
+    const prod = event.target.closest("[data-search-product]");
+    if (prod) setTimeout(() => openProduct(prod.dataset.searchProduct), 0);
+    $("#global-results").hidden = true;
+    $("#global-search").value = "";
+  });
+  $$(".nav-grp").forEach((grp) => grp.addEventListener("toggle", () => { const b = $(".grp-badge", grp); b.hidden = !b.textContent || grp.open; }));
+  $("#chart-range").addEventListener("change", drawChart);
   document.addEventListener("click", (event) => {
     if (event.target.closest('[data-quick="add-product"]')) setTimeout(() => openProduct(null), 0);
   });
+}
+
+function showUser() {
+  const name = displayName();
+  $("#user-name").textContent = name;
+  $("#user-avatar").textContent = initials(name);
 }
 
 // ─── Content API (documentation + live public call) ─────────────────────────
@@ -1601,6 +1791,7 @@ async function loadSecurity() {
     ["Account created", esc(dateOnly(user.created_at))],
     ["This session", level?.currentLevel === "aal2" ? "Password + code" : "Password only"]
   ].map(([label, value]) => `<div class="mini-row"><span class="grow">${label}</span><strong>${value}</strong></div>`).join("");
+  $("#name-form").full_name.value = user.user_metadata?.full_name || "";
   $("#mfa-badge").innerHTML = factor ? '<span class="badge badge-ok">On</span>' : '<span class="badge badge-warn">Off</span>';
   $("#mfa-on").hidden = !factor;
   $("#mfa-off").hidden = Boolean(factor) || !$("#mfa-enroll").hidden;
@@ -1617,6 +1808,18 @@ async function cancelMfaSetup() {
 }
 
 function setupSecurity() {
+  $("#name-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    withBusy($("button", form), async () => {
+      const { data, error } = await db.auth.updateUser({ data: { full_name: form.full_name.value.trim() } });
+      if (error) throw new Error(error.message);
+      if (data?.user) currentUser = data.user;
+      showUser();
+      toast("Name saved");
+    });
+  });
+
   $("#mfa-start").addEventListener("click", (event) => withBusy(event.currentTarget, async () => {
     // Remove any earlier setup that was never finished, so a new one can start.
     const { data: list } = await db.auth.mfa.listFactors();
