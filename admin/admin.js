@@ -221,7 +221,7 @@ function setupAuthForms() {
 const sections = {
   dashboard: loadDashboard, orders: loadOrders, products: loadProducts, customers: loadCustomers,
   messages: loadMessages, chat: loadChat, reviews: loadReviews, pages: loadPages, content: loadContent, seo: loadSeo, analytics: loadAnalytics, uptime: loadUptime, team: loadTeam,
-  security: loadSecurity
+  security: loadSecurity, api: loadApi, roadmap: loadRoadmap
 };
 
 function route() {
@@ -230,6 +230,7 @@ function route() {
   const section = sections[name] ? name : "dashboard";
   $$("[data-section]").forEach((panel) => { panel.hidden = panel.dataset.section !== section; });
   $$("[data-nav]").forEach((link) => link.classList.toggle("is-active", link.dataset.nav === section));
+  updateShell(section);
   $("#content").focus({ preventScroll: true });
   sections[section]().catch((error) => toast(error.message, true));
 }
@@ -253,30 +254,57 @@ async function refreshBadges() {
 
 // ─── Dashboard ──────────────────────────────────────────────────────────────
 
+// Dashboard: real numbers only. Revenue counts paid online orders and
+// confirmed WhatsApp orders (isSale); unfinished online checkouts are ignored.
 async function loadDashboard() {
-  const since = istDay(new Date(Date.now() - 6 * 86400000));
-  const [orders, products, newMessages, views] = await Promise.all([
+  const now = new Date();
+  const hour = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(now));
+  const name = (currentUser?.email || "").split("@")[0].replace(/[._\d]+/g, " ").trim().split(" ")[0];
+  $("#dash-greeting").textContent = `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}${name ? `, ${name.charAt(0).toUpperCase()}${name.slice(1)}` : ""}`;
+  $("#dash-date").textContent = `Here's DISOM BAHA today, ${new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeZone: "Asia/Kolkata" }).format(now)}.`;
+  const preview = $("#dash-preview");
+  if (!preview.src) preview.src = "../index.html";
+
+  const since30 = istDay(new Date(Date.now() - 29 * 86400000));
+  const [orders, products, newMessages, views, customers, slides, versions, cmsPages, audit] = await Promise.all([
     run(db.from("orders").select("id,reference,status,payment_status,subtotal,customer_name,city,created_at,admin_note").order("created_at", { ascending: false }).limit(1000)),
     run(db.from("products").select("id,name,stock,is_active,is_demo,image,description")),
     db.from("contact_messages").select("id", { count: "exact", head: true }).eq("status", "new"),
-    run(db.from("page_views_daily").select("views").gte("day", since))
+    run(db.from("page_views_daily").select("day,views").gte("day", since30)),
+    db.from("customer_summary").select("phone_digits", { count: "exact", head: true }),
+    db.from("hero_slides").select("id,draft,published,updated_at,published_at"),
+    db.from("homepage_versions").select("id,created_at,created_by,reason").order("id", { ascending: false }).limit(6),
+    db.from("cms_pages").select("id,status"),
+    db.from("cms_audit_log").select("at,actor_email,action,entity,entity_id").order("at", { ascending: false }).limit(6)
   ]);
   const real = orders.filter((order) => !isUnfinishedCheckout(order));
-  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
-  const thisMonth = real.filter((order) => new Date(order.created_at) >= monthStart);
-  const sales = thisMonth.filter(isSale);
+  const sales = real.filter(isSale);
+  const revenue = sales.reduce((sum, order) => sum + order.subtotal, 0);
+  const viewCount = views.reduce((sum, row) => sum + row.views, 0);
+  const activeProducts = products.filter((p) => p.is_active);
   const newCount = real.filter(needsAction).length;
   const toShip = real.filter((order) => isSale(order) && !["shipped", "delivered", "cancelled"].includes(order.status)).length;
-  const viewCount = views.reduce((sum, row) => sum + row.views, 0);
 
-  $("#dashboard-stats").innerHTML = [
-    ["Needs action", number(newCount), "New requests and paid orders"],
-    ["To ship", number(toShip), "Paid or confirmed, not shipped"],
-    ["Sales this month", money(sales.reduce((sum, order) => sum + order.subtotal, 0)), `${sales.length} paid or confirmed orders`],
-    ["Orders this month", number(thisMonth.length), "All statuses"],
-    ["New messages", number(newMessages.count || 0), "From the contact form"],
-    ["Page views", number(viewCount), "Last 7 days"]
-  ].map(([label, value, note]) => `<div class="stat"><span>${label}</span><strong>${value}</strong><small>${note}</small></div>`).join("");
+  const kpi = (label, value, note, href, tone = "") => `<a class="kpi ${tone}" href="${href}"><span>${label}</span><strong>${value}</strong><small>${note}</small></a>`;
+  $("#dashboard-kpis").innerHTML = [
+    kpi("Total revenue", money(revenue), `${number(sales.length)} paid or confirmed orders`, "#orders"),
+    kpi("Total orders", number(real.length), `${number(newCount)} need action · ${number(toShip)} to ship`, "#orders", newCount ? "is-alert" : ""),
+    kpi("Customers", number(customers.count || 0), "People who have ordered", "#customers"),
+    kpi("Products", number(activeProducts.length), `${number(products.length - activeProducts.length)} hidden · ${number(products.filter((p) => p.is_demo).length)} demo`, "#products"),
+    kpi("Website visitors", number(viewCount), "Page views, last 30 days", "#analytics"),
+    kpi("New messages", number(newMessages.count || 0), "From the contact form", "#messages", newMessages.count ? "is-alert" : "")
+  ].join("");
+
+  // Sales chart: one bar per day for the last 30 days (India dates).
+  const days = Array.from({ length: 30 }, (_, i) => istDay(new Date(Date.now() - (29 - i) * 86400000)));
+  const perDay = Object.fromEntries(days.map((d) => [d, 0]));
+  sales.forEach((order) => { const d = istDay(new Date(order.created_at)); if (d in perDay) perDay[d] += order.subtotal; });
+  const total30 = Object.values(perDay).reduce((a, b) => a + b, 0);
+  const max = Math.max(...Object.values(perDay), 1);
+  $("#dash-sales-total").textContent = `${money(total30)} in 30 days`;
+  $("#dash-sales-chart").innerHTML = total30
+    ? `<div class="bars">${days.map((d) => `<span class="bar" style="height:${Math.max(2, Math.round(perDay[d] / max * 100))}%" title="${esc(dateOnly(d))}: ${esc(money(perDay[d]))}"></span>`).join("")}</div><div class="bar-axis"><span>${esc(dateOnly(days[0]))}</span><span>Today</span></div>`
+    : '<p class="muted empty-chart">No sales in the last 30 days yet. Paid online orders and confirmed WhatsApp orders will appear here.</p>';
 
   $("#dashboard-orders").innerHTML = real.length
     ? `<div class="mini-list">${real.slice(0, 6).map((order) => `<a class="mini-row" href="#orders" data-open-order="${esc(order.id)}"><span class="grow"><strong>${esc(order.reference)}</strong> · ${esc(order.customer_name)}<span class="cell-sub">${dateTime(order.created_at)}</span></span><span>${money(order.subtotal)}</span>${badge(order.status)}</a>`).join("")}</div>`
@@ -295,6 +323,28 @@ async function loadDashboard() {
   $("#dashboard-alerts").innerHTML = alerts.length
     ? `<div class="mini-list">${alerts.map(([level, text, href]) => `<a class="mini-row" href="${href}"><span class="grow">${esc(text)}</span><span class="badge badge-${level}">${level === "bad" ? "urgent" : "check"}</span></a>`).join("")}</div>`
     : '<p class="muted">All clear. Nothing needs attention right now.</p>';
+
+  // Publishing status: live slides, unpublished slide drafts, CMS pages.
+  const slideRows = slides.data || [];
+  const liveSlides = slideRows.filter((r) => r.published && r.published.active !== false).length;
+  const pendingSlides = slideRows.filter((r) => JSON.stringify(r.draft) !== JSON.stringify(r.published)).length;
+  const pages = cmsPages.data || [];
+  const pageCount = (st) => pages.filter((p) => p.status === st).length;
+  $("#dash-publishing").innerHTML = `<div class="mini-list">${[
+    ["Homepage slides live", number(liveSlides), "#slider", ""],
+    ["Slides with unpublished changes", number(pendingSlides), "#slider", pendingSlides ? "warn" : ""],
+    ["CMS pages published", number(pageCount("published")), "#roadmap", ""],
+    ["CMS page drafts", number(pageCount("draft")), "#roadmap", ""]
+  ].map(([label, value, href, tone]) => `<a class="mini-row" href="${href}"><span class="grow">${label}</span>${tone ? `<span class="badge badge-${tone}">${value}</span>` : `<strong>${value}</strong>`}</a>`).join("")}</div>`;
+
+  // Recent website activity: homepage versions and CMS audit entries, newest first.
+  const activity = [
+    ...(versions.data || []).map((v) => ({ at: v.created_at, text: v.reason || "Homepage updated", who: v.created_by })),
+    ...(audit.data || []).map((a) => ({ at: a.at, text: `${a.action} · ${a.entity.replace(/^cms_/, "").replace(/_/g, " ")}`, who: a.actor_email }))
+  ].sort((x, y) => new Date(y.at) - new Date(x.at)).slice(0, 6);
+  $("#dash-activity").innerHTML = activity.length
+    ? `<div class="mini-list">${activity.map((item) => `<div class="mini-row"><span class="grow">${esc(item.text)}<span class="cell-sub">${esc(dateTime(item.at))}${item.who ? ` · ${esc(item.who)}` : ""}</span></span></div>`).join("")}</div>`
+    : '<p class="muted">No website changes recorded yet.</p>';
 }
 
 document.addEventListener("click", (event) => {
@@ -1438,6 +1488,105 @@ function setupTeam() {
   });
 }
 
+// ─── Admin shell: workspaces, breadcrumb, menu search, phone menu ───────────
+
+function updateShell(section) {
+  const link = $(`.sidebar-nav [data-nav="${section}"]`);
+  const workspace = link?.closest("details.ws");
+  if (workspace) workspace.open = true;
+  $("#crumb-ws").textContent = workspace?.dataset.ws || "Admin";
+  $("#crumb-page").textContent = link ? link.childNodes[0].textContent.trim() : "Dashboard";
+  document.title = `${$("#crumb-page").textContent} · Disom Baha Admin`;
+  setNavOpen(false);
+}
+
+function setNavOpen(open) {
+  document.body.classList.toggle("nav-open", open);
+  $("#nav-toggle").setAttribute("aria-expanded", String(open));
+  $(".sidebar-scrim").hidden = !open;
+}
+
+function setupShell() {
+  $("#nav-toggle").addEventListener("click", () => setNavOpen(!document.body.classList.contains("nav-open")));
+  $(".sidebar-scrim").addEventListener("click", () => setNavOpen(false));
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && document.body.classList.contains("nav-open")) setNavOpen(false); });
+
+  // Menu search: show matching links (and their workspaces), hide the rest.
+  $("#nav-search").addEventListener("input", (event) => {
+    const term = event.target.value.trim().toLowerCase();
+    $$(".sidebar-nav details.ws").forEach((ws) => {
+      let hits = 0;
+      $$("a", ws).forEach((link) => {
+        const match = !term || link.textContent.toLowerCase().includes(term);
+        link.hidden = !match;
+        if (match) hits += 1;
+      });
+      $$(".nav-group", ws).forEach((group) => { group.hidden = Boolean(term); });
+      ws.hidden = Boolean(term) && hits === 0;
+      if (term && hits) ws.open = true;
+    });
+  });
+
+  document.addEventListener("click", (event) => {
+    if (event.target.closest('[data-quick="add-product"]')) setTimeout(() => openProduct(null), 0);
+  });
+}
+
+// ─── Content API (documentation + live public call) ─────────────────────────
+
+const API_ENDPOINTS = [
+  ["POST", "/rest/v1/rpc/cms_get_page", '{"p_slug":"about"}', "One published CMS page by address, or null."],
+  ["POST", "/rest/v1/rpc/cms_list_published", "{}", "All published CMS pages: address, title, version, SEO."],
+  ["POST", "/rest/v1/rpc/cms_get_globals", "{}", "Published header, footer, theme and site settings."],
+  ["GET", "/rest/v1/cms_redirects?select=*", "", "Redirects from old addresses to new ones."],
+  ["POST", "/rest/v1/rpc/get_hero_slides", "{}", "Published, active homepage slides."],
+  ["GET", "/rest/v1/products?select=*&is_active=eq.true", "", "Products on sale (prices, stock, sizes, care)."],
+  ["GET", "/rest/v1/site_settings?select=key,value", "", "Website text and settings."],
+  ["GET", "/rest/v1/page_seo?select=*", "", "Titles and descriptions of the built-in pages."],
+  ["GET", "/rest/v1/posts?select=*&is_published=eq.true", "", "Published journal guides."],
+  ["GET", "/rest/v1/product_ratings?select=*", "", "Average rating per product (approved reviews)."]
+];
+
+async function loadApi() {
+  $("#api-endpoints").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Method</th><th>Address</th><th>Body</th><th>Returns</th></tr></thead><tbody>${API_ENDPOINTS.map(([m, path, body, what]) =>
+    `<tr><td><span class="badge">${m}</span></td><td><code>${esc(SUPABASE_URL + path)}</code></td><td>${body ? `<code>${esc(body)}</code>` : "—"}</td><td>${esc(what)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="hint">Send the public key in the <code>apikey</code> header. Responses are JSON.</p>`;
+}
+
+function setupApi() {
+  $("#api-try").addEventListener("click", (event) => withBusy(event.currentTarget, async () => {
+    // Same request a visitor's browser makes: public key only, no admin session.
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/cms_get_globals`, {
+      method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}"
+    });
+    $("#api-out").textContent = `HTTP ${response.status}\n${JSON.stringify(await response.json(), null, 2)}`;
+  }));
+}
+
+// ─── Platform roadmap (what the "Soon" menu items will become) ──────────────
+
+const ROADMAP = [
+  ["Done", "CMS database core", "Pages, site-wide content, reusable sections, versions, audit log, publish and restore, public content API."],
+  ["Done", "Two-step login and Security & Profile", "Authenticator-app codes enforced by the database."],
+  ["Done", "Unified admin layout", "Six workspaces, menu search, breadcrumb, phone menu, new dashboard."],
+  ["Next", "Design tokens", "Every website colour and size on shared tokens, with no visible change: the base for the theme editor."],
+  ["Planned", "Categories & collections, product images", "Nested categories, collections with manual order, several photos per product, SKU, sale price, tags, per-product SEO."],
+  ["Planned", "Media library", "Upload, folders, alt text, sizes, usage check before delete, automatic resize and WebP before upload."],
+  ["Planned", "Pages & page builder", "Create pages, drag-and-drop sections from a component library, property panel, desktop/tablet/mobile, undo/redo, templates and saved sections."],
+  ["Planned", "Navigation, header, footer, theme", "Menus and footer columns, global colours, fonts, buttons, spacing, with preview before publishing."],
+  ["Planned", "Live visual editor", "Open the real storefront, click any text, image or button and edit it, on the same page data the builder uses."],
+  ["Planned", "Publishing, versions, scheduling", "Preview, broken-link and missing-image checks, version history with restore, scheduled publishing, clean page addresses."],
+  ["Planned", "Headless content models", "Structured content types (FAQs, testimonials, plant care guides) with drafts and versions, exposed through the content API."],
+  ["Later", "Discounts, shipping zones, GST, newsletters", "Business features that touch checkout or need an email service. Each needs its own design and approval."],
+  ["Not planned", "GraphQL, API keys with rate limits, staging environments", "Not needed for one shop; staging and per-key limits need paid Supabase plans. The REST content API covers the website and a future app."]
+];
+
+async function loadRoadmap() {
+  const tone = { Done: "ok", Next: "warn", Planned: "", Later: "", "Not planned": "bad" };
+  $("#roadmap-list").innerHTML = `<div class="mini-list">${ROADMAP.map(([status, title, text]) =>
+    `<div class="mini-row roadmap-row"><span class="badge badge-${tone[status]}">${status}</span><span class="grow"><strong>${esc(title)}</strong><span class="cell-sub">${esc(text)}</span></span></div>`).join("")}</div>`;
+}
+
 // ─── Security & Profile ─────────────────────────────────────────────────────
 
 const mfaSetup = { factorId: null };
@@ -1548,6 +1697,8 @@ function start() {
   setupSeo();
   setupTeam();
   setupSecurity();
+  setupShell();
+  setupApi();
   $("#analytics-range").addEventListener("change", () => loadAnalytics().catch((error) => toast(error.message, true)));
   $("#uptime-check").addEventListener("click", (event) => withBusy(event.currentTarget, checkLive));
   document.addEventListener("click", (event) => { if (event.target.closest('[data-action="refresh"]')) route(); });

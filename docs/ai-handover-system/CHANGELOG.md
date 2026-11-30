@@ -4,6 +4,13 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-11-30
 
+### Admin platform layout (CMS Phase 3 start)
+- New admin navigation with six workspaces: 01 CMS Dashboard, 02 Website Builder, 03 Live Visual Editor, 04 Headless CMS & API, 05 Publishing & Versions, 06 Security & System. All 19 existing screens kept and grouped; menu search; breadcrumb top bar; slide-out menu on phones; "View live storefront" button.
+- Items not built yet are marked **Soon** and open a Platform Roadmap page instead of a mock-up.
+- New dashboard home with real data only: total revenue, orders, customers, products, visitors, new messages; quick actions; 30-day sales chart; needs attention; latest orders; publishing status; recent website activity; live storefront preview.
+- New Content API page listing the public endpoints, with a live test call using the public key.
+- Browser test `tests/browser/admin-shell.test.js` (19 checks: opens every screen through the menu, breadcrumb, search, phone menu, no script errors).
+
 ### CMS — Phase 2, increment 2 (two-step login and Security & Profile)
 - `is_admin()` now requires the two-step login code (JWT `aal2`) for an admin who has a verified authenticator factor; admins without one are unaffected (`supabase/upgrade-2026-11-admin-mfa.sql`, appended to `schema.sql`). Applied to production as migration `admin_mfa`.
 - Admin sign-in asks for the 6-digit code when two-step login is on, including for sessions that were already open.

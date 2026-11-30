@@ -66,52 +66,116 @@
     <div class="auth-card">
       <img class="auth-logo" src="../assets/brand/disom-baha-logo.png" alt="Disom Baha">
       <h1>No admin access</h1>
-      <p>You are signed in as <strong id="denied-email"></strong>, but this account is not on the admin list. Ask an existing admin to add you under <em>Team</em>.</p>
+      <p>You are signed in as <strong id="denied-email"></strong>, but this account is not on the admin list. Ask an existing admin to add you under <em>Users &amp; Permissions</em>.</p>
       <button class="btn" type="button" data-action="sign-out">Sign out</button>
     </div>
   </main>
 
   <div class="app" id="app-view" hidden>
-    <aside class="sidebar">
-      <a class="sidebar-brand" href="#dashboard"><img src="../assets/brand/disom-baha-logo.png" alt="Disom Baha"><span>Admin</span></a>
+    <aside class="sidebar" id="sidebar">
+      <a class="sidebar-brand" href="#dashboard"><img src="../assets/brand/disom-baha-logo-light.png" alt="Disom Baha"><span>Admin</span></a>
+      <label class="nav-search"><span class="sr-only">Search the menu</span><input type="search" id="nav-search" placeholder="Search menu…" autocomplete="off"></label>
       <nav class="sidebar-nav" aria-label="Admin sections">
-        <a href="#dashboard" data-nav="dashboard">Dashboard</a>
-        <a href="#orders" data-nav="orders">Orders <span class="nav-badge" id="badge-orders" hidden></span></a>
-        <a href="#products" data-nav="products">Products</a>
-        <a href="#customers" data-nav="customers">Customers</a>
-        <a href="#messages" data-nav="messages">Messages <span class="nav-badge" id="badge-messages" hidden></span></a>
-        <a href="#chat" data-nav="chat">Chat <span class="nav-badge" id="badge-chat" hidden></span></a>
-        <a href="#reviews" data-nav="reviews">Reviews <span class="nav-badge" id="badge-reviews" hidden></span></a>
-        <span class="nav-group">Homepage Management</span>
-        <a href="#slider" data-nav="slider" class="nav-sub">Hero Slider <span class="nav-badge" id="badge-slider" hidden></span></a>
-        <a href="#home-sections" data-nav="home-sections" class="nav-sub">Homepage Sections</a>
-        <a href="#featured" data-nav="featured" class="nav-sub">Featured Plants</a>
-        <a href="#promos" data-nav="promos" class="nav-sub">Promotional Banners</a>
-        <a href="#home-history" data-nav="home-history" class="nav-sub">History &amp; Backups</a>
-        <span class="nav-group">Website</span>
-        <a href="#content" data-nav="content">Content</a>
-        <a href="#pages" data-nav="pages">Pages</a>
-        <a href="#seo" data-nav="seo">SEO</a>
-        <a href="#analytics" data-nav="analytics">Analytics</a>
-        <a href="#uptime" data-nav="uptime">Uptime</a>
-        <a href="#team" data-nav="team">Team</a>
-        <a href="#security" data-nav="security">Security &amp; Profile</a>
+        <details class="ws" open data-ws="CMS Dashboard"><summary><span class="ws-num">01</span>CMS Dashboard</summary>
+          <span class="nav-group">Overview</span>
+          <a href="#dashboard" data-nav="dashboard">Dashboard</a>
+          <a href="#analytics" data-nav="analytics">Website Analytics</a>
+          <span class="nav-group">E-commerce</span>
+          <a href="#orders" data-nav="orders">Orders <span class="nav-badge" id="badge-orders" hidden></span></a>
+          <a href="#products" data-nav="products">Products &amp; Inventory</a>
+          <a href="#customers" data-nav="customers">Customers</a>
+          <a href="#reviews" data-nav="reviews">Customer Reviews <span class="nav-badge" id="badge-reviews" hidden></span></a>
+          <a href="#roadmap" class="nav-soon" data-soon>Categories &amp; Collections<span class="soon-chip">Soon</span></a>
+          <a href="#roadmap" class="nav-soon" data-soon>Discounts &amp; Coupons<span class="soon-chip">Soon</span></a>
+          <span class="nav-group">Content</span>
+          <a href="#pages" data-nav="pages">Page Text &amp; Photos</a>
+          <a href="#content" data-nav="content">Journal, Announcement &amp; Settings</a>
+          <a href="#slider" data-nav="slider">Banners &amp; Sliders <span class="nav-badge" id="badge-slider" hidden></span></a>
+          <a href="#home-sections" data-nav="home-sections">Homepage Sections</a>
+          <a href="#featured" data-nav="featured">Featured Plants</a>
+          <a href="#promos" data-nav="promos">Promotional Banners</a>
+          <span class="nav-group">Customer Support</span>
+          <a href="#messages" data-nav="messages">Messages <span class="nav-badge" id="badge-messages" hidden></span></a>
+          <a href="#chat" data-nav="chat">Live Chat <span class="nav-badge" id="badge-chat" hidden></span></a>
+        </details>
+        <details class="ws" data-ws="Website Builder"><summary><span class="ws-num">02</span>Website Builder</summary>
+          <a href="#roadmap" class="nav-soon" data-soon>Pages &amp; Page Builder<span class="soon-chip">Soon</span></a>
+          <a href="#roadmap" class="nav-soon" data-soon>Section &amp; Component Library<span class="soon-chip">Soon</span></a>
+          <a href="#roadmap" class="nav-soon" data-soon>Templates &amp; Saved Sections<span class="soon-chip">Soon</span></a>
+          <a href="#roadmap" class="nav-soon" data-soon>Navigation, Header &amp; Footer<span class="soon-chip">Soon</span></a>
+          <a href="#roadmap" class="nav-soon" data-soon>Theme &amp; Design System<span class="soon-chip">Soon</span></a>
+          <a href="#roadmap" class="nav-soon" data-soon>Media Library<span class="soon-chip">Soon</span></a>
+        </details>
+        <details class="ws" data-ws="Live Visual Editor"><summary><span class="ws-num">03</span>Live Visual Editor</summary>
+          <a href="#roadmap" class="nav-soon" data-soon>Edit the Live Storefront<span class="soon-chip">Soon</span></a>
+        </details>
+        <details class="ws" data-ws="Headless CMS &amp; API"><summary><span class="ws-num">04</span>Headless CMS &amp; API</summary>
+          <a href="#api" data-nav="api">Content API</a>
+          <a href="#roadmap" class="nav-soon" data-soon>Content Models &amp; Entries<span class="soon-chip">Soon</span></a>
+          <a href="#roadmap" class="nav-soon" data-soon>Webhooks &amp; Integrations<span class="soon-chip">Soon</span></a>
+        </details>
+        <details class="ws" data-ws="Publishing &amp; Versions"><summary><span class="ws-num">05</span>Publishing &amp; Versions</summary>
+          <a href="#home-history" data-nav="home-history">Homepage History &amp; Backups</a>
+          <a href="#roadmap" class="nav-soon" data-soon>Page Versions &amp; Scheduling<span class="soon-chip">Soon</span></a>
+        </details>
+        <details class="ws" data-ws="Security &amp; System"><summary><span class="ws-num">06</span>Security &amp; System</summary>
+          <a href="#security" data-nav="security">Security &amp; Profile</a>
+          <a href="#team" data-nav="team">Users &amp; Permissions</a>
+          <a href="#seo" data-nav="seo">SEO &amp; Sitemap</a>
+          <a href="#uptime" data-nav="uptime">System Health</a>
+          <a href="#roadmap" data-nav="roadmap">Platform Roadmap</a>
+        </details>
       </nav>
       <div class="sidebar-foot">
-        <a href="../index.html" target="_blank" rel="noopener">View website ↗</a>
+        <a class="btn btn-live" href="../index.html" target="_blank" rel="noopener">View live storefront ↗</a>
         <span id="signed-in-as"></span>
         <button class="btn-link" type="button" data-action="sign-out">Sign out</button>
       </div>
     </aside>
+    <div class="sidebar-scrim" data-close-nav hidden></div>
 
     <main class="content" id="content" tabindex="-1">
+      <header class="topbar">
+        <button class="icon-btn nav-toggle" type="button" id="nav-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open the menu">☰</button>
+        <nav class="crumbs" aria-label="Breadcrumb"><span id="crumb-ws">CMS Dashboard</span><span aria-hidden="true">›</span><strong id="crumb-page">Dashboard</strong></nav>
+        <div class="topbar-actions"><a class="btn btn-small" href="../index.html" target="_blank" rel="noopener">View site ↗</a></div>
+      </header>
       <section class="panel" data-section="dashboard" hidden>
-        <header class="panel-head"><h1>Dashboard</h1><button class="btn" type="button" data-action="refresh">Refresh</button></header>
-        <div class="stat-grid" id="dashboard-stats"></div>
-        <div class="two-col">
-          <div class="card"><h2>Latest orders</h2><div id="dashboard-orders"></div></div>
-          <div class="card"><h2>Needs attention</h2><div id="dashboard-alerts"></div></div>
+        <header class="panel-head dash-head">
+          <div><h1 id="dash-greeting">Dashboard</h1><p class="muted" id="dash-date"></p></div>
+          <button class="btn" type="button" data-action="refresh">Refresh</button>
+        </header>
+        <div class="kpi-grid" id="dashboard-kpis"></div>
+        <div class="quick-actions" aria-label="Quick actions">
+          <a class="qa" href="#products" data-quick="add-product"><span class="qa-icon" aria-hidden="true">＋</span><strong>Add product</strong><small>New plant or planter</small></a>
+          <a class="qa" href="#slider"><span class="qa-icon" aria-hidden="true">▣</span><strong>Edit homepage</strong><small>Slides, sections, banners</small></a>
+          <a class="qa" href="#pages"><span class="qa-icon" aria-hidden="true">✎</span><strong>Edit page text</strong><small>Words and photos</small></a>
+          <a class="qa" href="#content"><span class="qa-icon" aria-hidden="true">❧</span><strong>Write a guide</strong><small>Plant care journal</small></a>
+          <a class="qa" href="#orders"><span class="qa-icon" aria-hidden="true">⇢</span><strong>Process orders</strong><small>Confirm, ship, track</small></a>
         </div>
+        <div class="dash-grid">
+          <div class="card dash-wide"><div class="card-head"><h2>Sales, last 30 days</h2><span class="muted" id="dash-sales-total"></span></div><div id="dash-sales-chart" class="sales-chart"></div></div>
+          <div class="card"><h2>Needs attention</h2><div id="dashboard-alerts"></div></div>
+          <div class="card"><h2>Latest orders</h2><div id="dashboard-orders"></div></div>
+          <div class="card"><h2>Publishing status</h2><div id="dash-publishing"></div></div>
+          <div class="card"><h2>Recent website activity</h2><div id="dash-activity"></div></div>
+          <div class="card dash-wide"><div class="card-head"><h2>Live storefront</h2><a class="btn btn-small" href="../index.html" target="_blank" rel="noopener">Open ↗</a></div>
+            <div class="live-preview"><iframe id="dash-preview" title="Live storefront preview" loading="lazy" tabindex="-1"></iframe></div></div>
+        </div>
+      </section>
+
+      <section class="panel" data-section="api" hidden>
+        <header class="panel-head"><h1>Content API</h1></header>
+        <p class="hint">Your published content is available to the website, a future mobile app or any other service through Supabase's REST API. Visitors and apps use the <strong>public key</strong> (already in <code>site-config.js</code>) and can read <strong>published content only</strong>: drafts, orders, customers and admin data are refused by the database.</p>
+        <div class="card"><h2>Endpoints</h2><div id="api-endpoints"></div></div>
+        <div class="card"><div class="card-head"><h2>Try it</h2><button class="btn btn-small" type="button" id="api-try">Call cms_get_globals</button></div><pre class="api-out" id="api-out">Click the button to call the public API with the public key, exactly as a visitor's browser would.</pre></div>
+        <p class="hint">Full reference: <code>docs/cms/README.md</code> in the repository. Admin-only operations need a signed-in admin session (with the two-step code when it's on); there are no admin API keys to leak.</p>
+      </section>
+
+      <section class="panel" data-section="roadmap" hidden>
+        <header class="panel-head"><h1>Platform Roadmap</h1></header>
+        <p class="hint">Menu items marked <span class="soon-chip">Soon</span> are planned and not built yet. They are built in this order, each as a tested update you approve. Nothing here is a mock-up: screens appear in the menu once they work.</p>
+        <div id="roadmap-list"></div>
       </section>
 
       <section class="panel" data-section="orders" hidden>
