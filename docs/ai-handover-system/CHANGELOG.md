@@ -4,6 +4,11 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-11-30
 
+### Storefront design tokens (CMS Phase 2.3)
+- All 208 hard-coded colours in `styles.css` moved onto tokens in its `:root` block: 21 brand roles (`--color-text`, `--color-bg`, `--color-surface`, `--color-primary`, `--color-accent`, `--color-border`, …) that the theme editor will control, and 115 palette tokens (`--palette-<family>-<lightness>`) for one-off shades and overlays. The older names (`--ink`, `--cream`, `--paper`, …) now point at the roles.
+- **No visible change**, verified three ways: a textual proof that every replaced colour resolves to the identical value; identical computed styles for every element and pseudo-element on 5 pages at desktop and phone size (2,530 records, 0 differences); and 10/10 pixel-identical full-page screenshots.
+- `tests/browser/storefront-tokens.test.js`: fails if a hard-coded colour is added outside `:root`, and proves changing a role token changes the page.
+
 ### Admin redesign and design tokens
 - Admin rebuilt to the owner's design reference: deep-green sidebar with icons and expandable groups (Pages, Products, Customer Care, Users & Roles, Insights), top bar with welcome, global search (Ctrl+K: admin pages, products, orders), notifications bell, help, profile menu and Publish button (shows unpublished homepage changes).
 - Dashboard: tinted KPI cards with 30-day trends (sales, orders, visitors, products), sales & visitors chart (7/30/90 days), inventory alerts, recent orders, content status, website performance (homepage load time, mobile, SEO readiness), live storefront preview, eight quick actions, recent activity. Real data only.
