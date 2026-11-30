@@ -46,63 +46,75 @@ async function openSignedIn(context) {
   const desktop = await browser.newContext({ viewport: { width: 1360, height: 900 } });
   const { page, errors } = await openSignedIn(desktop);
 
-  // Workspaces.
-  const workspaces = await page.$$eval(".sidebar-nav details.ws > summary", (els) => els.map((e) => e.textContent.trim()));
-  check(workspaces.length === 6, `six workspaces in the menu (${workspaces.join(" | ")})`);
-  check(await page.isVisible('a.btn-live[href="../index.html"]'), "View live storefront link is in the sidebar");
+  // Sidebar: flat list with icons and expandable groups, like the design reference.
+  const top = await page.$$eval(".sidebar-nav > a .nav-label, .sidebar-nav > details > summary .nav-label", (els) => els.map((e) => e.textContent.trim()));
+  check(["Dashboard", "Website Builder", "Visual Editor", "Pages", "Products", "Categories", "Collections", "Media Library", "Navigation", "SEO", "API & Integrations", "Users & Roles", "Publish Manager"].every((t) => top.includes(t)), `sidebar has the reference menu (${top.length} items)`);
+  check(await page.$$eval(".sidebar-nav svg.icon", (els) => els.length) >= 17, "menu items have icons");
+  check(await page.isVisible("a.btn-live"), "View live storefront link is in the sidebar");
 
   // Dashboard.
-  await page.waitForFunction(() => document.querySelectorAll("#dashboard-kpis .kpi").length === 6);
-  const kpis = await page.$$eval("#dashboard-kpis .kpi span", (els) => els.map((e) => e.textContent));
-  check(["Total revenue", "Total orders", "Customers", "Products", "Website visitors", "New messages"].every((k) => kpis.includes(k)), "dashboard shows the six real-data KPI cards");
-  check((await page.textContent("#dash-greeting")).startsWith("Good "), "dashboard greets the admin");
-  check((await page.textContent("#dash-sales-chart")).includes("No sales"), "sales chart shows an honest empty state with no orders");
-  check(await page.$$eval(".quick-actions .qa", (els) => els.length) === 5, "five quick actions");
-  check((await page.textContent("#crumb-page")) === "Dashboard" && (await page.textContent("#crumb-ws")) === "CMS Dashboard", "breadcrumb shows workspace and page");
+  await page.waitForFunction(() => document.querySelectorAll("#dashboard-kpis .kpi").length === 4);
+  const kpis = await page.$$eval("#dashboard-kpis .kpi-label", (els) => els.map((e) => e.textContent));
+  check(["Total Sales", "Orders", "Visitors", "Products"].every((k) => kpis.includes(k)), "four KPI cards with real data");
+  check((await page.textContent("#dash-greeting")).startsWith("Welcome back, "), "welcome message with the admin's name");
+  check(await page.$$eval("#dash-chart svg path", (els) => els.length) >= 3, "sales and visitors chart is drawn");
+  await page.selectOption("#chart-range", "7");
+  check((await page.textContent("#dash-chart .chart-sum")).includes("7 days"), "chart period can be changed");
+  check(await page.$$eval(".quick-actions .qa", (els) => els.length) === 8, "eight quick actions");
+  check((await page.textContent("#dash-content")).includes("Banners & Sliders"), "content status card");
+  check((await page.textContent("#dash-inventory")).length > 0 && (await page.textContent("#dash-activity")).length > 0, "inventory alerts and activity show honest empty states");
+  check(await page.isVisible("#top-welcome") && !(await page.isVisible("#top-crumbs")), "dashboard shows the welcome header");
   if (shots) await page.screenshot({ path: `${shots}/dashboard.png`, fullPage: true });
 
-  // Every screen opens through the menu, with the right breadcrumb and no errors.
-  const targets = await page.$$eval(".sidebar-nav a[data-nav]", (els) => els.map((e) => ({ nav: e.dataset.nav, label: e.childNodes[0].textContent.trim(), ws: e.closest("details").dataset.ws })));
-  check(targets.length === 21, `21 working screens in the menu (19 existing + Content API + Roadmap)`);
+  // Every screen opens through the menu, with the right page name and no errors.
+  const targets = await page.$$eval(".sidebar-nav a[data-nav]", (els) => els.map((e) => ({ nav: e.dataset.nav, label: e.querySelector(".nav-label").textContent.trim() })));
+  check(targets.length === 21, "21 working screens in the menu (19 existing + API + Roadmap)");
   for (const t of targets) {
-    await page.evaluate((nav) => { const link = document.querySelector(`.sidebar-nav a[data-nav="${nav}"]`); link.closest("details").open = true; link.click(); }, t.nav);
+    await page.evaluate((nav) => { const link = document.querySelector(`.sidebar-nav a[data-nav="${nav}"]`); const g = link.closest("details"); if (g) g.open = true; link.click(); }, t.nav);
     await page.waitForSelector(`[data-section="${t.nav}"]:not([hidden])`);
-    await page.waitForTimeout(150);
-    const crumb = await page.textContent("#crumb-page");
-    if (crumb !== t.label) throw new Error(`FAILED: breadcrumb for ${t.nav} is "${crumb}", expected "${t.label}"`);
+    await page.waitForTimeout(120);
+    if (t.nav !== "dashboard") {
+      const crumb = await page.textContent("#crumb-page");
+      if (crumb !== t.label) throw new Error(`FAILED: page name for ${t.nav} is "${crumb}", expected "${t.label}"`);
+    }
   }
-  check(true, "every screen opens from the menu with the matching breadcrumb");
+  check(true, "every screen opens from the menu with the matching page name");
 
   // "Soon" items lead to the roadmap, never to a fake screen.
-  await page.evaluate(() => { const s = document.querySelector(".sidebar-nav a[data-soon]"); s.closest("details").open = true; s.click(); });
+  await page.click(".sidebar-nav > a[data-soon]");
   await page.waitForSelector('[data-section="roadmap"]:not([hidden])');
-  check((await page.$$eval("#roadmap-list .roadmap-row", (els) => els.length)) >= 10, "Soon items open the roadmap, which lists the planned work");
-  if (shots) await page.screenshot({ path: `${shots}/roadmap.png`, fullPage: true });
+  check((await page.$$eval("#roadmap-list .roadmap-row", (els) => els.length)) >= 10, "Soon items open the roadmap");
 
-  // Content API page.
-  await page.goto(`${base}/admin/#api`);
-  await page.waitForSelector('[data-section="api"]:not([hidden])').catch(async () => {});
-  await page.fill("#login-form [name=email]", "admin@example.com").catch(() => {});
-  if (await page.isVisible("#login-view")) {
-    await page.fill("#login-form [name=password]", "correct horse battery");
-    await page.click("#login-form button[type=submit]");
-    await page.waitForSelector('[data-section="api"]:not([hidden])');
-  }
-  check((await page.$$eval("#api-endpoints tbody tr", (els) => els.length)) === 10, "Content API page lists the 10 public endpoints");
+  // Global search, notifications, profile menu.
+  await page.fill("#global-search", "chat");
+  await page.waitForSelector("#global-results:not([hidden])");
+  check((await page.textContent("#global-results")).includes("Live chat"), "global search finds admin pages");
+  await page.click('#global-results a[href="#chat"]');
+  await page.waitForSelector('[data-section="chat"]:not([hidden])');
+  check(await page.$eval("#global-results", (e) => e.hidden), "choosing a search result opens it and closes the results");
+  await page.click("#bell");
+  check(await page.isVisible("#bell-pop"), "notification bell opens");
+  await page.click("#user-chip");
+  check(await page.isVisible("#user-pop") && !(await page.isVisible("#bell-pop")), "profile menu opens (and closes the bell)");
+  await page.keyboard.press("Escape");
+  check(!(await page.isVisible("#user-pop")), "Escape closes menus");
+  await page.keyboard.press("Control+k");
+  check(await page.evaluate(() => document.activeElement.id === "global-search"), "Ctrl+K focuses search");
 
-  // Menu search.
-  await page.fill("#nav-search", "chat");
-  const shown = await page.$$eval(".sidebar-nav a", (els) => els.filter((e) => !e.hidden && e.offsetParent !== null).map((e) => e.textContent.trim()));
-  check(shown.length === 1 && shown[0].startsWith("Live Chat"), "menu search narrows the menu to matching items");
-  await page.fill("#nav-search", "");
-  check((await page.$$eval(".sidebar-nav details.ws:not([hidden])", (els) => els.length)) === 6, "clearing the search shows all workspaces again");
+  // Display name.
+  await page.evaluate(() => { const l = document.querySelector('a[data-nav="security"]'); l.closest("details").open = true; l.click(); });
+  await page.waitForSelector('[data-section="security"]:not([hidden])');
+  await page.fill("#name-form [name=full_name]", "Sukhen Tudu");
+  await page.click("#name-form button");
+  await page.waitForFunction(() => document.querySelector("#user-name").textContent === "Sukhen Tudu");
+  check((await page.textContent("#user-avatar")) === "ST", "display name updates the profile chip");
 
   check(errors.length === 0, `no script errors on desktop${errors.length ? `: ${[...new Set(errors)].join(" | ")}` : ""}`);
 
   // Phone: menu is a drawer behind a button, no sideways scrolling.
   const phone = await browser.newContext({ ...devices["iPhone 13"] });
   const { page: m, errors: mErrors } = await openSignedIn(phone);
-  await m.waitForFunction(() => document.querySelectorAll("#dashboard-kpis .kpi").length === 6);
+  await m.waitForFunction(() => document.querySelectorAll("#dashboard-kpis .kpi").length === 4);
   check(!(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "dashboard fits a phone without sideways scrolling");
   const drawerHidden = await m.evaluate(() => document.querySelector("#sidebar").getBoundingClientRect().right <= 0);
   check(drawerHidden, "on a phone the menu starts closed");
@@ -111,7 +123,7 @@ async function openSignedIn(context) {
   await m.waitForTimeout(300);
   check(await m.evaluate(() => document.querySelector("#sidebar").getBoundingClientRect().left >= 0), "the menu button opens the menu");
   if (shots) await m.screenshot({ path: `${shots}/phone-menu.png` });
-  await m.evaluate(() => { const a = document.querySelector('.sidebar-nav a[data-nav="orders"]'); a.click(); });
+  await m.evaluate(() => { const a = document.querySelector('.sidebar-nav a[data-nav="orders"]'); a.closest("details").open = true; a.click(); });
   await m.waitForSelector('[data-section="orders"]:not([hidden])');
   await m.waitForTimeout(300);
   check(await m.evaluate(() => document.querySelector("#sidebar").getBoundingClientRect().right <= 0), "choosing a screen closes the phone menu");

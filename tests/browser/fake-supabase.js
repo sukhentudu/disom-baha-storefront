@@ -51,7 +51,11 @@
       return Promise.resolve({ error: null });
     },
     refreshSession: () => ok({ session: state.session }),
-    updateUser: () => ok({ user: ADMIN }),
+    updateUser(changes) {
+      // Like Supabase: `data` is merged into user_metadata and the user is returned.
+      if (changes?.data) ADMIN.user_metadata = { ...(ADMIN.user_metadata || {}), ...changes.data };
+      return ok({ user: ADMIN });
+    },
     resetPasswordForEmail: () => ok({}),
     mfa: {
       getAuthenticatorAssuranceLevel() {

@@ -4,6 +4,13 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-11-30
 
+### Admin redesign and design tokens
+- Admin rebuilt to the owner's design reference: deep-green sidebar with icons and expandable groups (Pages, Products, Customer Care, Users & Roles, Insights), top bar with welcome, global search (Ctrl+K: admin pages, products, orders), notifications bell, help, profile menu and Publish button (shows unpublished homepage changes).
+- Dashboard: tinted KPI cards with 30-day trends (sales, orders, visitors, products), sales & visitors chart (7/30/90 days), inventory alerts, recent orders, content status, website performance (homepage load time, mobile, SEO readiness), live storefront preview, eight quick actions, recent activity. Real data only.
+- Design tokens: `--color-*`, `--tint-*`, `--status-*`, `--radius-*`, `--shadow-*`, `--space-*` at the top of the redesign block in `admin/admin.css`; older admin variables now map onto them, so every existing screen picks up the new look. Light and dark mode.
+- Icons in `admin/icons.js` (inline SVG, no external library). Display name setting in Security & Profile.
+- Browser tests updated: `admin-shell.test.js` (27 checks), `admin-mfa.test.js` (21 checks).
+
 ### Admin platform layout (CMS Phase 3 start)
 - New admin navigation with six workspaces: 01 CMS Dashboard, 02 Website Builder, 03 Live Visual Editor, 04 Headless CMS & API, 05 Publishing & Versions, 06 Security & System. All 19 existing screens kept and grouped; menu search; breadcrumb top bar; slide-out menu on phones; "View live storefront" button.
 - Items not built yet are marked **Soon** and open a Platform Roadmap page instead of a mock-up.
