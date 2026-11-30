@@ -35,6 +35,7 @@ Disom Baha (https://disombaha.com) is an Indian online plant shop. The website i
 | `supabase/schema.sql` | Full database setup, safe to re-run. `supabase/upgrade-*.sql` are the individual upgrades (already applied to production). |
 | `supabase/functions/shop/` | Edge Function (Deno/TypeScript): Razorpay create/verify/webhook, contact form, chat, order emails. Deployed separately to Supabase. |
 | `supabase/tests/` | SQL tests on a throwaway local Postgres (`run-local.sh`). |
+| `tests/browser/` | Browser tests run with Playwright against a local copy of the site, using `fake-supabase.js` instead of the real Supabase (e.g. `node tests/browser/admin-mfa.test.js http://localhost:8765`). |
 | `docs/ai-handover-system/` | Handover protocol, project status, development rules, changelog. |
 | `docs/cms/README.md` | CMS content model, publishing and public API. |
 | `.github/workflows/pages.yml` | Publishes the site to GitHub Pages on every push to `main`. |
@@ -80,7 +81,8 @@ The owner is building a CMS + visual page builder + visual editor + headless con
 
 Progress:
 - Phase 1 (audit): done.
-- Phase 2.1 (CMS database core: pages, globals, reusable sections, redirects, versions, audit log, publish/restore functions, public read functions): done, live in the database, code in pull request #14.
-- Next: 2.2 admin MFA · 2.3 move all colours onto CSS variables (no visible change) · 2.4 categories, collections, product images, extra product fields · 2.5 media library + image optimisation. Then phases 3–10: dashboard, content management screens, visual builder, visual editor, headless API, theme/SEO/publishing, testing, docs.
+- Phase 2.1 (CMS database core: pages, globals, reusable sections, redirects, versions, audit log, publish/restore functions, public read functions): done (pull request #14).
+- Phase 2.2 (two-step login for admins, Security & Profile screen): done.
+- Next: 2.3 move all colours onto CSS variables (no visible change) · 2.4 categories, collections, product images, extra product fields · 2.5 media library + image optimisation. Then phases 3–10: dashboard, content management screens, visual builder, visual editor, headless API, theme/SEO/publishing, testing, docs.
 
 Work in small, tested pull requests and update `docs/ai-handover-system/CHANGELOG.md` and `docs/ai-handover-system/PROJECT_STATUS.md` with each one.

@@ -87,7 +87,7 @@ async function withBusy(button, task) {
 }
 
 function showOnly(viewId) {
-  ["setup-view", "login-view", "reset-view", "denied-view", "app-view"].forEach((id) => { $(`#${id}`).hidden = id !== viewId; });
+  ["setup-view", "login-view", "reset-view", "mfa-view", "denied-view", "app-view"].forEach((id) => { $(`#${id}`).hidden = id !== viewId; });
 }
 
 function badge(status) {
@@ -122,6 +122,13 @@ function toCsv(rows) {
 async function handleSession(session) {
   currentUser = session?.user || null;
   if (!currentUser) { bootedApp = false; showOnly("login-view"); return; }
+  // Two-step login: an account with a verified authenticator factor must enter
+  // its code before the database treats it as an admin (see is_admin()).
+  if (await needsMfaCode()) {
+    showOnly("mfa-view");
+    $("#mfa-form input[name=code]").focus();
+    return;
+  }
   let isAdmin = false;
   try { isAdmin = await run(db.rpc("is_admin")); }
   catch (error) { toast(`Could not check admin access: ${error.message}`, true); }
@@ -135,7 +142,37 @@ async function handleSession(session) {
   if (!bootedApp) { bootedApp = true; route(); refreshBadges(); subscribeToChat(); }
 }
 
+async function needsMfaCode() {
+  const { data, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error || !data) return false;
+  return data.nextLevel === "aal2" && data.currentLevel !== "aal2";
+}
+
+async function verifiedTotpFactor() {
+  const { data, error } = await db.auth.mfa.listFactors();
+  if (error) throw new Error(error.message);
+  return (data?.totp || []).find((factor) => factor.status === "verified") || null;
+}
+
+const sixDigits = (value) => String(value || "").replace(/\s/g, "");
+
 function setupAuthForms() {
+  $("#mfa-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const status = $(".form-status", form);
+    status.textContent = "";
+    await withBusy($("button[type=submit]", form), async () => {
+      const factor = await verifiedTotpFactor();
+      if (!factor) { status.textContent = "No authenticator is set up for this account. Sign in again."; return; }
+      const { error } = await db.auth.mfa.challengeAndVerify({ factorId: factor.id, code: sixDigits(form.code.value) });
+      if (error) { status.textContent = /invalid|expired/i.test(error.message) ? "That code didn't work. Check the time on your phone and try the newest code." : error.message; return; }
+      form.reset();
+      const { data } = await db.auth.getSession();
+      handleSession(data.session);
+    });
+  });
+
   $("#login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -183,7 +220,8 @@ function setupAuthForms() {
 
 const sections = {
   dashboard: loadDashboard, orders: loadOrders, products: loadProducts, customers: loadCustomers,
-  messages: loadMessages, chat: loadChat, reviews: loadReviews, pages: loadPages, content: loadContent, seo: loadSeo, analytics: loadAnalytics, uptime: loadUptime, team: loadTeam
+  messages: loadMessages, chat: loadChat, reviews: loadReviews, pages: loadPages, content: loadContent, seo: loadSeo, analytics: loadAnalytics, uptime: loadUptime, team: loadTeam,
+  security: loadSecurity
 };
 
 function route() {
@@ -1400,6 +1438,89 @@ function setupTeam() {
   });
 }
 
+// ─── Security & Profile ─────────────────────────────────────────────────────
+
+const mfaSetup = { factorId: null };
+
+async function loadSecurity() {
+  const user = currentUser || {};
+  const factor = await verifiedTotpFactor();
+  const { data: level } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  $("#security-account").innerHTML = [
+    ["Email", esc(user.email || "—")],
+    ["Last sign-in", esc(dateTime(user.last_sign_in_at))],
+    ["Account created", esc(dateOnly(user.created_at))],
+    ["This session", level?.currentLevel === "aal2" ? "Password + code" : "Password only"]
+  ].map(([label, value]) => `<div class="mini-row"><span class="grow">${label}</span><strong>${value}</strong></div>`).join("");
+  $("#mfa-badge").innerHTML = factor ? '<span class="badge badge-ok">On</span>' : '<span class="badge badge-warn">Off</span>';
+  $("#mfa-on").hidden = !factor;
+  $("#mfa-off").hidden = Boolean(factor) || !$("#mfa-enroll").hidden;
+}
+
+async function cancelMfaSetup() {
+  const id = mfaSetup.factorId;
+  mfaSetup.factorId = null;
+  $("#mfa-enroll").hidden = true;
+  $("#mfa-enroll").reset();
+  $("#mfa-qr").removeAttribute("src");
+  $("#mfa-secret").textContent = "";
+  if (id) await db.auth.mfa.unenroll({ factorId: id }).catch(() => {});
+}
+
+function setupSecurity() {
+  $("#mfa-start").addEventListener("click", (event) => withBusy(event.currentTarget, async () => {
+    // Remove any earlier setup that was never finished, so a new one can start.
+    const { data: list } = await db.auth.mfa.listFactors();
+    for (const factor of (list?.all || []).filter((f) => f.factor_type === "totp" && f.status !== "verified")) {
+      await db.auth.mfa.unenroll({ factorId: factor.id });
+    }
+    const { data, error } = await db.auth.mfa.enroll({ factorType: "totp", friendlyName: `Disom Baha admin ${istDay(new Date())}` });
+    if (error) throw new Error(error.message);
+    mfaSetup.factorId = data.id;
+    const qr = String(data.totp?.qr_code || "");
+    if (/^data:image\/svg\+xml/.test(qr)) $("#mfa-qr").src = qr;
+    $("#mfa-secret").textContent = data.totp?.secret || "";
+    $("#mfa-off").hidden = true;
+    $("#mfa-enroll").hidden = false;
+    $("#mfa-enroll input[name=code]").focus();
+  }));
+
+  $("#mfa-cancel").addEventListener("click", async () => { await cancelMfaSetup(); await loadSecurity(); });
+
+  $("#mfa-enroll").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    withBusy($("button[type=submit]", form), async () => {
+      const { error } = await db.auth.mfa.challengeAndVerify({ factorId: mfaSetup.factorId, code: sixDigits(form.code.value) });
+      if (error) throw new Error(/invalid|expired/i.test(error.message) ? "That code didn't work. Check the time on your phone and try the newest code." : error.message);
+      mfaSetup.factorId = null;
+      form.reset();
+      form.hidden = true;
+      toast("Two-step login is on. You'll need a code each time you sign in.");
+      await loadSecurity();
+    });
+  });
+
+  $("#mfa-remove").addEventListener("click", (event) => {
+    if (!window.confirm("Turn off two-step login? Signing in will then need only your password.")) return;
+    withBusy(event.currentTarget, async () => {
+      const factor = await verifiedTotpFactor();
+      if (!factor) { await loadSecurity(); return; }
+      const { error } = await db.auth.mfa.unenroll({ factorId: factor.id });
+      if (error) throw new Error(error.message);
+      await db.auth.refreshSession();
+      toast("Two-step login is off.");
+      await loadSecurity();
+    });
+  });
+
+  $("#sign-out-everywhere").addEventListener("click", async () => {
+    if (!window.confirm("Sign out on every device, including this one?")) return;
+    await db.auth.signOut({ scope: "global" });
+    window.location.hash = "";
+  });
+}
+
 // ─── Start ──────────────────────────────────────────────────────────────────
 
 function setupDialogs() {
@@ -1426,6 +1547,7 @@ function start() {
   setupContent();
   setupSeo();
   setupTeam();
+  setupSecurity();
   $("#analytics-range").addEventListener("change", () => loadAnalytics().catch((error) => toast(error.message, true)));
   $("#uptime-check").addEventListener("click", (event) => withBusy(event.currentTarget, checkLive));
   document.addEventListener("click", (event) => { if (event.target.closest('[data-action="refresh"]')) route(); });

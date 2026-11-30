@@ -2,6 +2,14 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-11-30
+
+### CMS — Phase 2, increment 2 (two-step login and Security & Profile)
+- `is_admin()` now requires the two-step login code (JWT `aal2`) for an admin who has a verified authenticator factor; admins without one are unaffected (`supabase/upgrade-2026-11-admin-mfa.sql`, appended to `schema.sql`). Applied to production as migration `admin_mfa`.
+- Admin sign-in asks for the 6-digit code when two-step login is on, including for sessions that were already open.
+- New admin screen **Security & Profile**: account details, set up / turn off two-step login (QR code + manual key), change password (moved here from Team, minimum 12 characters), sign out on all devices.
+- Tests: 12 new SQL checks (`supabase/tests/admin_mfa_test.sql`, 62 in total) and a browser test with a stand-in for Supabase (`tests/browser/admin-mfa.test.js`, 21 checks).
+
 ## 2026-11-29 (CMS Phase 2 begins)
 
 ### Documentation

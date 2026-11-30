@@ -6,6 +6,7 @@
 #
 # It creates (and afterwards drops) the database "disom_cms_test".
 set -euo pipefail
+set -o pipefail
 cd "$(dirname "$0")/.."
 DB=disom_cms_test
 
@@ -20,4 +21,8 @@ sed -n '/^create table if not exists public.admin_users/,/^end \$\$;/p' schema.s
 run -c "grant execute on function public.is_admin() to anon, authenticated;"
 run -f upgrade-2026-11-cms-core.sql
 run -f upgrade-2026-11-cms-core.sql   # must be safe to run twice
-run -o /dev/null -f tests/cms_core_test.sql 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
+run -f upgrade-2026-11-admin-mfa.sql
+run -f upgrade-2026-11-admin-mfa.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql; do
+  run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
+done

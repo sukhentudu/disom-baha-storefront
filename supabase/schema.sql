@@ -2286,3 +2286,20 @@ insert into public.cms_globals (key, draft) values
   ('theme',  '{"tokens": {}}'::jsonb),
   ('site',   '{}'::jsonb)
 on conflict (key) do nothing;
+
+-- ═══ Two-step login (MFA) for admins (November 2026) ═══
+-- Same as supabase/upgrade-2026-11-admin-mfa.sql; tests in supabase/tests/admin_mfa_test.sql.
+
+create or replace function public.is_admin()
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select exists (select 1 from public.admin_users where user_id = auth.uid())
+     and (
+       coalesce((select auth.jwt()) ->> 'aal', 'aal1') = 'aal2'
+       or not exists (select 1 from auth.mfa_factors f
+                       where f.user_id = auth.uid() and f.status = 'verified')
+     );
+$$;
+
+grant execute on function public.is_admin() to anon, authenticated;

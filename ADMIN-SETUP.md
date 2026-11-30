@@ -273,6 +273,21 @@ The history lives in the `homepage_versions` table (admin-only). The safety back
 
 The first three slides (Petrea volubilis, Bougainvillea, Monstera deliciosa) use cut-out photos from Pexels (free licence) stored in `assets/hero/`. Replace them with your own renders whenever you like by editing each slide.
 
+## Security & Profile: two-step login
+
+Admin → **Security & Profile** shows your account, lets you change your password, sign out on every device, and turn on **two-step login**. With it on, signing in needs your password and a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy or similar), so a stolen password alone is not enough.
+
+1. Install an authenticator app on your phone.
+2. Admin → **Security & Profile** → **Set up two-step login**.
+3. Scan the QR code with the app (or type the key shown under it).
+4. Type the 6-digit code the app shows → **Turn on two-step login**.
+
+From then on, after your password the admin asks for the current code. The database enforces this: a session without the code has no admin rights, even if someone bypasses the page.
+
+**Lost your phone?** Supabase → **Authentication → Users** → your account → delete its MFA factor. Sign in with your password, then set two-step login up again on the new phone. Keeping a second admin account with its own two-step login is a good safety net.
+
+**Password strength:** in Supabase → **Authentication → Providers → Email**, set the minimum password length to 12 and require letters, numbers and symbols. (Supabase's leaked-password check needs the paid Pro plan.)
+
 ## Adding another admin
 
 1. Supabase → **Authentication → Users → Add user** (tick Auto Confirm).

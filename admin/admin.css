@@ -365,3 +365,13 @@ a.mini-row:hover { color: var(--terracotta); }
 .version-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; overflow-wrap: anywhere; }
 .version-meta strong { font-size: 14px; }
 .version-meta .badge { align-self: flex-start; }
+
+/* Security & Profile: two-step login setup */
+.security-card { margin-bottom: 16px; }
+.security-card > .hint:last-child { margin: 16px 0 0; }
+.mfa-enroll { margin-top: 6px; }
+.mfa-steps { display: flex; flex-direction: column; gap: 14px; padding-left: 20px; margin: 0 0 16px; max-width: 560px; }
+.mfa-steps img { display: block; margin-top: 10px; width: 180px; height: 180px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.mfa-steps code { display: inline-block; padding: 2px 6px; background: var(--bg, #f4f3ee); border-radius: 4px; font-size: 13px; letter-spacing: .06em; overflow-wrap: anywhere; }
+.mfa-steps input { max-width: 180px; letter-spacing: .2em; }
+#mfa-form input[name=code] { letter-spacing: .3em; font-size: 18px; text-align: center; }
