@@ -33,11 +33,12 @@ Disom Baha (https://disombaha.com) is an Indian online plant shop. The website i
 | `admin/index.html`, `admin/admin.js`, `admin/admin.css` | Admin panel: orders, products, customers, messages, chat, reviews, content, pages, SEO, analytics, uptime, team. |
 | `admin/admin.css` design tokens | The admin's colours, radii, shadows and spacing are CSS variables (`--color-*`, `--tint-*`, `--status-*`, `--radius-*`, `--shadow-*`, `--space-*`) in the "DISOM BAHA admin design tokens" block. Use them instead of new hard-coded values. Icons: `icon("name")` from `admin/icons.js`. |
 | `admin/` navigation | Sidebar in `admin/index.html` (flat list with expandable `details.nav-grp` groups); a screen is a `<section data-section="x">` plus a menu link `data-nav="x"` and a loader in the `sections` map in `admin.js`. Unbuilt features are menu items with `data-soon` linking to `#roadmap`, never fake screens. |
+| `admin/catalog-admin.js` | Categories, Collections and the product editor's extra photos (registers its screens in `sections`; exposes `window.catalogAdmin` to `admin.js`). |
 | `admin/homepage-admin.js` | Homepage Management: hero slider, sections, featured plants, promo banners, history & backups. |
 | `supabase/schema.sql` | Full database setup, safe to re-run. `supabase/upgrade-*.sql` are the individual upgrades (already applied to production). |
 | `supabase/functions/shop/` | Edge Function (Deno/TypeScript): Razorpay create/verify/webhook, contact form, chat, order emails. Deployed separately to Supabase. |
 | `supabase/tests/` | SQL tests on a throwaway local Postgres (`run-local.sh`). |
-| `tests/browser/` | Browser tests run with Playwright against a local copy of the site, using `fake-supabase.js` instead of the real Supabase (`admin-mfa.test.js`, `admin-shell.test.js`, `storefront-tokens.test.js`; e.g. `node tests/browser/admin-shell.test.js http://localhost:8765`). |
+| `tests/browser/` | Browser tests run with Playwright against a local copy of the site, using `fake-supabase.js` instead of the real Supabase (`admin-mfa.test.js`, `admin-shell.test.js`, `storefront-tokens.test.js`, `catalog-admin.test.js`; e.g. `node tests/browser/admin-shell.test.js http://localhost:8765`). |
 | `docs/ai-handover-system/` | Handover protocol, project status, development rules, changelog. |
 | `docs/cms/README.md` | CMS content model, publishing and public API. |
 | `.github/workflows/pages.yml` | Publishes the site to GitHub Pages on every push to `main`. |

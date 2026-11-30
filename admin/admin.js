@@ -369,7 +369,7 @@ async function loadDashboard() {
   // Recent orders table.
   const statusTone = { new: "warn", confirmed: "info", paid: "info", shipped: "info", delivered: "ok", cancelled: "bad" };
   $("#dashboard-orders").innerHTML = real.length
-    ? `<div class="table-wrap"><table class="orders-mini"><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead><tbody>${real.slice(0, 6).map((o) => {
+    ? `<div class="table-wrap"><table class="data-table orders-mini"><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead><tbody>${real.slice(0, 6).map((o) => {
       const count = Array.isArray(o.items) ? o.items.reduce((t, i) => t + (Number(i.qty || i.quantity) || 1), 0) : 0;
       return `<tr data-open-order="${esc(o.id)}"><td><a href="#orders" data-open-order="${esc(o.id)}">${esc(o.reference)}</a></td><td><span class="who"><span class="avatar sm">${esc(initials(o.customer_name))}</span>${esc(o.customer_name)}</span></td><td>${count} item${count === 1 ? "" : "s"}</td><td>${money(o.subtotal)}</td><td><span class="pill pill-${statusTone[o.status] || "info"}">${esc(o.status)}</span></td></tr>`;
     }).join("")}</tbody></table></div>`
@@ -669,10 +669,19 @@ function openProduct(id) {
   form.id.readOnly = Boolean(editingProduct);
   form.size_options.value = sizesToText(p.size_options);
   form.pot_colors.value = (p.pot_colors || []).join(", ");
-  form.is_active.checked = Boolean(p.is_active);
+  form.status.value = p.status || (p.is_active ? "active" : "draft");
   form.is_demo.checked = Boolean(p.is_demo);
-  const categories = [...new Set([...KNOWN_CATEGORIES, ...(p.categories || [])])];
-  $("#product-categories").innerHTML = `<legend>Categories</legend>${categories.map((c) => `<label class="check"><input type="checkbox" name="category" value="${esc(c)}"${(p.categories || []).includes(c) ? " checked" : ""}> ${esc(c.replaceAll("-", " "))}</label>`).join("")}`;
+  ["sku", "dimensions", "shipping_note", "care"].forEach((field) => { form[field].value = p[field] ?? ""; });
+  form.compare_at_price.value = p.compare_at_price ?? "";
+  form.weight_g.value = p.weight_g ?? "";
+  form.tags.value = (p.tags || []).join(", ");
+  form.seo_title.value = p.seo?.title || "";
+  form.seo_description.value = p.seo?.description || "";
+  // Categories come from Admin → Categories (nested names); older slugs stay selectable.
+  const known = window.catalogAdmin?.categoryChoices() || KNOWN_CATEGORIES.map((slug) => ({ slug, label: slug.replaceAll("-", " ") }));
+  const extra = (p.categories || []).filter((c) => !known.some((k) => k.slug === c)).map((slug) => ({ slug, label: slug.replaceAll("-", " ") }));
+  $("#product-categories").innerHTML = `<legend>Categories <small><a href="#categories" data-close>Manage categories</a></small></legend>${[...known, ...extra].map((c) => `<label class="check"><input type="checkbox" name="category" value="${esc(c.slug)}"${(p.categories || []).includes(c.slug) ? " checked" : ""}> ${esc(c.label)}</label>`).join("")}`;
+  window.catalogAdmin?.loadPhotos(editingProduct ? editingProduct.id : null);
   $("#product-delete").hidden = !editingProduct;
   $(".form-status", form).textContent = "";
   setPreview(form);
@@ -735,10 +744,16 @@ function setupProducts() {
         size_options: sizeOptions, pot_colors: form.pot_colors.value.split(",").map((c) => c.trim()).filter(Boolean),
         categories: $$('input[name="category"]:checked', form).map((input) => input.value),
         description: form.description.value.trim(), review: form.review.value.trim(), review_by: form.review_by.value.trim(),
-        sort_order: Math.round(Number(form.sort_order.value)) || 0, is_active: form.is_active.checked, is_demo: form.is_demo.checked
+        sort_order: Math.round(Number(form.sort_order.value)) || 0, status: form.status.value, is_active: form.status.value === "active", is_demo: form.is_demo.checked,
+        sku: form.sku.value.trim() || null, compare_at_price: form.compare_at_price.value === "" ? null : Math.round(Number(form.compare_at_price.value)),
+        tags: form.tags.value.split(",").map((t) => slugify(t)).filter(Boolean), weight_g: form.weight_g.value === "" ? null : Math.round(Number(form.weight_g.value)),
+        dimensions: form.dimensions.value.trim(), shipping_note: form.shipping_note.value.trim(), care: form.care.value.trim(),
+        seo: Object.fromEntries([["title", form.seo_title.value.trim()], ["description", form.seo_description.value.trim()]].filter(([, v]) => v))
       };
+      if (record.compare_at_price !== null && record.compare_at_price <= record.price) { status.textContent = "The “was” price must be higher than the price, or left empty."; return; }
       if (editingProduct) await run(db.from("products").update(record).eq("id", editingProduct.id));
       else await run(db.from("products").insert({ id: form.id.value.trim(), ...record }));
+      await window.catalogAdmin?.savePhotos(editingProduct ? editingProduct.id : form.id.value.trim());
       delete form.id.dataset.touched;
       $("#product-dialog").close();
       toast(`${record.name} saved`);
@@ -747,7 +762,7 @@ function setupProducts() {
   });
 
   $("#product-delete").addEventListener("click", (event) => {
-    if (!editingProduct || !window.confirm(`Delete ${editingProduct.name}? Past orders keep their copy of the item. To hide it from the website instead, untick “Show on website”.`)) return;
+    if (!editingProduct || !window.confirm(`Delete ${editingProduct.name}? Past orders keep their copy of the item. To take it off the website instead, set its Status to Draft or Archived.`)) return;
     withBusy(event.currentTarget, async () => {
       await run(db.from("products").delete().eq("id", editingProduct.id));
       $("#product-dialog").close();
@@ -1738,7 +1753,7 @@ const API_ENDPOINTS = [
 ];
 
 async function loadApi() {
-  $("#api-endpoints").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Method</th><th>Address</th><th>Body</th><th>Returns</th></tr></thead><tbody>${API_ENDPOINTS.map(([m, path, body, what]) =>
+  $("#api-endpoints").innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Method</th><th>Address</th><th>Body</th><th>Returns</th></tr></thead><tbody>${API_ENDPOINTS.map(([m, path, body, what]) =>
     `<tr><td><span class="badge">${m}</span></td><td><code>${esc(SUPABASE_URL + path)}</code></td><td>${body ? `<code>${esc(body)}</code>` : "—"}</td><td>${esc(what)}</td></tr>`).join("")}</tbody></table></div>
     <p class="hint">Send the public key in the <code>apikey</code> header. Responses are JSON.</p>`;
 }
@@ -1760,7 +1775,7 @@ const ROADMAP = [
   ["Done", "Two-step login and Security & Profile", "Authenticator-app codes enforced by the database."],
   ["Done", "Admin redesign", "Green sidebar with icons, global search, notifications, real-data dashboard with charts, inventory, orders, content status and performance."],
   ["Done", "Design tokens", "Every storefront and admin colour on shared tokens, with no visible change: the base for the theme editor."],
-  ["Next", "Categories & collections, product images", "Database done: nested categories, collections (hand-picked or by rule), several photos per product, SKU, sale price, tags, status, per-product SEO. Next: the admin screens, then the storefront."],
+  ["Next", "Categories & collections, product images", "Database and admin screens done: Categories (nested), Collections (hand-picked or by rule), product status, SKU, was-price, tags, SEO and extra photos. Next: show them on the storefront."],
   ["Planned", "Media library", "Upload, folders, alt text, sizes, usage check before delete, automatic resize and WebP before upload."],
   ["Planned", "Pages & page builder", "Create pages, drag-and-drop sections from a component library, property panel, desktop/tablet/mobile, undo/redo, templates and saved sections."],
   ["Planned", "Navigation, header, footer, theme", "Menus and footer columns, global colours, fonts, buttons, spacing, with preview before publishing."],
