@@ -43,9 +43,22 @@
     <form class="auth-card" id="reset-form">
       <img class="auth-logo" src="../assets/brand/disom-baha-logo.png" alt="Disom Baha">
       <h1>Choose a new password</h1>
-      <label>New password<input name="password" type="password" autocomplete="new-password" minlength="10" required></label>
+      <label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
       <button class="btn btn-primary" type="submit">Save password</button>
       <p class="form-status" role="alert"></p>
+    </form>
+  </main>
+
+  <main class="auth-screen" id="mfa-view" hidden>
+    <form class="auth-card" id="mfa-form">
+      <img class="auth-logo" src="../assets/brand/disom-baha-logo.png" alt="Disom Baha">
+      <h1>Enter your 6-digit code</h1>
+      <p>Two-step login is on for this account. Open your authenticator app and type the code shown for Disom Baha.</p>
+      <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+      <button class="btn btn-primary" type="submit">Verify</button>
+      <button class="btn-link" type="button" data-action="sign-out">Use a different account</button>
+      <p class="form-status" role="alert"></p>
+      <p class="hint">Lost your phone? In the Supabase dashboard open Authentication → Users → your account and delete its MFA factor, then sign in with your password and set two-step login up again.</p>
     </form>
   </main>
 
@@ -82,6 +95,7 @@
         <a href="#analytics" data-nav="analytics">Analytics</a>
         <a href="#uptime" data-nav="uptime">Uptime</a>
         <a href="#team" data-nav="team">Team</a>
+        <a href="#security" data-nav="security">Security &amp; Profile</a>
       </nav>
       <div class="sidebar-foot">
         <a href="../index.html" target="_blank" rel="noopener">View website ↗</a>
@@ -291,10 +305,39 @@
           <form class="inline-form" id="team-add"><input name="email" type="email" placeholder="Email of an existing Supabase user" required aria-label="Admin email"><button class="btn btn-primary" type="submit">Add admin</button></form>
           <p class="hint">First create the person's login in Supabase → Authentication → Users → Add user, then add their email here.</p>
         </div>
+        <p class="hint">To change your password or turn on two-step login, open <a href="#security">Security &amp; Profile</a>.</p>
+      </section>
+
+      <section class="panel" data-section="security" hidden>
+        <header class="panel-head"><h1>Security &amp; Profile</h1><button class="btn" type="button" data-action="sign-out">Sign out</button></header>
+        <div class="card security-card"><h2>Your account</h2><div id="security-account" class="mini-list"></div></div>
+        <div class="card security-card">
+          <div class="card-head"><h2>Two-step login</h2><span id="mfa-badge"></span></div>
+          <p class="hint">With two-step login, signing in needs your password <strong>and</strong> a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy or similar). Someone who learns your password still cannot get in. The database enforces it: without the code, a session has no admin rights.</p>
+          <div id="mfa-off" hidden><button class="btn btn-primary" type="button" id="mfa-start">Set up two-step login</button></div>
+          <form id="mfa-enroll" class="mfa-enroll" hidden>
+            <ol class="mfa-steps">
+              <li>Open your authenticator app and add an account by scanning this QR code.<img id="mfa-qr" alt="QR code for your authenticator app" width="180" height="180"></li>
+              <li>Can't scan? Enter this key by hand: <code id="mfa-secret"></code></li>
+              <li><label>Type the 6-digit code the app shows<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label></li>
+            </ol>
+            <div class="head-actions"><button class="btn btn-primary" type="submit">Turn on two-step login</button><button class="btn" type="button" id="mfa-cancel">Cancel</button></div>
+          </form>
+          <div id="mfa-on" hidden>
+            <p>Two-step login is <strong>on</strong>. You'll be asked for a code each time you sign in.</p>
+            <button class="btn btn-danger" type="button" id="mfa-remove">Turn off two-step login</button>
+          </div>
+          <p class="hint">Lost your phone? In the Supabase dashboard open Authentication → Users → your account and delete its MFA factor. Then sign in with your password and set it up again.</p>
+        </div>
         <form class="card form-grid" id="password-form"><h2 class="form-wide">Change your password</h2>
-          <label>New password<input name="password" type="password" autocomplete="new-password" minlength="10" required></label>
+          <label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+          <p class="hint form-wide">At least 12 characters. A mix of letters, numbers and symbols is safest.</p>
           <div class="form-wide"><button class="btn" type="submit">Update password</button></div>
         </form>
+        <div class="card security-card"><h2>Sessions</h2>
+          <p class="hint">Signed in on a computer you no longer use? This signs every device out, including this one.</p>
+          <button class="btn" type="button" id="sign-out-everywhere">Sign out on all devices</button>
+        </div>
       </section>
     </main>
   </div>
