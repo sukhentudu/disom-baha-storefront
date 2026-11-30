@@ -144,10 +144,28 @@
       auth,
       from: (table) => query(table),
       // Same rule as public.is_admin(): listed admin, and the code entered if two-step login is on.
-      rpc(name) {
+      rpc(name, args = {}) {
         if (name === "is_admin") {
           const user = state.session?.user;
           return ok(Boolean(user && user.id === ADMIN.id && (state.session.aal === "aal2" || verified().length === 0)));
+        }
+        // The CMS publishing functions, reduced to what the builder relies on.
+        const tables = state.tables;
+        const page = (tables.cms_pages || []).find((p) => p.id === args.p_id);
+        if (name === "cms_publish_page" && page) {
+          tables.cms_versions = tables.cms_versions || [];
+          const version = tables.cms_versions.filter((v) => v.entity_id === page.id).length + 1;
+          tables.cms_versions.push({ id: `v-${page.id}-${version}`, entity: "page", entity_id: page.id, version, doc: JSON.parse(JSON.stringify(page.draft)), note: args.p_note || "", created_by: ADMIN.email, created_at: new Date().toISOString() });
+          Object.assign(page, { published: JSON.parse(JSON.stringify(page.draft)), status: "published", published_version: version });
+          state.writes.push({ table: "cms_pages", op: "rpc:publish", id: page.id, version });
+          return ok({ id: page.id, version });
+        }
+        if (name === "cms_unpublish_page" && page) { Object.assign(page, { published: null, status: "draft" }); state.writes.push({ table: "cms_pages", op: "rpc:unpublish", id: page.id }); return ok(null); }
+        if (name === "cms_restore_page_version" && page) {
+          const v = (tables.cms_versions || []).find((x) => x.entity_id === page.id && x.version === args.p_version);
+          if (v) page.draft = JSON.parse(JSON.stringify(v.doc));
+          state.writes.push({ table: "cms_pages", op: "rpc:restore", id: page.id, version: args.p_version });
+          return ok(null);
         }
         return ok([]);
       },

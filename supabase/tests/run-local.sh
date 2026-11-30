@@ -36,3 +36,11 @@ run -f upgrade-2026-11-catalog.sql
 for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done
+# Every page the Website Builder can make passes the database's checks.
+DOCS="${TMPDIR:-/tmp}/cms-sample-docs.json"
+node ../tests/node/cms-sample-docs.js > "$DOCS"
+run <<SQL
+\\set docs \`cat "$DOCS"\`
+select count(*) as builder_pages_valid from (select public.cms_validate_doc(d) from jsonb_array_elements(:'docs'::jsonb) d) x;
+select count(*) as builder_sections_valid from (select public.cms_check_node(s, 1, 'section') from jsonb_array_elements(:'docs'::jsonb) d, jsonb_array_elements(d->'sections') s) x;
+SQL
