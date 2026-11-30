@@ -62,6 +62,7 @@ const visible = (page, selector) => page.locator(selector).isVisible();
   check(!(await visible(page, "#mfa-view")), "without two-step login the admin goes straight in");
 
   // Security & Profile screen.
+  await page.click('details[data-ws="Security &amp; System"] > summary, details.ws:has(a[data-nav="security"]) > summary');
   await page.click('a[data-nav="security"]');
   await page.waitForSelector('[data-section="security"]:not([hidden])');
   await page.waitForFunction(() => document.querySelector("#mfa-badge").textContent.trim() === "Off");

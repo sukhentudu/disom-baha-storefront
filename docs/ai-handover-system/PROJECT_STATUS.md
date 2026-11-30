@@ -49,7 +49,8 @@ A CMS, visual builder, visual editor and headless content API are being added as
 |---|---|
 | 1. Audit | Done, decisions approved |
 | 2. CMS foundation | 2.1 database core and 2.2 two-step login + Security & Profile done; 2.3–2.5 pending |
-| 3–10 | Not started |
+| 3. Admin dashboard | Unified six-workspace layout, dashboard, Content API page and roadmap done; page manager and media manager pending |
+| 4–10 | Not started |
 
 Second brief (29 Nov) reconciled: keep existing CMS table names and add only missing ones (media, categories, collections, extra page columns); keep the current homepage live until the builder reproduces it; split `policies.html` into separate CMS pages once the owner approves the text; handover docs live in `docs/ai-handover-system/`.
 
