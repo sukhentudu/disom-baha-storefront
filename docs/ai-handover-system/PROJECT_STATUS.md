@@ -50,7 +50,9 @@ A CMS, visual builder, visual editor and headless content API are being added as
 | 1. Audit | Done, decisions approved |
 | 2. CMS foundation | 2.1 database core, 2.2 two-step login, 2.3 storefront + admin design tokens done; 2.4–2.5 pending |
 | 3. Admin dashboard | Unified six-workspace layout, dashboard, Content API page and roadmap done; page manager and media manager pending |
-| 4–10 | Not started |
+| 4. Website Builder | Done: pages list, drag-and-drop builder, 14 sections, per-device styles, saved sections, undo/redo, preview, publish, versions; public `page.html?p=` |
+| 5. Live Visual Editor | Done for `data-c` text, photos and links on the storefront pages; builder pages open in the builder |
+| 6–10 | Not started (media library, navigation/theme, scheduling and clean URLs, content models) |
 
 Second brief (29 Nov) reconciled: keep existing CMS table names and add only missing ones (media, categories, collections, extra page columns); keep the current homepage live until the builder reproduces it; split `policies.html` into separate CMS pages once the owner approves the text; handover docs live in `docs/ai-handover-system/`.
 
@@ -60,7 +62,8 @@ Approved decisions: plain JavaScript builder (no React migration); clean URLs ge
 
 - `index.html`, `styles.css`, `script.js`, `homepage.js`, `product.html`, `journal.html`, `policies.html`, `track.html`
 - `catalog.js`, `site-config.js`, `chat.js`
-- `admin/index.html`, `admin/admin.js`, `admin/admin.css`, `admin/homepage-admin.js`
+- `admin/index.html`, `admin/admin.js`, `admin/admin.css`, `admin/homepage-admin.js`, `admin/catalog-admin.js`, `admin/builder.js`, `admin/visual-editor.js`
+- `page.html`, `shared/cms-components.js`, `shared/cms-page.js`
 - `supabase/schema.sql`
 - `supabase/upgrade-2026-11-hero-slider.sql`
 - `supabase/upgrade-2026-11-stock-reviews.sql`

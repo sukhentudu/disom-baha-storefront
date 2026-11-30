@@ -18,6 +18,9 @@
   <script src="admin.js" defer></script>
   <script src="homepage-admin.js" defer></script>
   <script src="catalog-admin.js" defer></script>
+  <script src="../shared/cms-components.js" defer></script>
+  <script src="builder.js" defer></script>
+  <script src="visual-editor.js" defer></script>
 </head>
 <body>
   <!-- Shown until Supabase details are added to site-config.js -->
@@ -78,8 +81,8 @@
       <a class="sidebar-brand" href="#dashboard"><img src="../assets/brand/disom-baha-logo-light.png" alt="Disom Baha"><span class="brand-sub">Plant living · Admin</span></a>
       <nav class="sidebar-nav" aria-label="Admin sections">
         <a href="#dashboard" data-nav="dashboard"><i data-icon="home"></i><span class="nav-label">Dashboard</span></a>
-        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="builder"></i><span class="nav-label">Website Builder</span><span class="soon-chip">Soon</span></a>
-        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="cursor"></i><span class="nav-label">Visual Editor</span><span class="soon-chip">Soon</span></a>
+        <a href="#builder" data-nav="builder"><i data-icon="builder"></i><span class="nav-label">Website Builder</span></a>
+        <a href="#visual-editor" data-nav="visual-editor"><i data-icon="cursor"></i><span class="nav-label">Visual Editor</span></a>
         <details class="nav-grp" data-grp="pages"><summary><i data-icon="file"></i><span class="nav-label">Pages</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#pages" data-nav="pages"><span class="nav-label">Page text &amp; photos</span></a><a href="#home-sections" data-nav="home-sections"><span class="nav-label">Homepage sections</span></a><a href="#slider" data-nav="slider"><span class="nav-label">Banners &amp; sliders</span> <span class="nav-badge" id="badge-slider" hidden></span></a><a href="#featured" data-nav="featured"><span class="nav-label">Featured plants</span></a><a href="#promos" data-nav="promos"><span class="nav-label">Promotional banners</span></a></div></details>
         <details class="nav-grp" data-grp="products"><summary><i data-icon="box"></i><span class="nav-label">Products</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#products" data-nav="products"><span class="nav-label">Products &amp; inventory</span></a><a href="#orders" data-nav="orders"><span class="nav-label">Orders</span> <span class="nav-badge" id="badge-orders" hidden></span></a><a href="#customers" data-nav="customers"><span class="nav-label">Customers</span></a><a href="#reviews" data-nav="reviews"><span class="nav-label">Reviews</span> <span class="nav-badge" id="badge-reviews" hidden></span></a></div></details>
         <a href="#categories" data-nav="categories"><i data-icon="tag"></i><span class="nav-label">Categories</span></a>
@@ -145,7 +148,7 @@
             <div class="card preview-card"><div class="card-head"><h2><i data-icon="monitor"></i>Live Storefront Preview</h2><a class="icon-btn" href="../index.html" target="_blank" rel="noopener" aria-label="Open the storefront"><i data-icon="external"></i></a></div>
               <div class="live-preview"><iframe id="dash-preview" title="Live storefront preview" loading="lazy" tabindex="-1"></iframe></div></div>
             <div class="qa-block"><h2 class="qa-title"><i data-icon="activity"></i>Quick Actions</h2><div class="quick-actions">
-              <a class="qa" href="#products" data-quick="add-product"><i data-icon="plusSquare"></i><span>Add Product</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="builder"></i><span>Build Page</span><span class="soon-chip">Soon</span></a><a class="qa" href="#pages"><i data-icon="cursor"></i><span>Edit Website</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="image"></i><span>Upload Media</span><span class="soon-chip">Soon</span></a>
+              <a class="qa" href="#products" data-quick="add-product"><i data-icon="plusSquare"></i><span>Add Product</span></a><a class="qa" href="#builder"><i data-icon="builder"></i><span>Build Page</span></a><a class="qa" href="#visual-editor"><i data-icon="cursor"></i><span>Edit Website</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="image"></i><span>Upload Media</span><span class="soon-chip">Soon</span></a>
               <a class="qa" href="#collections" data-quick="add-collection"><i data-icon="tag"></i><span>Create Collection</span></a><a class="qa" href="#content"><i data-icon="file"></i><span>Write Blog</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="palette"></i><span>Edit Theme</span><span class="soon-chip">Soon</span></a><a class="qa" href="#slider"><i data-icon="send"></i><span>Publish Updates</span></a>
             </div></div>
             <div class="card"><div class="card-head"><h2><i data-icon="clock"></i>Recent Activity</h2><a class="view-all" href="#home-history">View all <i data-icon="arrowRight"></i></a></div><div id="dash-activity"></div></div>
@@ -171,6 +174,66 @@
         <div class="card"><h2>Endpoints</h2><div id="api-endpoints"></div></div>
         <div class="card"><div class="card-head"><h2>Try it</h2><button class="btn btn-small" type="button" id="api-try">Call cms_get_globals</button></div><pre class="api-out" id="api-out">Click the button to call the public API with the public key, exactly as a visitor's browser would.</pre></div>
         <p class="hint">Full reference: <code>docs/cms/README.md</code> in the repository. Admin-only operations need a signed-in admin session (with the two-step code when it's on); there are no admin API keys to leak.</p>
+      </section>
+
+      <section class="panel panel-builder" data-section="builder" hidden>
+        <div id="builder-list">
+          <header class="panel-head"><h1>Website Builder</h1><button class="btn btn-primary" type="button" id="page-new">Create page</button></header>
+          <p class="hint">Build new pages from ready-made sections: drag them onto the page, click any text to change it, and set colours and spacing for desktop, tablet and phone. Drafts are only visible to you. <strong>Publish</strong> puts a page live at <code>disombaha.com/page.html?p=…</code>; every publish is kept in the version history.</p>
+          <div id="builder-pages"></div>
+        </div>
+        <div class="builder" id="builder-workspace" hidden>
+          <header class="bw-bar">
+            <button class="btn btn-small" type="button" id="bw-back">← Pages</button>
+            <input class="bw-title" id="bw-title" aria-label="Page name" maxlength="120">
+            <span class="pill pill-ok" id="bw-save-state">Saved</span>
+            <span class="bw-spacer"></span>
+            <button class="icon-btn sm" type="button" id="bw-undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+            <button class="icon-btn sm" type="button" id="bw-redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+            <div class="seg" role="group" aria-label="Preview size"><button type="button" data-device="desktop" class="is-active" title="Desktop"><i data-icon="monitor"></i></button><button type="button" data-device="tablet" title="Tablet"><i data-icon="file"></i></button><button type="button" data-device="mobile" title="Phone"><i data-icon="phone"></i></button></div>
+            <button class="btn btn-small" type="button" id="bw-preview">Preview ↗</button>
+            <button class="btn btn-small" type="button" id="bw-save">Save draft</button>
+            <button class="btn btn-small btn-primary" type="button" id="bw-publish">Publish</button>
+          </header>
+          <div class="bw-body">
+            <aside class="bw-left" data-tabs>
+              <div class="bw-tabs" role="tablist"><button type="button" data-bw-tab="add" class="is-active">Add</button><button type="button" data-bw-tab="layers">Layers</button><button type="button" data-bw-tab="saved">Saved</button></div>
+              <div data-bw-pane="add"><input type="search" id="bw-search" placeholder="Search sections…" aria-label="Search sections"><div id="bw-library"></div></div>
+              <div data-bw-pane="layers" hidden><p class="hint">Drag to reorder, or select and press Alt+↑ / Alt+↓.</p><ul class="bw-layers" id="bw-layers"></ul></div>
+              <div data-bw-pane="saved" hidden><p class="hint">Sections you saved for reuse. Click one to add a copy.</p><ul class="bw-saved" id="bw-saved"></ul></div>
+            </aside>
+            <div class="bw-canvas" id="builder-canvas" data-device="desktop"><iframe id="builder-frame" title="Page being edited"></iframe></div>
+            <aside class="bw-right" data-tabs>
+              <div class="bw-tabs" role="tablist"><button type="button" data-bw-tab="content" class="is-active">Content</button><button type="button" data-bw-tab="style">Style</button><button type="button" data-bw-tab="page">Page</button></div>
+              <div data-bw-pane="content"><div id="bw-content"></div></div>
+              <div data-bw-pane="style" hidden><div id="bw-style"></div></div>
+              <div data-bw-pane="page" hidden><div id="bw-page"></div></div>
+              <div class="bw-node-tools" id="bw-node-tools" hidden><button class="btn btn-small" type="button" id="bw-save-section">Save for reuse</button><button class="btn btn-small" type="button" id="bw-save-node-default">Duplicate</button><button class="btn btn-small btn-danger" type="button" id="bw-delete-node">Delete</button></div>
+            </aside>
+          </div>
+          <datalist id="bw-link-list"><option value="index.html"><option value="index.html#shop"><option value="journal.html"><option value="policies.html"><option value="track.html"></datalist>
+        </div>
+      </section>
+
+      <section class="panel panel-builder" data-section="visual-editor" hidden>
+        <div class="builder" id="ve-workspace">
+          <header class="bw-bar">
+            <label class="ve-page-pick">Page <select id="ve-page" aria-label="Page to edit"></select></label>
+            <span class="pill pill-ok" id="ve-state">No changes</span>
+            <span class="bw-spacer"></span>
+            <button class="icon-btn sm" type="button" id="ve-undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+            <button class="icon-btn sm" type="button" id="ve-redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
+            <div class="seg" role="group" aria-label="Preview size"><button type="button" data-ve-device="desktop" class="is-active" title="Desktop"><i data-icon="monitor"></i></button><button type="button" data-ve-device="tablet" title="Tablet"><i data-icon="file"></i></button><button type="button" data-ve-device="mobile" title="Phone"><i data-icon="phone"></i></button></div>
+            <button class="btn btn-small" type="button" id="ve-discard" disabled>Discard</button>
+            <button class="btn btn-small btn-primary" type="button" id="ve-save" disabled>Publish changes</button>
+          </header>
+          <div class="bw-body ve-body">
+            <div class="bw-canvas" id="ve-canvas" data-device="desktop"><iframe id="ve-frame" title="Live website being edited"></iframe></div>
+            <aside class="bw-right">
+              <div id="ve-panel"><p class="hint">Click any outlined text, photo or button on the page. Double-click text to type straight onto the page. Changes show at once; <strong>Publish changes</strong> puts them live.</p></div>
+            </aside>
+          </div>
+        </div>
       </section>
 
       <section class="panel" data-section="roadmap" hidden>
@@ -581,6 +644,25 @@
       <p class="form-status form-wide" role="alert"></p>
       <footer class="modal-foot form-wide"><button class="btn btn-danger" type="button" id="collection-delete">Delete</button><span></span><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save collection</button></footer>
     </form>
+  </dialog>
+
+  <dialog class="modal" id="page-new-dialog">
+    <form class="modal-body form-grid" id="page-new-form">
+      <header class="modal-head form-wide"><h2>Create page</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
+      <label class="form-wide">Page name<input name="title" required maxlength="120" placeholder="About us"></label>
+      <label class="form-wide">Web address <small>disombaha.com/page.html?p=…</small><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="60"></label>
+      <label class="form-wide">Start from<select name="template"><option value="blank">Blank page</option><option value="landing" selected>Landing page (banner, features, plants, reviews, call to action)</option><option value="about">About us</option><option value="faq">Questions &amp; answers</option><option value="contact">Contact</option></select></label>
+      <p class="form-status form-wide" role="alert"></p>
+      <footer class="modal-foot form-wide"><span></span><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Create and edit</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="versions-dialog">
+    <div class="modal-body">
+      <header class="modal-head"><h2>Version history</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
+      <p class="hint">Every publish is saved. Restoring puts that version into the draft; the live page changes when you publish again.</p>
+      <div id="versions-list" class="mini-list"></div>
+    </div>
   </dialog>
 
   <dialog class="modal" id="post-dialog">

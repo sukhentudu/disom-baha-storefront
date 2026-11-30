@@ -78,6 +78,15 @@ Drafts, versions and the audit log are not reachable without an admin login.
 | `product_images` | photos of products on sale | `products.image` stays the main photo. |
 | `products.status` | — | `draft` / `active` / `archived`; kept in sync with `is_active` (on sale) both ways. |
 
+## Website Builder and Live Visual Editor
+
+- **Sections** are defined once in `shared/cms-components.js` (`window.DisomCMS.COMPONENTS`): `label`, `category`, `icon`, `defaults`, `fields` (types `text`, `textarea`, `link`, `image`, `select`, `number`, `list`) and `render(props, ctx)`. The builder's property panel is generated from `fields`; the same `render` draws the public page, the preview and the builder canvas.
+- **Style** per device (`style.desktop|tablet|mobile`) uses fixed choices (`STYLE_FIELDS`) that `pageCss()` turns into CSS with the site's tokens; tablet ≤ 1000 px, phone ≤ 720 px. The only free value is a custom background `#hex`.
+- **Pages**: `page.html?p=<slug>` (published, via `cms_get_page`); `page.html?preview=1` (the draft the admin handed over in this browser's localStorage, `noindex`); `page.html?builder=1` (only inside the admin frame; messages `{source:"disom-cms-builder"|"disom-cms-canvas"}` are accepted from the same origin and the parent/child window only).
+- **Builder data**: drafts are written to `cms_pages.draft` (validated by the database on every save); Publish/Unpublish/Restore call `cms_publish_page`, `cms_unpublish_page`, `cms_restore_page_version`; saved sections are `cms_sections` rows with `kind = 'section'`.
+- **Visual Editor** edits the storefront's `data-c` (text, `*word*` = accent, new line = line break), `data-c-src` / `data-c-bg` (photos: https:// or `assets/…`) and `data-c-href` (links) and saves them to `site_settings`, exactly like Pages → Page text & photos. "Use the original" removes the saved value.
+- **Adding a section**: add it to `COMPONENTS`, add its CSS to the "CMS pages" block in `styles.css` (tokens only), run `run-local.sh` (which validates every section and style option against the database) and `tests/browser/website-builder.test.js`.
+
 ## Testing
 
 ```bash
@@ -85,3 +94,5 @@ PGHOST=/tmp/pgsock PGPORT=55432 PGUSER=postgres supabase/tests/run-local.sh
 ```
 
 Runs on a throwaway local Postgres 16+ (never the real project): loads small stand-ins for Supabase's auth (`supabase/tests/supabase-stubs.sql`), the admin parts of `schema.sql`, the CMS migration twice, then `supabase/tests/cms_core_test.sql` (50 checks).
+
+The last step of `run-local.sh` generates every page the Website Builder can make (`tests/node/cms-sample-docs.js`) and runs it through `cms_validate_doc` and `cms_check_node`.
