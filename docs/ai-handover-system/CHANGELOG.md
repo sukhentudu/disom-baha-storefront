@@ -4,6 +4,13 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-11-30
 
+### Catalogue database (CMS Phase 2.4, step 1 of 3)
+- New tables: `categories` (nested, slug, image, description, SEO, order, visibility; seeded with the 8 slugs the storefront already filters by), `collections` + `collection_products` (hand-picked in order, or by rule: category, tag, featured, new, max_price), `product_images` (ordered photos with alt text).
+- New product fields: `status` (draft / active / archived, kept in sync with `is_active` both ways, so the existing admin and checkout are unaffected), `sku` (unique), `compare_at_price`, `tags`, `weight_g`, `dimensions`, `shipping_note`, `care`, `seo`.
+- Public: visible categories and collections, photos of products on sale, `collection_product_ids(slug)`. Admin-only writes, recorded in the audit log.
+- `supabase/upgrade-2026-11-catalog.sql` (appended to `schema.sql`); applied to production as migration `catalog_categories_collections_images`; 30 SQL checks in `supabase/tests/catalog_test.sql`.
+- Roadmap page updated (design tokens and admin redesign done).
+
 ### Storefront design tokens (CMS Phase 2.3)
 - All 208 hard-coded colours in `styles.css` moved onto tokens in its `:root` block: 21 brand roles (`--color-text`, `--color-bg`, `--color-surface`, `--color-primary`, `--color-accent`, `--color-border`, …) that the theme editor will control, and 115 palette tokens (`--palette-<family>-<lightness>`) for one-off shades and overlays. The older names (`--ink`, `--cream`, `--paper`, …) now point at the roles.
 - **No visible change**, verified three ways: a textual proof that every replaced colour resolves to the identical value; identical computed styles for every element and pseudo-element on 5 pages at desktop and phone size (2,530 records, 0 differences); and 10/10 pixel-identical full-page screenshots.
