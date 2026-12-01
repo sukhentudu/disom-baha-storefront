@@ -31,7 +31,8 @@
       const match = (r) => q.filters.every((f) => f(r));
       let data;
       if (q.mode === "insert" || q.mode === "upsert") {
-        const list = (Array.isArray(q.values) ? q.values : [q.values]).map((v) => ({ id: v.id ?? `fake-${++seq}`, created_at: new Date().toISOString(), ...v }));
+        const defaults = table === "cms_pages" ? { kind: "page", status: "draft", revision: 0, updated_at: new Date().toISOString() } : {};
+        const list = (Array.isArray(q.values) ? q.values : [q.values]).map((v) => ({ id: v.id ?? `fake-${++seq}`, created_at: new Date().toISOString(), ...defaults, ...v }));
         list.forEach((row) => {
           const i = q.mode === "upsert" ? all.findIndex((r) => r.id === row.id) : -1;
           if (i >= 0) { if (!q.ignoreDuplicates) all[i] = { ...all[i], ...row }; } else all.push(row);
@@ -40,7 +41,13 @@
         data = list;
       } else if (q.mode === "update") {
         data = all.filter(match);
-        data.forEach((r) => Object.assign(r, q.values));
+        data.forEach((r) => {
+          // Like the database trigger: saving a page's draft counts its revision up.
+          const counts = table === "cms_pages" && ["draft", "title", "slug"].some((k) => k in q.values && JSON.stringify(q.values[k]) !== JSON.stringify(r[k]));
+          Object.assign(r, q.values);
+          if (counts) r.revision = (r.revision || 0) + 1;
+        });
+        data = data.map((r) => ({ ...r }));
         state.writes.push({ table, op: "update", values: q.values, count: data.length });
       } else if (q.mode === "delete") {
         data = all.filter(match);
@@ -156,7 +163,22 @@
           tables.cms_versions = tables.cms_versions || [];
           const version = tables.cms_versions.filter((v) => v.entity_id === page.id).length + 1;
           tables.cms_versions.push({ id: `v-${page.id}-${version}`, entity: "page", entity_id: page.id, version, doc: JSON.parse(JSON.stringify(page.draft)), note: args.p_note || "", created_by: ADMIN.email, created_at: new Date().toISOString() });
+          const old = page.published;
           Object.assign(page, { published: JSON.parse(JSON.stringify(page.draft)), status: "published", published_version: version });
+          // Like the database trigger: an overlay's values go to site_settings.
+          if (page.kind === "overlay") {
+            tables.site_settings = tables.site_settings || [];
+            const set = (k, v) => { const r = tables.site_settings.find((x) => x.key === k); if (r) r.value = v; else tables.site_settings.push({ id: `s-${k}`, key: k, value: v }); };
+            const drop = (k) => { tables.site_settings = tables.site_settings.filter((x) => x.key !== k); };
+            const kept = [];
+            (page.published.sections || []).forEach((n) => {
+              const m = /^(c|src|bg|href):([a-z0-9_]{1,60})$/.exec(n.props?.target || "");
+              if (!m) return;
+              if (n.props.reset) drop(m[2]);
+              else if (typeof n.props.value === "string") { set(m[2], n.props.value); kept.push(m[2]); }
+            });
+            (old?.sections || []).forEach((n) => { const m = /^(c|src|bg|href):([a-z0-9_]{1,60})$/.exec(n.props?.target || ""); if (m && typeof n.props.value === "string" && !kept.includes(m[2])) drop(m[2]); });
+          }
           state.writes.push({ table: "cms_pages", op: "rpc:publish", id: page.id, version });
           return ok({ id: page.id, version });
         }

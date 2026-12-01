@@ -78,7 +78,7 @@ async function fakeRest(context, published = {}, sent = []) {
   await frame.locator(".cms-node").nth(4).waitFor();
 
   // ── Layout of the workspace ──
-  const tabs = async (side) => page.$$eval(`.bw-${side} > .bw-tabs [data-bw-tab]`, (l) => l.map((x) => x.textContent.trim()));
+  const tabs = async (side) => page.$$eval(`#builder-workspace .bw-${side} > .bw-tabs [data-bw-tab]`, (l) => l.map((x) => x.textContent.trim()));
   check((await tabs("left")).join() === "Blocks,Sections,Templates,Layers,Saved", "left panel: Blocks, Sections, Templates, Layers, Saved");
   check((await tabs("right")).join() === "Content,Layout,Style,Responsive,Advanced", "right panel: Content, Layout, Style, Responsive, Advanced");
   check(await page.isVisible("#bw-page-switch") && await page.isVisible("#bw-page-settings"), "top bar has the page selector and page settings");

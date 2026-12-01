@@ -54,7 +54,8 @@
     const styleGroups = (node, dev, groups) => {
       const s = node.style?.[dev] || {};
       return groups.map((g) => {
-        const fields = CMS.STYLE_FIELDS.filter((f) => f.group === g && (!opts.styleFilter || opts.styleFilter(f, node)));
+        const exclude = CMS.COMPONENTS[node.type]?.styleExclude || [];
+        const fields = CMS.STYLE_FIELDS.filter((f) => f.group === g && !exclude.includes(f.key) && (!opts.styleFilter || opts.styleFilter(f, node)));
         const html = fields.map((f) => styleFieldHtml(f, s, dev)).join("");
         return html ? `<fieldset class="insp-group"><legend>${GROUP_NAMES[g]}</legend>${html}</fieldset>` : "";
       }).join("");
@@ -63,7 +64,7 @@
     const empty = '<p class="muted">Select a section on the page or in Layers to edit it.</p>';
     const fieldsFor = (node, tab) => {
       const def = CMS.COMPONENTS[node.type];
-      const props = { ...(def?.defaults || {}), ...(node.props || {}) };
+      const props = { ...(def?.defaults || {}), ...(opts.liveProps ? opts.liveProps(node) : {}), ...(node.props || {}) };
       return (def?.fields || []).filter((f) => (f.tab || "content") === tab).map((f) => fieldHtml(f, props[f.key], `props.${f.key}`)).join("");
     };
     const put = (pane, html) => { if (panes[pane]) panes[pane].innerHTML = html; };
@@ -78,6 +79,7 @@
       put("layout", `${layoutFields ? `<fieldset class="insp-group"><legend>${esc(def?.label || "Section")}</legend>${layoutFields}</fieldset>` : ""}${styleGroups(node, "desktop", ["spacing", "size"])}<p class="hint">Desktop values; tablet and phone can differ under Responsive.</p>`);
       put("style", `${styleGroups(node, "desktop", ["colour", "type"])}<p class="hint">Colours come from the site's theme, so they change with it. Tablet and phone can differ under Responsive.</p>`);
       renderResponsive(node);
+      if (opts.advancedHtml) { put("advanced", opts.advancedHtml(node)); if (opts.contentNote) put("content", `${opts.contentNote(node) || ""}${panes.content.innerHTML}`); return; }
       const anchorOk = !node.props?.anchorId || CMS.ANCHOR_RE.test(node.props.anchorId);
       put("advanced", `<label>Section name <small>Only shown in the editor</small><input data-node-name value="${esc(node.name || "")}" placeholder="${esc(def?.label || node.type)}" maxlength="80"></label>
         <label>Link anchor <small>Lets a link jump here: page.html?p=…#${esc(node.props?.anchorId || "anchor")}</small><input data-anchor value="${esc(node.props?.anchorId || "")}" placeholder="e.g. delivery" maxlength="40"${anchorOk ? "" : ' aria-invalid="true"'}></label>

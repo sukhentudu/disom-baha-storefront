@@ -228,19 +228,28 @@
       <section class="panel panel-builder" data-section="visual-editor" hidden>
         <div class="builder" id="ve-workspace">
           <header class="bw-bar">
-            <label class="ve-page-pick">Page <select id="ve-page" aria-label="Page to edit"></select></label>
+            <button class="btn btn-small" type="button" id="ve-exit">← Exit editor</button>
+            <label class="ve-page-pick"><span class="sr-only">Page</span><select id="ve-page" aria-label="Page to edit"></select></label>
             <span class="pill pill-ok" id="ve-state">No changes</span>
             <span class="bw-spacer"></span>
             <button class="icon-btn sm" type="button" id="ve-undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
             <button class="icon-btn sm" type="button" id="ve-redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
             <div class="seg" role="group" aria-label="Preview size"><button type="button" data-ve-device="desktop" class="is-active" title="Desktop"><i data-icon="monitor"></i></button><button type="button" data-ve-device="tablet" title="Tablet"><i data-icon="file"></i></button><button type="button" data-ve-device="mobile" title="Phone"><i data-icon="phone"></i></button></div>
-            <button class="btn btn-small" type="button" id="ve-discard" disabled>Discard</button>
-            <button class="btn btn-small btn-primary" type="button" id="ve-save" disabled>Publish changes</button>
+            <button class="btn btn-small" type="button" id="ve-history">History</button>
+            <button class="btn btn-small" type="button" id="ve-preview">Preview ↗</button>
+            <button class="btn btn-small" type="button" id="ve-save">Save draft</button>
+            <button class="btn btn-small btn-primary" type="button" id="ve-publish">Publish</button>
           </header>
           <div class="bw-body ve-body">
             <div class="bw-canvas" id="ve-canvas" data-device="desktop"><iframe id="ve-frame" title="Live website being edited"></iframe></div>
-            <aside class="bw-right">
-              <div id="ve-panel"><p class="hint">Click any outlined text, photo or button on the page. Double-click text to type straight onto the page. Changes show at once; <strong>Publish changes</strong> puts them live.</p></div>
+            <aside class="bw-right" data-tabs>
+              <div class="bw-tabs bw-tabs-5" role="tablist"><button type="button" data-bw-tab="content" class="is-active">Content</button><button type="button" data-bw-tab="style">Style</button><button type="button" data-bw-tab="layout">Layout</button><button type="button" data-bw-tab="responsive">Responsive</button><button type="button" data-bw-tab="advanced">Advanced</button></div>
+              <p class="hint" id="ve-help">Click any outlined text, photo, button or section on the page. Double-click text to type straight onto the page. Changes show at once and are saved as a draft; <strong>Publish</strong> puts them live.</p>
+              <div data-bw-pane="content"><div id="ve-content"></div></div>
+              <div data-bw-pane="style" hidden><div id="ve-style"></div></div>
+              <div data-bw-pane="layout" hidden><div id="ve-layout"></div></div>
+              <div data-bw-pane="responsive" hidden><div id="ve-responsive"></div></div>
+              <div data-bw-pane="advanced" hidden><div id="ve-advanced"></div></div>
             </aside>
           </div>
         </div>
@@ -671,6 +680,14 @@
     <div class="modal-body">
       <header class="modal-head"><h2>Page settings</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
       <div class="bw-right-form" id="bw-page"></div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="ve-versions-dialog">
+    <div class="modal-body">
+      <header class="modal-head"><h2>Published versions</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
+      <p class="hint">Every publish is saved. <strong>Restore</strong> puts that version back into the draft so you can check it; <strong>Restore and publish</strong> makes it live at once.</p>
+      <div id="ve-versions-list" class="mini-list"></div>
     </div>
   </dialog>
 

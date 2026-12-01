@@ -1164,3 +1164,9 @@ body.drawer-open { overflow: hidden; }
 .ve-editing [data-ve]:hover { outline-color: var(--color-accent); }
 .ve-editing [data-ve].ve-selected { outline: 2px solid var(--color-primary); }
 .ve-editing [contenteditable] { outline: 2px solid var(--color-accent) !important; background: var(--color-surface); color: var(--color-text); cursor: text; }
+.ve-editing [data-home-section][data-ve]:hover, .ve-editing [data-cms-section][data-ve]:hover { outline-offset: -3px; }
+/* Floating toolbar on the selected element (Visual Editor only). */
+.ve-toolbar { position: absolute; z-index: 2147483000; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; background: var(--color-primary); box-shadow: 0 8px 24px color-mix(in srgb, var(--color-text) 30%, transparent); font: 600 12px var(--sans); white-space: nowrap; }
+.ve-toolbar-name { padding: 0 8px; color: var(--color-sage-light); font-weight: 700; }
+.ve-toolbar button { padding: 6px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--color-on-primary); font: inherit; cursor: pointer; }
+.ve-toolbar button:hover, .ve-toolbar button:focus-visible { background: color-mix(in srgb, var(--color-on-primary) 18%, transparent); outline: none; }

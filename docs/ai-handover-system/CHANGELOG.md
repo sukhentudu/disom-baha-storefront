@@ -4,6 +4,33 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-01
 
+### Live Visual Editor on the shared engine, storefront overlays (unified engine plan, phase 5)
+- **Database** (`supabase/upgrade-2026-12-overlays.sql`, applied to production as migration `cms_overlays_and_revisions`; approved changes 1, 2 and 5):
+  - `cms_pages.kind` (`page` or `overlay`) and `target_path` (one overlay per storefront page).
+  - `cms_pages.revision`, which counts up on every draft save.
+  - `cms_get_overlay(path)` for visitors; overlays are excluded from `cms_get_page` and `cms_list_published`.
+  - Publishing an overlay writes its text, photos and links to `site_settings` (unsafe addresses refused). "Use the original" removes them, and a rollback puts an older version's values back.
+  - 30 checks in `supabase/tests/overlays_test.sql`.
+- **Visual Editor rebuilt** on `shared/editor-engine.js` and `shared/editor-inspector.js`, the same engine as the Builder:
+  - The real storefront page in a frame; click text, photos, buttons or whole sections.
+  - A floating toolbar: Edit text, Replace photo, Edit link, Style, Select section, Hide, Original.
+  - Inline typing; Content, Style, Layout, Responsive and Advanced tabs; device previews; undo and redo.
+  - Draft autosave with a conflict check, so two editors can't overwrite each other silently.
+  - Preview of the unpublished draft (`?cms-preview=1`), Publish, and History with Restore or Restore and publish.
+  - Exit editor.
+  - Builder pages open in direct mode (`page.html?builder=1&direct=1`) with the same toolbar, and edits show up in the Website Builder.
+- **Edits are now draft-first:** Visual Editor changes go live on Publish, no longer on save (owner's decision).
+- **Storefront:**
+  - `shared/site-overlay.js` (read-only, small) applies published overlay styles on the 5 pages, cached against flashes.
+  - `script.js` sends a `disom:content-applied` event.
+  - `data-cms-section` markers were added to the product, journal, policies and track pages.
+  - Visitors never load editor code.
+- **Website Builder:** saves now use the same revision check; overlays are hidden from its pages list.
+- **Tests:**
+  - New `tests/browser/visual-editor.test.js` (40 checks).
+  - `run-local.sh` now also loads `site_settings` and the overlay upgrade.
+  - The test stand-in models revisions and overlay publishing.
+
 ### Website Builder workspace (unified engine plan, phase 4)
 - Left panel: **Blocks** (blocks and Columns/Grid), **Sections** (full-width sections), **Templates** (built-in and saved; Add or Replace, with undo; "Save this page as a template"; saved templates also offered when creating a page), **Layers**, **Saved**.
 - Right panel: **Content**, **Layout** (arrangement fields plus spacing and size), **Style** (colours and typography), **Responsive** (tablet and phone overrides incl. hide; picking a device previews it), **Advanced** (name, link anchor, hidden, locked).
