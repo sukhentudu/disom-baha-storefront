@@ -4,6 +4,15 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-01
 
+### Website Builder workspace (unified engine plan, phase 4)
+- Left panel: **Blocks** (blocks and Columns/Grid), **Sections** (full-width sections), **Templates** (built-in and saved; Add or Replace, with undo; "Save this page as a template"; saved templates also offered when creating a page), **Layers**, **Saved**.
+- Right panel: **Content**, **Layout** (arrangement fields plus spacing and size), **Style** (colours and typography), **Responsive** (tablet and phone overrides incl. hide; picking a device previews it), **Advanced** (name, link anchor, hidden, locked).
+- Top bar: page selector, undo/redo, device sizes, Page settings (dialog), Preview, Save, Publish.
+- Canvas: "+" between sections inserts the next chosen section exactly there.
+- Locked sections can be edited but not moved or deleted (engine-level rule).
+- Link anchors become the section's `id`, so links like `page.html?p=gifts#delivery` jump to it.
+- Tests: `tests/browser/builder-workspace.test.js` (23 checks); existing builder tests updated for the new tabs.
+
 ### Section library (unified engine plan, phase 3)
 - New sections: **Columns** and **Grid** (containers: 2–6 columns, widths, gaps, vertical alignment, stacking on tablet/phone; blocks inside them: heading, text, image, button, video, spacer, features, FAQ, call to action, contact form), **Product slider** (scrolling row with arrows), **Featured products**, **Collection grid**, **Blog posts** (published journal guides), **Contact form** (sent through the shop's existing contact function), **Promotional banner** (badge, image, colours, optional show-from / show-until dates).
 - Extended: **Category showcase** (photo tiles, round photos, simple list; main categories or one category's children), **Testimonials** (typed, or approved customer reviews with stars).

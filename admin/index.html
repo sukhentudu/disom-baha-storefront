@@ -187,29 +187,37 @@
         <div class="builder" id="builder-workspace" hidden>
           <header class="bw-bar">
             <button class="btn btn-small" type="button" id="bw-back">← Pages</button>
+            <label class="bw-page-pick"><span class="sr-only">Page</span><select id="bw-page-switch" aria-label="Switch to another page"></select></label>
             <input class="bw-title" id="bw-title" aria-label="Page name" maxlength="120">
             <span class="pill pill-ok" id="bw-save-state">Saved</span>
             <span class="bw-spacer"></span>
             <button class="icon-btn sm" type="button" id="bw-undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
             <button class="icon-btn sm" type="button" id="bw-redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
             <div class="seg" role="group" aria-label="Preview size"><button type="button" data-device="desktop" class="is-active" title="Desktop"><i data-icon="monitor"></i></button><button type="button" data-device="tablet" title="Tablet"><i data-icon="file"></i></button><button type="button" data-device="mobile" title="Phone"><i data-icon="phone"></i></button></div>
+            <button class="btn btn-small" type="button" id="bw-page-settings">Page settings</button>
             <button class="btn btn-small" type="button" id="bw-preview">Preview ↗</button>
-            <button class="btn btn-small" type="button" id="bw-save">Save draft</button>
+            <button class="btn btn-small" type="button" id="bw-save">Save</button>
             <button class="btn btn-small btn-primary" type="button" id="bw-publish">Publish</button>
           </header>
           <div class="bw-body">
             <aside class="bw-left" data-tabs>
-              <div class="bw-tabs" role="tablist"><button type="button" data-bw-tab="add" class="is-active">Add</button><button type="button" data-bw-tab="layers">Layers</button><button type="button" data-bw-tab="saved">Saved</button></div>
-              <div data-bw-pane="add"><input type="search" id="bw-search" placeholder="Search sections…" aria-label="Search sections"><div id="bw-library"></div></div>
+              <div class="bw-tabs bw-tabs-5" role="tablist"><button type="button" data-bw-tab="components" class="is-active" title="Blocks you can put anywhere, including inside Columns">Blocks</button><button type="button" data-bw-tab="sections" title="Full-width sections">Sections</button><button type="button" data-bw-tab="templates">Templates</button><button type="button" data-bw-tab="layers">Layers</button><button type="button" data-bw-tab="saved">Saved</button></div>
+              <p class="bw-insert-note" id="bw-insert-note" hidden><span></span><button class="btn-link" type="button" id="bw-insert-cancel">Cancel</button></p>
+              <input type="search" id="bw-search" placeholder="Search…" aria-label="Search blocks and sections">
+              <div data-bw-pane="components"><div id="bw-library-blocks"></div></div>
+              <div data-bw-pane="sections" hidden><div id="bw-library"></div></div>
+              <div data-bw-pane="templates" hidden><p class="hint">Start from a ready layout. <strong>Replace</strong> swaps the page's sections; <strong>Add</strong> appends them.</p><ul class="bw-saved" id="bw-templates"></ul><button class="btn btn-small" type="button" id="bw-save-template">Save this page as a template</button></div>
               <div data-bw-pane="layers" hidden><p class="hint">Drag to reorder, or select and press Alt+↑ / Alt+↓.</p><ul class="bw-layers" id="bw-layers"></ul></div>
               <div data-bw-pane="saved" hidden><p class="hint">Sections you saved for reuse. Click one to add a copy.</p><ul class="bw-saved" id="bw-saved"></ul></div>
             </aside>
             <div class="bw-canvas" id="builder-canvas" data-device="desktop"><iframe id="builder-frame" title="Page being edited"></iframe></div>
             <aside class="bw-right" data-tabs>
-              <div class="bw-tabs" role="tablist"><button type="button" data-bw-tab="content" class="is-active">Content</button><button type="button" data-bw-tab="style">Style</button><button type="button" data-bw-tab="page">Page</button></div>
+              <div class="bw-tabs bw-tabs-5" role="tablist"><button type="button" data-bw-tab="content" class="is-active">Content</button><button type="button" data-bw-tab="layout">Layout</button><button type="button" data-bw-tab="style">Style</button><button type="button" data-bw-tab="responsive" title="Tablet and phone">Responsive</button><button type="button" data-bw-tab="advanced">Advanced</button></div>
               <div data-bw-pane="content"><div id="bw-content"></div></div>
+              <div data-bw-pane="layout" hidden><div id="bw-layout"></div></div>
               <div data-bw-pane="style" hidden><div id="bw-style"></div></div>
-              <div data-bw-pane="page" hidden><div id="bw-page"></div></div>
+              <div data-bw-pane="responsive" hidden><div id="bw-responsive"></div></div>
+              <div data-bw-pane="advanced" hidden><div id="bw-advanced"></div></div>
               <div class="bw-node-tools" id="bw-node-tools" hidden><button class="btn btn-small" type="button" id="bw-save-section">Save for reuse</button><button class="btn btn-small" type="button" id="bw-save-node-default">Duplicate</button><button class="btn btn-small btn-danger" type="button" id="bw-delete-node">Delete</button></div>
             </aside>
           </div>
@@ -657,6 +665,13 @@
       <p class="form-status form-wide" role="alert"></p>
       <footer class="modal-foot form-wide"><span></span><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Create and edit</button></footer>
     </form>
+  </dialog>
+
+  <dialog class="modal" id="page-settings-dialog">
+    <div class="modal-body">
+      <header class="modal-head"><h2>Page settings</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
+      <div class="bw-right-form" id="bw-page"></div>
+    </div>
   </dialog>
 
   <dialog class="modal" id="versions-dialog">

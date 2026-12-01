@@ -118,8 +118,19 @@
         const node = CMS.flat(doc).find((n) => n.id === el.dataset.node);
         const tag = document.createElement("span");
         tag.className = "cms-node-tag";
-        tag.textContent = node?.name || CMS.COMPONENTS[node?.type]?.label || node?.type || "";
+        tag.textContent = `${node?.locked ? "Locked · " : ""}${node?.name || CMS.COMPONENTS[node?.type]?.label || node?.type || ""}`;
         el.prepend(tag);
+      });
+      // "+" between sections: add a section exactly there.
+      root.querySelectorAll(":scope > .cms-node").forEach((el, i) => {
+        const add = document.createElement("button");
+        add.type = "button";
+        add.className = "cms-add-here";
+        add.dataset.insertAt = String(i + 1);
+        add.title = "Add a section here";
+        add.setAttribute("aria-label", "Add a section here");
+        add.textContent = "+";
+        el.append(add);
       });
       markSelected();
     }
@@ -257,7 +268,9 @@
     });
     // Links don't navigate inside the builder.
     root.addEventListener("click", (event) => {
-      if (event.target.closest("a")) event.preventDefault();
+      const addHere = event.target.closest("[data-insert-at]");
+      if (addHere) { event.preventDefault(); event.stopPropagation(); post({ type: "insert-at", index: Number(addHere.dataset.insertAt) }); return; }
+      if (event.target.closest("a, button")) event.preventDefault();
       const image = event.target.closest("[data-edit-image]");
       const nodeEl = event.target.closest(".cms-node");
       if (!nodeEl) return;

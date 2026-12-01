@@ -14,7 +14,7 @@
   if (!CMS || !E) return;
   const PREVIEW_KEY = "disom-cms-page-preview";
   // Page metadata lives here; the document, selection, history and saving are the shared engine's.
-  const b = { pages: [], page: null, device: "desktop", frameReady: false, saved: [] };
+  const b = { pages: [], page: null, device: "desktop", frameReady: false, saved: [], templates: [], insertAt: null };
   const engine = E.createEngine({ CMS, save: (doc) => saveDoc(doc) });
 
   // Starting layouts for a new page (made from the same components).
@@ -29,12 +29,17 @@
   window.cmsFitFrame = fitFrame;
   E.watchFrames();
 
-  const docFor = (template) => ({ v: 1, sections: (TEMPLATES[template]?.sections || []).map((t) => CMS.createNode(t)) });
+  const docFor = (template) => {
+    const saved = b.templates.find((t) => `saved:${t.id}` === template);
+    if (saved) return { v: 1, sections: (saved.doc?.sections || []).map((n) => E.reId(n, CMS.newId)) };
+    return { v: 1, sections: (TEMPLATES[template]?.sections || []).map((t) => CMS.createNode(t)) };
+  };
 
   // ─── Pages list ────────────────────────────────────────────────────────────
 
   async function loadBuilder() {
     if (b.page && !$("#builder-workspace").hidden) return;
+    loadTemplates();
     b.pages = await run(db.from("cms_pages").select("id,slug,title,status,published_version,published_at,updated_at,template").order("updated_at", { ascending: false }));
     showList();
   }
@@ -56,6 +61,8 @@
     form.reset();
     delete form.slug.dataset.touched;
     $(".form-status", form).textContent = "";
+    $$("option[data-saved-template]", form.template).forEach((o) => o.remove());
+    b.templates.forEach((t) => form.template.insertAdjacentHTML("beforeend", `<option value="saved:${esc(t.id)}" data-saved-template>${esc(t.name)} (saved template)</option>`));
     $("#page-new-dialog").showModal();
     form.title.focus();
   }
@@ -76,9 +83,12 @@
     $("#builder-workspace").hidden = false;
     document.body.classList.add("builder-open");
     $("#bw-title").value = b.page.title || "";
+    $("#bw-page-switch").innerHTML = b.pages.map((p) => `<option value="${esc(p.id)}"${p.id === id ? " selected" : ""}>${esc(p.title || p.slug)}</option>`).join("") || `<option value="${esc(id)}">${esc(b.page.title)}</option>`;
+    setInsertAt(null);
     setDevice("desktop");
     renderLibrary();
     loadSaved();
+    loadTemplates();
     engine.load(b.page.draft || { v: 1, sections: [] });
     setSaveState(b.page.status === "published" ? "Published" : "Draft saved", "ok");
     const frame = $("#builder-frame");
@@ -100,7 +110,7 @@
   function renderAll() {
     renderLayers();
     inspector.render();
-    renderPageSettings();
+    if ($("#page-settings-dialog").open) renderPageSettings();
     sendToCanvas();
     updateHistoryButtons();
   }
@@ -155,20 +165,38 @@
 
   // ─── Left: library, layers, saved ──────────────────────────────────────────
 
-  function renderLibrary() {
+  // Blocks (can go anywhere, also inside Columns and Grid) and full-width sections.
+  const isBlock = (type) => CMS.CHILD_TYPES.includes(type) || CMS.COMPONENTS[type]?.container;
+  function libraryHtml(filter) {
     const term = $("#bw-search").value.trim().toLowerCase();
     const groups = {};
     Object.entries(CMS.COMPONENTS).forEach(([type, def]) => {
-      if (term && !`${def.label} ${def.category}`.toLowerCase().includes(term)) return;
+      if (!filter(type) || (term && !`${def.label} ${def.category}`.toLowerCase().includes(term))) return;
       (groups[def.category] = groups[def.category] || []).push([type, def]);
     });
-    $("#bw-library").innerHTML = Object.entries(groups).map(([group, items]) => `<h4>${esc(group)}</h4><div class="lib-grid">${items.map(([type, def]) =>
-      `<button class="lib-item" type="button" draggable="true" data-component="${esc(type)}" title="Drag onto the page, or click to add after the selected section">${icon(def.icon || "builder")}<span>${esc(def.label)}</span></button>`).join("")}</div>`).join("") || '<p class="muted">No sections match.</p>';
+    return Object.entries(groups).map(([group, items]) => `<h4>${esc(group)}</h4><div class="lib-grid">${items.map(([type, def]) =>
+      `<button class="lib-item" type="button" draggable="true" data-component="${esc(type)}" title="Drag onto the page, or click to add">${icon(def.icon || "builder")}<span>${esc(def.label)}</span></button>`).join("")}</div>`).join("") || '<p class="muted">Nothing matches.</p>';
+  }
+  function renderLibrary() {
+    $("#bw-library-blocks").innerHTML = libraryHtml(isBlock);
+    $("#bw-library").innerHTML = libraryHtml((t) => !isBlock(t));
+  }
+
+  // "+" on the canvas: the next section chosen goes exactly there.
+  function setInsertAt(index) {
+    b.insertAt = index;
+    const note = $("#bw-insert-note");
+    note.hidden = index == null;
+    if (index != null) {
+      $("span", note).textContent = `Choose a section or block to add at position ${index + 1}.`;
+      $$("[data-bw-tab]").find((t) => t.dataset.bwTab === "sections")?.click();
+    }
   }
 
   // Click-to-add: inside the selected Columns/Grid, next to a selected block in
   // one, or after the selected section.
   function addComponent(type) {
+    if (b.insertAt != null) { const at = b.insertAt; setInsertAt(null); engine.insert(CMS.createNode(type), at, null); return; }
     const sel = engine.state.selected && engine.find(engine.state.selected);
     const isChild = CMS.CHILD_TYPES.includes(type);
     if (sel && CMS.COMPONENTS[sel.node.type]?.container && isChild) { engine.insert(CMS.createNode(type, { nested: true }), null, sel.node.id); return; }
@@ -195,9 +223,11 @@
 
   const moveNode = (id, to) => engine.move(id, to);
 
+  engine.on("locked", () => toast("That section is locked. Unlock it under Advanced to move or delete it.", true));
   function layerAction(id, act) {
     const hit = engine.find(id);
     if (!hit) return;
+    if (act === "delete" && hit.node.locked) { engine.remove(id); return; }
     if (act === "up") engine.moveBy(id, -1);
     if (act === "down") engine.moveBy(id, 1);
     if (act === "hide") engine.toggleHidden(id);
@@ -207,6 +237,17 @@
       if (!window.confirm(`Delete “${name}”? You can bring it back with Undo.`)) return;
       engine.remove(id);
     }
+  }
+
+  async function loadTemplates() {
+    const { data } = await db.from("cms_sections").select("id,name,doc,kind").eq("kind", "template").order("name");
+    b.templates = data || [];
+    const builtIn = Object.entries(TEMPLATES).filter(([k]) => k !== "blank").map(([k, t]) => ({ key: k, name: t.label, count: t.sections.length }));
+    if (!$("#bw-templates")) return;
+    $("#bw-templates").innerHTML = [
+      ...builtIn.map((t) => `<li class="tpl-row"><span class="grow"><strong>${esc(t.name)}</strong><span class="cell-sub">${t.count} sections · built in</span></span><button class="btn btn-small" type="button" data-template="${esc(t.key)}" data-mode="add">Add</button><button class="btn btn-small" type="button" data-template="${esc(t.key)}" data-mode="replace">Replace</button></li>`),
+      ...b.templates.map((t) => `<li class="tpl-row"><span class="grow"><strong>${esc(t.name)}</strong><span class="cell-sub">${(t.doc?.sections || []).length} sections · saved</span></span><button class="btn btn-small" type="button" data-template="saved:${esc(t.id)}" data-mode="add">Add</button><button class="btn btn-small" type="button" data-template="saved:${esc(t.id)}" data-mode="replace">Replace</button><button class="icon-btn sm" type="button" data-template-delete="${esc(t.id)}" aria-label="Delete template ${esc(t.name)}">✕</button></li>`),
+    ].join("");
   }
 
   async function loadSaved() {
@@ -219,8 +260,9 @@
 
   const inspector = E.createInspector({
     CMS, engine, esc, resolveImage, toast,
-    contentEl: $("#bw-content"), styleEl: $("#bw-style"),
+    panes: { content: $("#bw-content"), layout: $("#bw-layout"), style: $("#bw-style"), responsive: $("#bw-responsive"), advanced: $("#bw-advanced") },
     upload: (file) => uploadImage(file, "pages"),
+    onDevice: (d) => setDevice(d),
   });
   const selectedNode = () => engine.selectedNode();
   engine.on("select", () => { $("#bw-node-tools").hidden = !engine.selectedNode(); });
@@ -306,22 +348,23 @@
       const group = tab.closest("[data-tabs]");
       $$("[data-bw-tab]", group).forEach((t) => t.classList.toggle("is-active", t === tab));
       $$("[data-bw-pane]", group).forEach((p) => { p.hidden = p.dataset.bwPane !== tab.dataset.bwTab; });
+      if (group.classList.contains("bw-left")) $("#bw-search").hidden = !["components", "sections"].includes(tab.dataset.bwTab);
     }));
 
     // Library: drag onto the canvas, or click to add.
     $("#bw-search").addEventListener("input", renderLibrary);
-    $("#bw-library").addEventListener("dragstart", (event) => {
+    $$("#bw-library, #bw-library-blocks").forEach((lib) => lib.addEventListener("dragstart", (event) => {
       const item = event.target.closest("[data-component]");
       if (!item) return;
       event.dataTransfer.setData("application/x-disom-component", item.dataset.component);
       event.dataTransfer.effectAllowed = "copy";
       // The canvas can't read the dragged type until the drop, so tell it now.
       $("#builder-frame").contentWindow?.postMessage({ source: "disom-cms-builder", type: "dragging", component: item.dataset.component }, location.origin);
-    });
-    $("#bw-library").addEventListener("click", (event) => {
+    }));
+    $$("#bw-library, #bw-library-blocks").forEach((lib) => lib.addEventListener("click", (event) => {
       const item = event.target.closest("[data-component]");
       if (item) addComponent(item.dataset.component);
-    });
+    }));
 
     // Layers: click, actions, drag to reorder.
     const layers = $("#bw-layers");
@@ -400,7 +443,41 @@
         markDirty();
       }
     });
-    page.addEventListener("click", (event) => { if (event.target.closest("#bw-versions")) openVersions(); });
+    page.addEventListener("click", (event) => { if (event.target.closest("#bw-versions")) { $("#page-settings-dialog").close(); openVersions(); } });
+    $("#bw-page-settings").addEventListener("click", () => { renderPageSettings(); $("#page-settings-dialog").showModal(); });
+    $("#bw-page-switch").addEventListener("change", async (event) => {
+      const id = event.target.value;
+      if (engine.state.dirty) await saveDraft().catch(() => {});
+      await openPage(id);
+    });
+    $("#bw-insert-cancel").addEventListener("click", () => setInsertAt(null));
+
+    // Templates: built-in layouts and saved ones.
+    $("#bw-templates").addEventListener("click", (event) => {
+      const del = event.target.closest("[data-template-delete]");
+      if (del) {
+        if (window.confirm("Delete this saved template? Pages made from it keep their sections.")) withBusy(del, async () => { await run(db.from("cms_sections").delete().eq("id", del.dataset.templateDelete)); await loadTemplates(); });
+        return;
+      }
+      const btn = event.target.closest("[data-template]");
+      if (!btn) return;
+      const nodes = docFor(btn.dataset.template).sections;
+      if (btn.dataset.mode === "replace") {
+        if (engine.state.doc.sections.length && !window.confirm("Replace all sections on this page with this template? You can undo it.")) return;
+        engine.change((doc) => { doc.sections = nodes; });
+        engine.select(nodes[0]?.id || null);
+      } else engine.change((doc) => { doc.sections.push(...nodes); });
+      toast(btn.dataset.mode === "replace" ? "Template applied" : "Template sections added");
+    });
+    $("#bw-save-template").addEventListener("click", (event) => withBusy(event.currentTarget, async () => {
+      if (!engine.state.doc.sections.length) { toast("Add some sections first.", true); return; }
+      const name = window.prompt("Name for this template:", `${$("#bw-title").value.trim() || "Page"} layout`);
+      if (!name) return;
+      const doc = { v: 1, sections: E.clone(engine.state.doc.sections) };
+      await run(db.from("cms_sections").insert({ name: name.slice(0, 80), kind: "template", doc }));
+      toast("Template saved. Find it under Templates, and when creating a page.");
+      await loadTemplates();
+    }));
 
     // Messages from the canvas.
     window.addEventListener("message", (event) => {
@@ -420,6 +497,7 @@
       }
       if (msg.type === "drop" && CMS.COMPONENTS[msg.component]) insertNode(CMS.createNode(msg.component, { nested: Boolean(msg.parent) }), msg.index, msg.parent || null);
       if (msg.type === "move") engine.move(msg.id, msg.index, msg.parent || null);
+      if (msg.type === "insert-at") setInsertAt(Math.max(0, Number(msg.index) || 0));
       if (msg.type === "key") handleKey(msg.key, msg.shift);
     });
 

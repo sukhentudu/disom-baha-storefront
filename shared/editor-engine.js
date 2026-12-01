@@ -134,7 +134,9 @@
         state.selected = node.id;
       });
     }
+    const isLocked = (id) => Boolean(find(state.doc, id)?.node.locked);
     function move(id, to, parentId) {
+      if (isLocked(id)) { emit("locked", { id }); return; }
       change((doc) => {
         const hit = find(doc, id);
         if (!hit) return;
@@ -145,6 +147,7 @@
       });
     }
     function moveBy(id, delta) {
+      if (isLocked(id)) { emit("locked", { id }); return; }
       const hit = find(state.doc, id);
       if (!hit) return;
       const to = hit.index + (delta < 0 ? -1 : 2);
@@ -158,6 +161,7 @@
       change(() => { hit.list.splice(hit.index + 1, 0, copy); state.selected = copy.id; });
     }
     function remove(id) {
+      if (isLocked(id)) { emit("locked", { id }); return; }
       change(() => {
         const hit = find(state.doc, id);
         if (!hit) return;
@@ -234,7 +238,7 @@
     const engine = {
       state, on, emit, load, change, undo, redo, select, selectedNode, markDirty, save, checks,
       insert, move, moveBy, duplicate, remove, toggleHidden, setProp, setStyle, ensureList,
-      find: (id) => find(state.doc, id),
+      find: (id) => find(state.doc, id), isLocked,
       canUndo: () => history.length > 1,
       canRedo: () => future.length > 0,
       cancelAutosave: () => clearTimeout(saveTimer),
