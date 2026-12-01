@@ -10,9 +10,12 @@
 // and drops back.
 (() => {
   const CMS = window.DisomCMS;
-  if (!CMS) return;
+  const E = window.DisomEditor;
+  if (!CMS || !E) return;
   const PREVIEW_KEY = "disom-cms-page-preview";
-  const b = { pages: [], page: null, doc: null, selected: null, device: "desktop", styleDevice: "desktop", history: [], future: [], dirty: false, saving: false, lastPush: 0, lastField: "", saveTimer: null, frameReady: false, saved: [] };
+  // Page metadata lives here; the document, selection, history and saving are the shared engine's.
+  const b = { pages: [], page: null, device: "desktop", frameReady: false, saved: [] };
+  const engine = E.createEngine({ CMS, save: (doc) => saveDoc(doc) });
 
   // Starting layouts for a new page (made from the same components).
   const TEMPLATES = {
@@ -22,31 +25,9 @@
     faq: { label: "FAQ", sections: ["heading", "faq", "cta"] },
     contact: { label: "Contact", sections: ["heading", "text", "cta"] },
   };
-  // The preview frame keeps a real screen width (so desktop, tablet and phone
-  // layouts are the ones visitors get) and is scaled down to fit the canvas.
-  const DEVICE_WIDTH = { desktop: 1280, tablet: 820, mobile: 390 };
-  function fitFrame(canvas) {
-    const frame = canvas.querySelector("iframe");
-    if (!frame || canvas.offsetParent === null) return;
-    const pad = 12;
-    const logical = DEVICE_WIDTH[canvas.dataset.device] || 1280;
-    const available = canvas.clientWidth - pad * 2;
-    const scale = Math.min(1, available / logical);
-    const height = Math.max(400, canvas.clientHeight - pad * 2);
-    frame.style.width = `${logical}px`;
-    frame.style.height = `${Math.round(height / scale)}px`;
-    frame.style.transform = scale < 1 ? `scale(${scale.toFixed(4)})` : "";
-    frame.style.left = `${Math.round((canvas.clientWidth - logical * scale) / 2)}px`;
-    let tag = canvas.querySelector(".bw-canvas-size");
-    if (!tag) { tag = document.createElement("span"); tag.className = "bw-canvas-size"; canvas.append(tag); }
-    tag.textContent = `${logical}px${scale < 1 ? ` · ${Math.round(scale * 100)}%` : ""}`;
-  }
+  const fitFrame = E.fitFrame;
   window.cmsFitFrame = fitFrame;
-  if (window.ResizeObserver) {
-    const ro = new ResizeObserver((entries) => entries.forEach((e) => fitFrame(e.target)));
-    document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".bw-canvas").forEach((c) => ro.observe(c)));
-    document.querySelectorAll(".bw-canvas").forEach((c) => ro.observe(c));
-  }
+  E.watchFrames();
 
   const docFor = (template) => ({ v: 1, sections: (TEMPLATES[template]?.sections || []).map((t) => CMS.createNode(t)) });
 
@@ -91,12 +72,6 @@
     const rows = await run(db.from("cms_pages").select("*").eq("id", id));
     if (!rows?.[0]) { toast("That page no longer exists.", true); return; }
     b.page = rows[0];
-    b.doc = JSON.parse(JSON.stringify(b.page.draft || { v: 1, sections: [] }));
-    b.doc.sections = b.doc.sections || [];
-    b.selected = b.doc.sections[0]?.id || null;
-    b.history = [JSON.stringify(b.doc)];
-    b.future = [];
-    b.dirty = false;
     $("#builder-list").hidden = true;
     $("#builder-workspace").hidden = false;
     document.body.classList.add("builder-open");
@@ -104,7 +79,7 @@
     setDevice("desktop");
     renderLibrary();
     loadSaved();
-    renderAll();
+    engine.load(b.page.draft || { v: 1, sections: [] });
     setSaveState(b.page.status === "published" ? "Published" : "Draft saved", "ok");
     const frame = $("#builder-frame");
     b.frameReady = false;
@@ -114,59 +89,33 @@
 
   function sendToCanvas(extra = {}) {
     if (!b.frameReady) return;
-    $("#builder-frame").contentWindow.postMessage({ source: "disom-cms-builder", type: "render", doc: b.doc, selected: b.selected, ...extra }, location.origin);
+    $("#builder-frame").contentWindow.postMessage({ source: "disom-cms-builder", type: "render", doc: engine.state.doc, selected: engine.state.selected, ...extra }, location.origin);
+  }
+
+  function updateHistoryButtons() {
+    $("#bw-undo").disabled = !engine.canUndo();
+    $("#bw-redo").disabled = !engine.canRedo();
   }
 
   function renderAll() {
     renderLayers();
-    renderInspector();
+    inspector.render();
     renderPageSettings();
     sendToCanvas();
-    $("#bw-undo").disabled = b.history.length <= 1;
-    $("#bw-redo").disabled = !b.future.length;
+    updateHistoryButtons();
   }
 
-  // Every change goes through here: history (undo/redo), canvas, autosave.
-  function change(mutate, { field = "", render = true } = {}) {
-    mutate(b.doc);
-    const now = Date.now();
-    const snapshot = JSON.stringify(b.doc);
-    if (field && field === b.lastField && now - b.lastPush < 900 && b.history.length > 1) b.history[b.history.length - 1] = snapshot;
-    else b.history.push(snapshot);
-    if (b.history.length > 100) b.history.shift();
-    b.lastPush = now;
-    b.lastField = field;
-    b.future = [];
-    markDirty();
-    if (render) renderAll(); else { renderLayers(); sendToCanvas(); $("#bw-undo").disabled = b.history.length <= 1; $("#bw-redo").disabled = true; }
-  }
-
-  function undo() {
-    if (b.history.length <= 1) return;
-    b.future.push(b.history.pop());
-    b.doc = JSON.parse(b.history[b.history.length - 1]);
-    if (!b.doc.sections.some((n) => n.id === b.selected)) b.selected = b.doc.sections[0]?.id || null;
-    b.lastField = "";
-    markDirty();
-    renderAll();
-  }
-
-  function redo() {
-    if (!b.future.length) return;
-    const next = b.future.pop();
-    b.history.push(next);
-    b.doc = JSON.parse(next);
-    b.lastField = "";
-    markDirty();
-    renderAll();
-  }
-
-  function markDirty() {
-    b.dirty = true;
-    setSaveState("Unsaved changes", "warn");
-    clearTimeout(b.saveTimer);
-    b.saveTimer = setTimeout(() => saveDraft().catch(() => {}), 2500); // autosave
-  }
+  // Engine → screen.
+  engine.on("change", ({ render }) => {
+    if (render) renderAll();
+    else { renderLayers(); sendToCanvas(); updateHistoryButtons(); }
+  });
+  engine.on("select", () => { renderLayers(); inspector.render(); });
+  engine.on("save-state", ({ text, tone }) => setSaveState(text, tone));
+  engine.on("error", ({ error }) => toast(`Couldn't save: ${error.message}`, true));
+  const markDirty = () => engine.markDirty();
+  const undo = () => engine.undo();
+  const redo = () => engine.redo();
 
   function setSaveState(text, tone) {
     const el = $("#bw-save-state");
@@ -174,29 +123,18 @@
     el.className = `pill pill-${tone}`;
   }
 
-  async function saveDraft() {
-    if (!b.page || b.saving) return;
-    clearTimeout(b.saveTimer);
-    b.saving = true;
-    setSaveState("Saving…", "info");
-    try {
-      const title = $("#bw-title").value.trim() || "Untitled";
-      const { error } = await db.from("cms_pages").update({ draft: b.doc, title, slug: b.page.slug }).eq("id", b.page.id);
-      if (error) throw new Error(error.message.replace(/^CMS: /, ""));
-      b.page.title = title;
-      b.page.draft = JSON.parse(JSON.stringify(b.doc));
-      b.dirty = false;
-      setSaveState(`Draft saved ${new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}`, "ok");
-    } catch (error) {
-      setSaveState("Not saved", "bad");
-      toast(`Couldn't save: ${error.message}`, true);
-      throw error;
-    } finally { b.saving = false; }
+  async function saveDoc(doc) {
+    const title = $("#bw-title").value.trim() || "Untitled";
+    const { error } = await db.from("cms_pages").update({ draft: doc, title, slug: b.page.slug }).eq("id", b.page.id);
+    if (error) throw new Error(error.message.replace(/^CMS: /, ""));
+    b.page.title = title;
+    b.page.draft = doc;
   }
+  const saveDraft = () => (b.page ? engine.save() : Promise.resolve());
 
   async function publish() {
     if (!b.page) return;
-    const problems = checkPage();
+    const problems = engine.checks();
     if (problems.length && !window.confirm(`Before publishing, please check:\n\n• ${problems.join("\n• ")}\n\nPublish anyway?`)) return;
     if (!window.confirm(`Publish “${$("#bw-title").value.trim() || "this page"}”? It will be live at disombaha.com/page.html?p=${b.page.slug} straight away.`)) return;
     await saveDraft();
@@ -207,30 +145,12 @@
     toast("Published. The page is live.");
   }
 
-  // Checks before publishing: missing images and links that don't go anywhere.
-  function checkPage() {
-    const problems = [];
-    b.doc.sections.forEach((node) => {
-      const def = CMS.COMPONENTS[node.type];
-      if (!def || node.hidden) return;
-      const props = { ...def.defaults, ...(node.props || {}) };
-      const name = node.name || def.label;
-      if (props.image === "" && ["hero", "image", "image-text"].includes(node.type) && props.layout !== "center") problems.push(`${name}: no image chosen`);
-      if (props.buttonLabel && !CMS.safeLink(props.buttonLink)) problems.push(`${name}: the button “${props.buttonLabel}” has no valid link`);
-      if (node.type === "video" && props.url && !/youtu|vimeo/.test(props.url)) problems.push(`${name}: the video address isn't YouTube or Vimeo`);
-    });
-    if (!b.doc.sections.length) problems.push("the page has no sections");
-    if (!(b.doc.seo?.description)) problems.push("no SEO description (Page tab)");
-    return problems;
-  }
-
   function setDevice(device) {
     b.device = device;
-    b.styleDevice = device;
+    inspector.setDevice(device);
     $$("[data-device]").forEach((btn) => btn.classList.toggle("is-active", btn.dataset.device === device));
     $("#builder-canvas").dataset.device = device;
     fitFrame($("#builder-canvas"));
-    renderInspector();
   }
 
   // ─── Left: library, layers, saved ──────────────────────────────────────────
@@ -246,47 +166,31 @@
       `<button class="lib-item" type="button" draggable="true" data-component="${esc(type)}" title="Drag onto the page, or click to add after the selected section">${icon(def.icon || "builder")}<span>${esc(def.label)}</span></button>`).join("")}</div>`).join("") || '<p class="muted">No sections match.</p>';
   }
 
-  function insertNode(node, index) {
-    change((doc) => {
-      const at = index ?? (b.selected ? doc.sections.findIndex((n) => n.id === b.selected) + 1 : doc.sections.length);
-      doc.sections.splice(Math.max(0, Math.min(at, doc.sections.length)), 0, node);
-      b.selected = node.id;
-    });
-  }
+  const insertNode = (node, index) => engine.insert(node, index);
 
   function renderLayers() {
-    $("#bw-layers").innerHTML = b.doc.sections.length ? b.doc.sections.map((n, i) => {
+    const doc = engine.state.doc;
+    $("#bw-layers").innerHTML = doc.sections.length ? doc.sections.map((n, i) => {
       const def = CMS.COMPONENTS[n.type];
-      return `<li class="layer${n.id === b.selected ? " is-selected" : ""}${n.hidden ? " is-hidden" : ""}" draggable="true" data-layer="${esc(n.id)}">
+      return `<li class="layer${n.id === engine.state.selected ? " is-selected" : ""}${n.hidden ? " is-hidden" : ""}" draggable="true" data-layer="${esc(n.id)}">
         <span class="layer-grip" aria-hidden="true">⋮⋮</span>${icon(def?.icon || "file")}<span class="layer-name">${esc(n.name || def?.label || n.type)}</span>
-        <span class="layer-actions"><button type="button" data-layer-act="hide" title="${n.hidden ? "Show" : "Hide"}" aria-label="${n.hidden ? "Show" : "Hide"} section">${n.hidden ? "◌" : "●"}</button><button type="button" data-layer-act="up" aria-label="Move up"${i === 0 ? " disabled" : ""}>↑</button><button type="button" data-layer-act="down" aria-label="Move down"${i === b.doc.sections.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-layer-act="duplicate" aria-label="Duplicate">⧉</button><button type="button" data-layer-act="delete" aria-label="Delete">✕</button></span></li>`;
+        <span class="layer-actions"><button type="button" data-layer-act="hide" title="${n.hidden ? "Show" : "Hide"}" aria-label="${n.hidden ? "Show" : "Hide"} section">${n.hidden ? "◌" : "●"}</button><button type="button" data-layer-act="up" aria-label="Move up"${i === 0 ? " disabled" : ""}>↑</button><button type="button" data-layer-act="down" aria-label="Move down"${i === doc.sections.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-layer-act="duplicate" aria-label="Duplicate">⧉</button><button type="button" data-layer-act="delete" aria-label="Delete">✕</button></span></li>`;
     }).join("") : '<li class="muted">No sections yet. Add one from the library.</li>';
   }
 
-  function moveNode(id, to) {
-    change((doc) => {
-      const from = doc.sections.findIndex((n) => n.id === id);
-      if (from < 0) return;
-      const [node] = doc.sections.splice(from, 1);
-      doc.sections.splice(Math.max(0, Math.min(to > from ? to - 1 : to, doc.sections.length)), 0, node);
-    });
-  }
+  const moveNode = (id, to) => engine.move(id, to);
 
   function layerAction(id, act) {
-    const i = b.doc.sections.findIndex((n) => n.id === id);
-    if (i < 0) return;
-    if (act === "up" && i > 0) moveNode(id, i - 1);
-    if (act === "down") moveNode(id, i + 2);
-    if (act === "hide") change((doc) => { doc.sections[i].hidden = !doc.sections[i].hidden; });
-    if (act === "duplicate") {
-      const copy = JSON.parse(JSON.stringify(b.doc.sections[i]));
-      copy.id = CMS.newId(copy.type);
-      insertNode(copy, i + 1);
-    }
+    const hit = engine.find(id);
+    if (!hit) return;
+    if (act === "up") engine.moveBy(id, -1);
+    if (act === "down") engine.moveBy(id, 1);
+    if (act === "hide") engine.toggleHidden(id);
+    if (act === "duplicate") engine.duplicate(id);
     if (act === "delete") {
-      const name = b.doc.sections[i].name || CMS.COMPONENTS[b.doc.sections[i].type]?.label || "this section";
+      const name = hit.node.name || CMS.COMPONENTS[hit.node.type]?.label || "this section";
       if (!window.confirm(`Delete “${name}”? You can bring it back with Undo.`)) return;
-      change((doc) => { doc.sections.splice(i, 1); b.selected = doc.sections[Math.min(i, doc.sections.length - 1)]?.id || null; });
+      engine.remove(id);
     }
   }
 
@@ -296,73 +200,19 @@
     $("#bw-saved").innerHTML = b.saved.length ? b.saved.map((s) => `<li><button class="lib-item wide" type="button" data-saved="${esc(s.id)}">${icon(CMS.COMPONENTS[s.doc?.type]?.icon || "layers")}<span>${esc(s.name)}</span></button><button class="icon-btn sm" type="button" data-saved-delete="${esc(s.id)}" aria-label="Delete saved section ${esc(s.name)}">✕</button></li>`).join("") : '<li class="muted">Nothing saved yet. Select a section and use “Save for reuse”.</li>';
   }
 
-  // ─── Right: inspector (content, style, page) ───────────────────────────────
+  // ─── Right: inspector (shared) and page settings ───────────────────────────
 
-  const getPath = (obj, path) => path.split(".").reduce((v, k) => (v == null ? v : v[k]), obj);
-  function setPath(obj, path, value) {
-    const keys = path.split(".");
-    let cur = obj;
-    keys.slice(0, -1).forEach((k, i) => { if (cur[k] == null) cur[k] = /^\d+$/.test(keys[i + 1]) ? [] : {}; cur = cur[k]; });
-    cur[keys[keys.length - 1]] = value;
-  }
-  // A list still on its default items is copied into the section before one item changes.
-  function ensureList(node, key) {
-    node.props = node.props || {};
-    const fallback = CMS.COMPONENTS[node.type]?.defaults?.[key];
-    if (Array.isArray(fallback) && !Array.isArray(node.props[key])) node.props[key] = JSON.parse(JSON.stringify(fallback));
-  }
-  const selectedNode = () => b.doc.sections.find((n) => n.id === b.selected);
-
-  function fieldHtml(f, value, path) {
-    const id = `f-${path.replace(/\./g, "-")}`;
-    const hint = f.hint ? `<small>${esc(f.hint)}</small>` : "";
-    switch (f.type) {
-      case "textarea": return `<label for="${id}">${esc(f.label)}${hint}<textarea id="${id}" data-field="${esc(path)}" rows="${f.rows || 3}">${esc(value ?? "")}</textarea></label>`;
-      case "select": return `<label for="${id}">${esc(f.label)}<select id="${id}" data-field="${esc(path)}">${f.options.map(([v, l]) => `<option value="${esc(v)}"${String(value) === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
-      case "number": return `<label for="${id}">${esc(f.label)}<input id="${id}" type="number" data-field="${esc(path)}" data-number min="${f.min ?? ""}" max="${f.max ?? ""}" value="${esc(value ?? "")}"></label>`;
-      case "image": return `<div class="field-image" data-image-field="${esc(path)}"><label for="${id}">${esc(f.label)}<input id="${id}" data-field="${esc(path)}" value="${esc(value ?? "")}" placeholder="https://… or upload"></label>
-          <div class="field-image-row">${CMS.safeImage(value) ? `<img src="${esc(resolveImage(value))}" alt="">` : '<span class="field-image-empty">No image</span>'}<label class="btn btn-small file-btn">Upload<input type="file" accept="image/png,image/jpeg,image/webp" data-upload-field="${esc(path)}"></label>${value ? `<button class="btn btn-small" type="button" data-clear-field="${esc(path)}">Remove</button>` : ""}</div></div>`;
-      case "link": return `<label for="${id}">${esc(f.label)}<input id="${id}" data-field="${esc(path)}" value="${esc(value ?? "")}" placeholder="index.html#shop, page.html?p=about or https://…" list="bw-link-list"></label>`;
-      case "list": {
-        const items = Array.isArray(value) ? value : [];
-        return `<div class="field-list"><div class="field-list-head"><strong>${esc(f.label)}</strong><button class="btn btn-small" type="button" data-list-add="${esc(path)}">Add ${esc((f.itemLabel || "item").toLowerCase())}</button></div>${items.map((item, i) => `
-          <details class="list-item"${items.length <= 3 ? " open" : ""}><summary>${esc(f.itemLabel || "Item")} ${i + 1}<span class="list-item-actions"><button type="button" data-list-move="${esc(path)}:${i}:-1" aria-label="Move up"${i === 0 ? " disabled" : ""}>↑</button><button type="button" data-list-move="${esc(path)}:${i}:1" aria-label="Move down"${i === items.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-list-remove="${esc(path)}:${i}" aria-label="Remove">✕</button></span></summary>
-          ${f.fields.map((sf) => fieldHtml(sf, item?.[sf.key], `${path}.${i}.${sf.key}`)).join("")}</details>`).join("")}</div>`;
-      }
-      default: return `<label for="${id}">${esc(f.label)}${hint}<input id="${id}" data-field="${esc(path)}" value="${esc(value ?? "")}"></label>`;
-    }
-  }
-
-  function renderInspector() {
-    const node = selectedNode();
-    const content = $("#bw-content");
-    const style = $("#bw-style");
-    if (!node) {
-      content.innerHTML = '<p class="muted">Select a section on the page or in Layers to edit it.</p>';
-      style.innerHTML = content.innerHTML;
-      $("#bw-node-tools").hidden = true;
-      return;
-    }
-    $("#bw-node-tools").hidden = false;
-    const def = CMS.COMPONENTS[node.type];
-    const props = { ...(def?.defaults || {}), ...(node.props || {}) };
-    content.innerHTML = `<label>Section name <small>Only shown in the builder</small><input data-node-name value="${esc(node.name || "")}" placeholder="${esc(def?.label || node.type)}" maxlength="80"></label>
-      ${(def?.fields || []).map((f) => fieldHtml(f, props[f.key], `props.${f.key}`)).join("")}`;
-    const dev = b.styleDevice;
-    const s = node.style?.[dev] || {};
-    const inherited = dev === "desktop" ? "" : " (same as larger screens)";
-    style.innerHTML = `<div class="seg" role="group" aria-label="Device to style">${CMS.DEVICES.map(([d]) => `<button type="button" class="${d === dev ? "is-active" : ""}" data-style-device="${d}">${{ desktop: "Desktop", tablet: "Tablet", mobile: "Phone" }[d]}</button>`).join("")}</div>
-      <p class="hint">${dev === "desktop" ? "Desktop settings apply everywhere unless a smaller screen sets its own." : `Only for ${dev === "tablet" ? "tablets and phones" : "phones"}. Leave “inherit” to use the larger screen's setting.`}</p>
-      ${CMS.STYLE_FIELDS.map((f) => {
-        const path = `style.${dev}.${f.key}`;
-        if (f.type === "toggle") return `<label class="check"><input type="checkbox" data-style="${f.key}"${s[f.key] === true ? " checked" : ""}> ${esc(f.label)}</label>`;
-        if (f.type === "color") return (s.bg === "custom") ? `<label>${esc(f.label)}<input type="color" data-style="${f.key}" value="${esc(/^#[0-9a-f]{6}$/i.test(s.bgColor || "") ? s.bgColor : "#e9eadf")}"></label>` : "";
-        return `<label>${esc(f.label)}<select data-style="${f.key}"><option value="">${dev === "desktop" ? "Default" : `Inherit${inherited}`}</option>${f.options.map((o) => `<option value="${esc(o)}"${s[f.key] === o ? " selected" : ""}>${esc(o.replace(/-/g, " "))}</option>`).join("")}</select></label>`;
-      }).join("")}`;
-  }
+  const inspector = E.createInspector({
+    CMS, engine, esc, resolveImage, toast,
+    contentEl: $("#bw-content"), styleEl: $("#bw-style"),
+    upload: (file) => uploadImage(file, "pages"),
+  });
+  const selectedNode = () => engine.selectedNode();
+  engine.on("select", () => { $("#bw-node-tools").hidden = !engine.selectedNode(); });
+  engine.on("change", () => { $("#bw-node-tools").hidden = !engine.selectedNode(); });
 
   function renderPageSettings() {
-    const seo = b.doc.seo || {};
+    const seo = engine.state.doc.seo || {};
     $("#bw-page").innerHTML = `<label>Page address <small>disombaha.com/page.html?p=…</small><input data-page-slug value="${esc(b.page?.slug || "")}" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="60"></label>
       <label>SEO title <small>About 60 characters</small><input data-seo="title" value="${esc(seo.title || "")}" maxlength="70"></label>
       <label>SEO description <small>About 155 characters</small><textarea data-seo="description" rows="3" maxlength="170">${esc(seo.description || "")}</textarea></label>
@@ -423,7 +273,7 @@
 
     // Toolbar.
     $("#bw-back").addEventListener("click", async () => {
-      if (b.dirty) await saveDraft().catch(() => {});
+      if (engine.state.dirty) await saveDraft().catch(() => {});
       b.page = null;
       await loadBuilder();
     });
@@ -434,7 +284,7 @@
     $("#bw-save").addEventListener("click", (event) => withBusy(event.currentTarget, saveDraft));
     $("#bw-publish").addEventListener("click", (event) => withBusy(event.currentTarget, publish));
     $("#bw-preview").addEventListener("click", () => {
-      try { localStorage.setItem(PREVIEW_KEY, JSON.stringify({ doc: b.doc, title: $("#bw-title").value, slug: b.page.slug })); } catch { toast("Preview needs browser storage.", true); return; }
+      try { localStorage.setItem(PREVIEW_KEY, JSON.stringify({ doc: engine.state.doc, title: $("#bw-title").value, slug: b.page.slug })); } catch { toast("Preview needs browser storage.", true); return; }
       window.open("../page.html?preview=1", "_blank", "noopener");
     });
     $$("[data-bw-tab]").forEach((tab) => tab.addEventListener("click", () => {
@@ -463,8 +313,8 @@
       if (!li) return;
       const act = event.target.closest("[data-layer-act]");
       if (act) { layerAction(li.dataset.layer, act.dataset.layerAct); return; }
-      b.selected = li.dataset.layer;
-      renderAll();
+      engine.select(li.dataset.layer);
+      sendToCanvas();
     });
     let dragId = null;
     layers.addEventListener("dragstart", (event) => { dragId = event.target.closest("[data-layer]")?.dataset.layer || null; event.dataTransfer.effectAllowed = "move"; });
@@ -480,7 +330,7 @@
       const li = event.target.closest("[data-layer]");
       if (!li) return;
       event.preventDefault();
-      const index = b.doc.sections.findIndex((n) => n.id === li.dataset.layer) + (li.classList.contains("drop-after") ? 1 : 0);
+      const index = engine.state.doc.sections.findIndex((n) => n.id === li.dataset.layer) + (li.classList.contains("drop-after") ? 1 : 0);
       $$(".layer", layers).forEach((l) => l.classList.remove("drop-before", "drop-after"));
       const component = event.dataTransfer.getData("application/x-disom-component");
       if (component) insertNode(CMS.createNode(component), index);
@@ -509,81 +359,19 @@
       }
       const item = event.target.closest("[data-saved]");
       const saved = item && b.saved.find((s) => s.id === item.dataset.saved);
-      if (saved) { const copy = JSON.parse(JSON.stringify(saved.doc)); copy.id = CMS.newId(copy.type || "section"); insertNode(copy); }
+      if (saved) insertNode(E.reId(saved.doc, CMS.newId));
     });
 
-    // Inspector: content fields.
-    const content = $("#bw-content");
-    content.addEventListener("input", (event) => {
-      const node = selectedNode();
-      if (!node) return;
-      if (event.target.matches("[data-node-name]")) { change(() => { node.name = event.target.value.trim() || undefined; if (!node.name) delete node.name; }, { field: "name", render: false }); return; }
-      const path = event.target.dataset.field;
-      if (!path) return;
-      const value = event.target.hasAttribute("data-number") ? (event.target.value === "" ? "" : Number(event.target.value)) : event.target.value;
-      change(() => { node.props = node.props || {}; setPath(node, path, value); }, { field: `${node.id}:${path}`, render: false });
-    });
-    content.addEventListener("change", (event) => { if (event.target.matches("select[data-field]")) renderInspector(); });
-    content.addEventListener("click", (event) => {
-      const node = selectedNode();
-      if (!node) return;
-      const add = event.target.closest("[data-list-add]");
-      const remove = event.target.closest("[data-list-remove]");
-      const move = event.target.closest("[data-list-move]");
-      const clear = event.target.closest("[data-clear-field]");
-      if (add) {
-        const path = add.dataset.listAdd;
-        const def = CMS.COMPONENTS[node.type].fields.find((f) => `props.${f.key}` === path);
-        change(() => { const list = getPath(node, path) || JSON.parse(JSON.stringify(CMS.COMPONENTS[node.type].defaults[def.key] || [])); list.push(Object.fromEntries(def.fields.map((f) => [f.key, ""]))); setPath(node, path, list); });
-      }
-      if (remove) { event.preventDefault(); const [path, i] = remove.dataset.listRemove.split(":"); change(() => { const list = [...(getPath(node, path) || CMS.COMPONENTS[node.type].defaults[path.split(".")[1]] || [])]; list.splice(Number(i), 1); setPath(node, path, list); }); }
-      if (move) { event.preventDefault(); const [path, i, d] = move.dataset.listMove.split(":"); change(() => { const list = [...(getPath(node, path) || CMS.COMPONENTS[node.type].defaults[path.split(".")[1]] || [])]; const j = Number(i) + Number(d); [list[i], list[j]] = [list[j], list[i]]; setPath(node, path, list); }); }
-      if (clear) change(() => setPath(node, clear.dataset.clearField, ""));
-    });
-    content.addEventListener("change", async (event) => {
-      const input = event.target.closest("[data-upload-field]");
-      if (!input?.files?.[0]) return;
-      const node = selectedNode();
-      const label = input.closest(".file-btn");
-      label.classList.add("is-busy");
-      try { const url = await uploadImage(input.files[0], "pages"); change(() => setPath(node, input.dataset.uploadField, url)); toast("Image added"); }
-      catch (error) { toast(error.message, true); }
-      finally { label.classList.remove("is-busy"); }
-    });
-    // List fields write the whole list once they're first edited.
-    content.addEventListener("focusin", (event) => {
-      const path = event.target.dataset?.field;
-      const node = selectedNode();
-      if (!path || !node || !/^props\.\w+\.\d+\./.test(path)) return;
-      ensureList(node, path.split(".")[1]);
-    });
-
-    // Inspector: style.
-    const style = $("#bw-style");
-    style.addEventListener("click", (event) => { const d = event.target.closest("[data-style-device]"); if (d) { b.styleDevice = d.dataset.styleDevice; renderInspector(); } });
-    style.addEventListener("change", (event) => {
-      const key = event.target.dataset.style;
-      const node = selectedNode();
-      if (!key || !node) return;
-      change(() => {
-        node.style = node.style || {};
-        const s = node.style[b.styleDevice] = node.style[b.styleDevice] || {};
-        const value = event.target.type === "checkbox" ? event.target.checked : event.target.value;
-        if (value === "" || (value === false && b.styleDevice === "desktop")) delete s[key]; else s[key] = value;
-        if (key === "bg" && value === "custom" && !s.bgColor) s.bgColor = "#e9eadf";
-        if (!Object.keys(s).length) delete node.style[b.styleDevice];
-      });
-    });
     $("#bw-save-node-default").addEventListener("click", () => { const node = selectedNode(); if (node) layerAction(node.id, "duplicate"); });
     $("#bw-delete-node").addEventListener("click", () => { const node = selectedNode(); if (node) layerAction(node.id, "delete"); });
 
     // Inspector: page settings.
     const page = $("#bw-page");
     page.addEventListener("input", (event) => {
-      if (event.target.dataset.seo) change((doc) => { doc.seo = doc.seo || {}; const v = event.target.value.trim(); if (v) doc.seo[event.target.dataset.seo] = v; else delete doc.seo[event.target.dataset.seo]; }, { field: `seo:${event.target.dataset.seo}`, render: false });
+      if (event.target.dataset.seo) engine.change((doc) => { doc.seo = doc.seo || {}; const v = event.target.value.trim(); if (v) doc.seo[event.target.dataset.seo] = v; else delete doc.seo[event.target.dataset.seo]; }, { field: `seo:${event.target.dataset.seo}`, render: false });
     });
     page.addEventListener("change", (event) => {
-      if (event.target.matches("[data-seo-noindex]")) change((doc) => { doc.seo = doc.seo || {}; if (event.target.checked) doc.seo.noindex = true; else delete doc.seo.noindex; }, { render: false });
+      if (event.target.matches("[data-seo-noindex]")) engine.change((doc) => { doc.seo = doc.seo || {}; if (event.target.checked) doc.seo.noindex = true; else delete doc.seo.noindex; }, { render: false });
       if (event.target.matches("[data-page-slug]")) {
         const slug = slugify(event.target.value);
         if (!slug || slug === b.page.slug) { event.target.value = b.page.slug; return; }
@@ -601,11 +389,10 @@
       if (event.origin !== location.origin || event.source !== frame.contentWindow || event.data?.source !== "disom-cms-canvas") return;
       const msg = event.data;
       if (msg.type === "ready") { b.frameReady = true; sendToCanvas({ reloadCatalog: true }); }
-      if (msg.type === "select") { b.selected = msg.id; renderLayers(); renderInspector(); }
-      if (msg.type === "edit") { const node = b.doc.sections.find((n) => n.id === msg.id); if (node) change(() => { ensureList(node, msg.path.split(".")[0]); setPath(node.props, msg.path, String(msg.value).slice(0, 20000)); }); }
+      if (msg.type === "select") engine.select(msg.id);
+      if (msg.type === "edit") engine.setProp(msg.id, msg.path, String(msg.value).slice(0, 20000));
       if (msg.type === "pick-image") {
-        b.selected = msg.id;
-        renderAll();
+        engine.select(msg.id);
         $$("[data-bw-tab]").find((t) => t.dataset.bwTab === "content")?.click();
         const field = $(`[data-image-field="props.${CSS.escape(msg.path)}"]`);
         field?.scrollIntoView({ block: "center" });
@@ -622,16 +409,16 @@
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") { event.preventDefault(); handleKey("z", event.shiftKey); }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") { event.preventDefault(); handleKey("y"); }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); saveDraft().catch(() => {}); }
-      if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown") && b.selected) { event.preventDefault(); layerAction(b.selected, event.key === "ArrowUp" ? "up" : "down"); }
-      if (event.key === "Delete" && b.selected) handleKey("delete");
+      if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown") && engine.state.selected) { event.preventDefault(); layerAction(engine.state.selected, event.key === "ArrowUp" ? "up" : "down"); }
+      if (event.key === "Delete" && engine.state.selected) handleKey("delete");
     });
-    window.addEventListener("beforeunload", (event) => { if (b.dirty && !$("#builder-workspace").hidden) { event.preventDefault(); event.returnValue = ""; } });
+    window.addEventListener("beforeunload", (event) => { if (engine.state.dirty && !$("#builder-workspace").hidden) { event.preventDefault(); event.returnValue = ""; } });
   }
 
   function handleKey(key, shift) {
     if (key === "z" && !shift) undo();
     else if (key === "y" || (key === "z" && shift)) redo();
-    else if (key === "delete" && b.selected) layerAction(b.selected, "delete");
+    else if (key === "delete" && engine.state.selected) layerAction(engine.state.selected, "delete");
   }
 
   async function openVersions() {
@@ -654,7 +441,8 @@
   }
 
   Object.assign(sections, { builder: loadBuilder });
-  window.cmsBuilder = { openPage, state: b };
+  // Tests and the Visual Editor read the open page through this.
+  window.cmsBuilder = { openPage, engine, state: { get doc() { return engine.state.doc; }, get selected() { return engine.state.selected; }, get page() { return b.page; } } };
   setupBuilder();
   setupVersions();
   if (window.location.hash === "#builder" && !$("#app-view").hidden) route();

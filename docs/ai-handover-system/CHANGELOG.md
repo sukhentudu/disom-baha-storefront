@@ -2,6 +2,15 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-01
+
+### Shared visual editing engine (unified engine plan, phase 2)
+- Plan approved by the owner: one engine behind both workspaces ("DISOM BAHA — Unified Visual Editing Engine: Audit and Plan" doc).
+- New `shared/editor-engine.js`: document, selection, undo/redo (100 steps, typing in one field = one step), autosave, structure operations that also reach nested children (insert, move, duplicate, remove, hide, set prop, set style per device), checks before publishing, device frames.
+- New `shared/editor-inspector.js`: the property and style panel, generated from each component's schema; the same panel will serve both workspaces.
+- The Website Builder now runs on both (no visible change; all 52 builder checks pass unchanged).
+- `tests/node/editor-engine.test.js` (19 checks, plain Node).
+
 ## 2026-11-30
 
 ### Website Builder and Live Visual Editor (CMS Phases 4 and 5)
