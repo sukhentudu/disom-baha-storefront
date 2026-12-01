@@ -98,6 +98,13 @@
       emit("change", { render });
     }
 
+    // A change that isn't an edit (e.g. giving a just-clicked page element its
+    // empty node): no undo step, not "unsaved".
+    function adopt(mutate) {
+      mutate(state.doc);
+      history[history.length - 1] = JSON.stringify(state.doc);
+    }
+
     function restore(snapshot) {
       state.doc = JSON.parse(snapshot);
       if (!find(state.doc, state.selected)) state.selected = state.doc.sections[0]?.id || null;
@@ -236,7 +243,7 @@
     }
 
     const engine = {
-      state, on, emit, load, change, undo, redo, select, selectedNode, markDirty, save, checks,
+      state, on, emit, load, change, adopt, undo, redo, select, selectedNode, markDirty, save, checks,
       insert, move, moveBy, duplicate, remove, toggleHidden, setProp, setStyle, ensureList,
       find: (id) => find(state.doc, id), isLocked,
       canUndo: () => history.length > 1,

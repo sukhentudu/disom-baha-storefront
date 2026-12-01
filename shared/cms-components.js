@@ -230,6 +230,20 @@
     },
   };
 
+  // Overlay nodes: an element or section that already exists in a hand-written
+  // storefront page (props.target), edited in the Visual Editor. They never draw
+  // anything themselves; shared/site-overlay.js applies their styles, and their
+  // values reach the page through site_settings when published.
+  const bind = (label, icon, fields, exclude) => ({ label, category: "Page element", icon, bind: true, defaults: { target: "", value: "" }, fields, styleExclude: exclude, render: () => "" });
+  Object.assign(COMPONENTS, {
+    "bind-text": bind("Text", "pen", [F.area("value", "Text", { rows: 4, hint: "*word* = green italic accent. A new line is a line break. Empty = hidden." })], ["minHeight", "width"]),
+    "bind-image": bind("Photo", "image", [F.image("value", "Photo")], ["ink", "inkColor", "font", "weight", "scale", "align", "bg", "bgColor", "padTop", "padBottom", "padX"]),
+    "bind-link": bind("Button link", "link", [F.link("value", "Where the button goes")], ["minHeight", "width"]),
+    "bind-section": bind("Section", "layers", [], ["scale"]),
+  });
+  const BIND_TYPE = { c: "bind-text", src: "bind-image", bg: "bind-image", href: "bind-link", section: "bind-section" };
+  const bindType = (target) => BIND_TYPE[String(target || "").split(":")[0]] || null;
+
   // Fields that arrange a section (rather than say something) go on the inspector's Layout tab.
   const LAYOUT_KEYS = ["layout", "side", "columns", "ratio", "gap", "valign", "stack", "perView", "size", "line", "level", "tone"];
   Object.values(COMPONENTS).forEach((def) => def.fields.forEach((f) => { if (!f.tab) f.tab = LAYOUT_KEYS.includes(f.key) ? "layout" : "content"; }));
@@ -378,5 +392,5 @@
   // Blocks that can go inside Columns and Grid.
   const CHILD_TYPES = ["heading", "text", "image", "button", "video", "spacer", "features", "faq", "cta", "contact-form"];
 
-  window.DisomCMS = { ANCHOR_RE, COMPONENTS, STYLE_FIELDS, DEVICES, CHILD_TYPES, esc, rich, safeLink, safeImage, renderNode, renderPage, pageCss, collectionsUsed, needs, flat, createNode, newId };
+  window.DisomCMS = { bindType, ANCHOR_RE, COMPONENTS, STYLE_FIELDS, DEVICES, CHILD_TYPES, esc, rich, safeLink, safeImage, renderNode, renderPage, pageCss, collectionsUsed, needs, flat, createNode, newId };
 })();

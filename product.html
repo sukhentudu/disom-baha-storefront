@@ -23,6 +23,7 @@
   <script src="catalog.js" defer></script>
   <script src="site-config.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="shared/site-overlay.js" defer></script>
   <script src="chat.js" defer></script>
 </head>
 <body>
@@ -67,7 +68,7 @@
   <nav class="breadcrumbs" aria-label="Breadcrumb" data-breadcrumbs></nav>
 
   <main>
-    <section class="product-detail" id="product-detail" aria-labelledby="product-name">
+    <section class="product-detail" id="product-detail" data-cms-section="product" aria-labelledby="product-name">
       <div class="detail-gallery">
         <div class="detail-image-wrap"><img id="product-main-image" src="" alt=""><span class="photo-needed">Demo photo · illustrative only</span><span class="product-tag" id="product-tag">Easy care</span><span class="detail-image-note">Demo product image</span></div>
         <div class="gallery-caption"><span>Disom Baha nursery pick</span><span>01 / 01</span></div>
@@ -108,7 +109,7 @@
         <section class="review-snippet"><div><span class="review-stars">DEMO</span><h2 id="review-title">Demo review</h2></div><p id="review-quote">Sample review text for layout only.</p><small id="review-by">Demo reviewer · replace before launch</small></section>
       </div>
     </section>
-    <section class="detail-concierge-band"><span class="eyebrow">A real person, ready to help</span><p>After you share your address, our official WhatsApp concierge will confirm availability and coordinate UPI, bank transfer, or QR payment.</p><a class="text-link" data-whatsapp="concierge" href="#" target="_blank" rel="noopener noreferrer">Proceed via WhatsApp <span aria-hidden="true">↗</span></a></section>
+    <section class="detail-concierge-band" data-cms-section="concierge"><span class="eyebrow">A real person, ready to help</span><p>After you share your address, our official WhatsApp concierge will confirm availability and coordinate UPI, bank transfer, or QR payment.</p><a class="text-link" data-whatsapp="concierge" href="#" target="_blank" rel="noopener noreferrer">Proceed via WhatsApp <span aria-hidden="true">↗</span></a></section>
   </main>
 
   <footer class="site-footer"><a class="brand footer-brand" href="index.html"><img class="brand-logo" data-c-src="logo_footer_image" src="assets/brand/disom-baha-logo-light.png" alt="Disom Baha"></a><p data-c="footer_tagline">Bring nature home, one leaf at a time.</p><p class="footer-contact" data-footer-contact><a data-whatsapp="concierge" href="#" target="_blank" rel="noopener noreferrer" data-whatsapp-label>WhatsApp +91 83489 38263</a></p><div class="footer-links"><a href="index.html#shop">Shop</a><a href="index.html#care">Plant care</a><a href="track.html">Track your order</a><a href="policies.html">Delivery & plant promise</a><a data-whatsapp="concierge" href="#" target="_blank" rel="noopener noreferrer">WhatsApp concierge</a></div><small>© 2026 Disom Baha. Made for growing.</small></footer>

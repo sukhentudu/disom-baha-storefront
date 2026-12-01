@@ -16,6 +16,8 @@
   const SB_KEY = String(config.supabaseAnonKey || "").trim();
   const params = new URLSearchParams(location.search);
   const builder = params.get("builder") === "1" && window.parent !== window;
+  // Direct mode: the Live Visual Editor shows this page with a toolbar on the selected section.
+  const direct = builder && params.get("direct") === "1";
   const preview = params.get("preview") === "1";
   const PREVIEW_KEY = "disom-cms-page-preview";
   const ctx = { products: [], categories: [], collections: {}, productsLoaded: false, editable: builder };
@@ -121,8 +123,8 @@
         tag.textContent = `${node?.locked ? "Locked · " : ""}${node?.name || CMS.COMPONENTS[node?.type]?.label || node?.type || ""}`;
         el.prepend(tag);
       });
-      // "+" between sections: add a section exactly there.
-      root.querySelectorAll(":scope > .cms-node").forEach((el, i) => {
+      // "+" between sections: add a section exactly there (Website Builder only).
+      if (!direct) root.querySelectorAll(":scope > .cms-node").forEach((el, i) => {
         const add = document.createElement("button");
         add.type = "button";
         add.className = "cms-add-here";
@@ -174,6 +176,39 @@
 
   function markSelected() {
     root.querySelectorAll(".cms-node").forEach((el) => el.classList.toggle("is-selected", el.dataset.node === selected));
+    if (direct) placeToolbar();
+  }
+
+  // Floating toolbar on the selected section (direct mode).
+  function placeToolbar() {
+    let bar = document.querySelector(".ve-toolbar");
+    const el = selected && root.querySelector(`.cms-node[data-node="${CSS.escape(selected)}"]`);
+    if (!el) { bar?.remove(); return; }
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "ve-toolbar";
+      bar.setAttribute("role", "toolbar");
+      bar.addEventListener("mousedown", (e) => e.preventDefault());
+      bar.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ve-act]");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (btn.dataset.veAct === "edit") { const t = root.querySelector(`.cms-node[data-node="${CSS.escape(selected)}"] [data-edit]`); if (t) startEdit(t); return; }
+        post({ type: "toolbar", act: btn.dataset.veAct, id: selected });
+      });
+      document.body.append(bar);
+    }
+    const node = CMS.flat(doc).find((n) => n.id === selected);
+    const label = node?.name || CMS.COMPONENTS[node?.type]?.label || "Section";
+    const canEdit = Boolean(el.querySelector("[data-edit]"));
+    bar.setAttribute("aria-label", `${label} tools`);
+    bar.innerHTML = `<span class="ve-toolbar-name"></span>${canEdit ? '<button type="button" data-ve-act="edit">Edit text</button>' : ""}<button type="button" data-ve-act="style">Style</button><button type="button" data-ve-act="up" aria-label="Move up">↑</button><button type="button" data-ve-act="down" aria-label="Move down">↓</button><button type="button" data-ve-act="duplicate">Duplicate</button><button type="button" data-ve-act="delete">Delete</button>`;
+    bar.querySelector(".ve-toolbar-name").textContent = label;
+    const r = el.getBoundingClientRect();
+    const top = r.top + window.scrollY - bar.offsetHeight - 8;
+    bar.style.top = `${Math.max(window.scrollY + 4, top < window.scrollY + 4 ? r.top + window.scrollY + 8 : top)}px`;
+    bar.style.left = `${Math.max(8, Math.min(r.left + window.scrollX + 8, window.scrollX + window.innerWidth - bar.offsetWidth - 8))}px`;
   }
 
   function rawValue(nodeId, path) {
@@ -267,6 +302,7 @@
       }
     });
     // Links don't navigate inside the builder.
+    if (direct) { window.addEventListener("scroll", placeToolbar, { passive: true }); window.addEventListener("resize", placeToolbar); }
     root.addEventListener("click", (event) => {
       const addHere = event.target.closest("[data-insert-at]");
       if (addHere) { event.preventDefault(); event.stopPropagation(); post({ type: "insert-at", index: Number(addHere.dataset.insertAt) }); return; }

@@ -33,7 +33,15 @@ run -f upgrade-2026-11-admin-mfa.sql
 } | run
 run -f upgrade-2026-11-catalog.sql
 run -f upgrade-2026-11-catalog.sql
-for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql; do
+# site_settings and its rules, as in schema.sql (the overlays publish into it).
+{ sed -n '/^create table if not exists public.site_settings (/,/^);/p' schema.sql
+  echo "alter table public.site_settings enable row level security;"
+  sed -n '/^drop policy if exists "Anyone reads settings"/,/with check (public.is_admin());/p' schema.sql
+  echo "grant select on public.site_settings to anon, authenticated; grant insert, update, delete on public.site_settings to authenticated;"
+} | run
+run -f upgrade-2026-12-overlays.sql
+run -f upgrade-2026-12-overlays.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done
 # Every page the Website Builder can make passes the database's checks.

@@ -894,6 +894,8 @@ function applyPageContent(settings) {
     else container.innerHTML = original;
   });
   applyWhatsappLinks();
+  // The page-editor overlay (shared/site-overlay.js) re-applies a draft preview on top.
+  document.dispatchEvent(new CustomEvent("disom:content-applied"));
 }
 
 // Show the owner's last-known content straight away, then refresh it.

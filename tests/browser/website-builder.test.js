@@ -1,5 +1,4 @@
-// Browser test for Admin → Website Builder, the Live Visual Editor and the
-// public page.html renderer. Uses fake-supabase.js (an in-memory stand-in) for
+// Browser test for Admin → Website Builder and the public page.html renderer. Uses fake-supabase.js (an in-memory stand-in) for
 // the admin and answers the storefront's REST calls itself, so it never
 // touches the live project. The database rules are tested in
 // supabase/tests/ (run-local.sh also checks every builder component there).
@@ -235,40 +234,7 @@ async function fakeRest(context, published = {}) {
   check((await pub.textContent(".cms-status h1")).includes("isn't available"), "an unknown address shows a friendly not-found message");
   await visitor.close();
 
-  // ── Live Visual Editor ──
-  await page.click('.sidebar-nav a[data-nav="visual-editor"]');
-  const ve = page.frameLocator("#ve-frame");
-  await ve.locator("html.ve-editing").waitFor();
-  check(await ve.locator("[data-ve]").count() > 10, "the real homepage opens with its editable parts outlined");
-  const target = ve.locator('[data-c="hero_note"]');
-  await page.frame({ url: /visual-edit=1/ }).evaluate(() => { const el = document.querySelector('[data-c="hero_note"]'); el.closest("[hidden]")?.removeAttribute("hidden"); });
-  await target.click();
-  await page.waitForSelector("#ve-text");
-  check((await page.inputValue("#ve-text")) === "Picked with care.", "clicking text opens it in the panel with the live value");
-  await page.fill("#ve-text", "Chosen with *love*.");
-  await ve.locator('[data-c="hero_note"] em', { hasText: "love" }).waitFor();
-  check(true, "the change shows on the page straight away");
-  check((await page.textContent("#ve-state")).includes("1 unpublished change"), "unpublished changes are counted");
-  await page.click("#ve-undo");
-  check((await ve.locator('[data-c="hero_note"]').textContent()) === "Picked with care.", "Undo puts the text back");
-  await page.click("#ve-redo");
-  const strong = ve.locator('[data-c="hero_note_strong"]');
-  await strong.dblclick();
-  await page.keyboard.press("Control+a");
-  await page.keyboard.type("Delivered across India.");
-  await page.keyboard.press("Enter");
-  await page.waitForFunction(() => window.visualEditor.state.pending.hero_note_strong === "Delivered across India.");
-  check(true, "double-clicking text edits it on the page");
-  const logo = ve.locator("[data-c-src]").first();
-  await logo.click();
-  await page.waitForSelector("#ve-image");
-  await page.fill("#ve-image", "javascript:alert(1)");
-  check(!(await page.evaluate(() => "logo_image" in window.visualEditor.state.pending)), "an unsafe photo address is refused");
-  await page.click("#ve-save");
-  await page.waitForFunction(() => /No changes/.test(document.querySelector("#ve-state").textContent));
-  const settings = Object.fromEntries((await tables()).site_settings.map((r) => [r.key, r.value]));
-  check(settings.hero_note === "Chosen with *love*." && settings.hero_note_strong === "Delivered across India.", "Publish changes saves the same site settings the storefront reads");
-  if (shots) await page.screenshot({ path: `${shots}/visual-editor.png` });
+  // The Live Visual Editor has its own test: tests/browser/visual-editor.test.js.
 
   // Phone: both screens fit without sideways scrolling.
   const phone = await browser.newContext({ ...devices["iPhone 13"] });

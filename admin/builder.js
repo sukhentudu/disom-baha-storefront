@@ -40,7 +40,7 @@
   async function loadBuilder() {
     if (b.page && !$("#builder-workspace").hidden) return;
     loadTemplates();
-    b.pages = await run(db.from("cms_pages").select("id,slug,title,status,published_version,published_at,updated_at,template").order("updated_at", { ascending: false }));
+    b.pages = await run(db.from("cms_pages").select("id,slug,title,status,published_version,published_at,updated_at,template,kind").neq("kind", "overlay").order("updated_at", { ascending: false }));
     showList();
   }
 
@@ -135,10 +135,27 @@
 
   async function saveDoc(doc) {
     const title = $("#bw-title").value.trim() || "Untitled";
-    const { error } = await db.from("cms_pages").update({ draft: doc, title, slug: b.page.slug }).eq("id", b.page.id);
+    const page = b.page;
+    const save = (checkRevision) => {
+      let q = db.from("cms_pages").update({ draft: doc, title, slug: page.slug }).eq("id", page.id);
+      if (checkRevision) q = q.eq("revision", page.revision ?? 0);
+      return q.select("revision");
+    };
+    let { data, error } = await save(true);
     if (error) throw new Error(error.message.replace(/^CMS: /, ""));
-    b.page.title = title;
-    b.page.draft = doc;
+    if (!data?.length) {
+      // Someone saved this page since it was opened (another tab or another admin).
+      if (!window.confirm("This page was changed somewhere else (another tab or another admin) since you opened it.\n\nOK: keep your version (theirs is replaced).\nCancel: stop and load their version.")) {
+        engine.cancelAutosave();
+        setTimeout(() => openPage(page.id), 0);
+        throw new Error("the page was changed elsewhere; their version is loaded");
+      }
+      ({ data, error } = await save(false));
+      if (error) throw new Error(error.message.replace(/^CMS: /, ""));
+    }
+    page.revision = data?.[0]?.revision ?? page.revision;
+    page.title = title;
+    page.draft = doc;
   }
   const saveDraft = () => (b.page ? engine.save() : Promise.resolve());
 
@@ -171,7 +188,7 @@
     const term = $("#bw-search").value.trim().toLowerCase();
     const groups = {};
     Object.entries(CMS.COMPONENTS).forEach(([type, def]) => {
-      if (!filter(type) || (term && !`${def.label} ${def.category}`.toLowerCase().includes(term))) return;
+      if (def.bind || !filter(type) || (term && !`${def.label} ${def.category}`.toLowerCase().includes(term))) return;
       (groups[def.category] = groups[def.category] || []).push([type, def]);
     });
     return Object.entries(groups).map(([group, items]) => `<h4>${esc(group)}</h4><div class="lib-grid">${items.map(([type, def]) =>
