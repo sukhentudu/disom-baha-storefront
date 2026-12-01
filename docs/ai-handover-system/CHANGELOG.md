@@ -4,6 +4,25 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-01
 
+### Site-wide theme and navigation, Pages screen on versioned drafts (unified engine plan, phase 7)
+- **Theme Settings** (`admin/site-globals.js`; the menu item is no longer "Soon"):
+  - The 16 colour roles, the heading and body fonts, and the button corners (square, rounded or pill).
+  - A readability (contrast) check, "Original design", draft autosave, Publish and History.
+  - A live preview of the real homepage, at desktop, tablet and phone sizes, that updates as you type.
+  - Stored in `cms_globals.theme` and published with `cms_publish_global`.
+- **Navigation** (no longer "Soon"):
+  - Up to 3 announcement-strip lines.
+  - Extra menu links, added after the usual menu.
+  - Footer links (the WhatsApp link always stays) and the copyright line.
+  - The same preview, draft, publish and history; unsafe links block publishing.
+  - Stored in `cms_globals.header` and `cms_globals.footer`.
+- **Storefront:** `shared/site-overlay.js` applies the published theme, announcement, menu links and footer on every page, including builder pages and inside both editors. It caches them against flashes, and `?globals-preview=1` shows the admin's draft live.
+  - `styles.css` gains `--radius-button` (no visible change).
+  - `page.html` loads the reader.
+- **Pages → Page text & photos** now saves through the same versioned page drafts as the Visual Editor: a save publishes the page's overlay, writes `site_settings` as before, and shows in History. If the Visual Editor has unpublished changes on that page, it asks first.
+- Every "Soon" item in the admin menu and the dashboard quick actions is now a working screen.
+- **Tests:** `tests/browser/site-globals.test.js` (19 checks). The admin shell test now has 28 screens and no "Soon" items. The test stand-in publishes and restores globals.
+
 ### Media Library (unified engine plan, phase 6)
 - **Database** (`supabase/upgrade-2026-12-media.sql`, applied to production as migration `cms_media_library`; approved change 4):
   - `cms_media` table: one row per image, with address, alt text, folder, size and type. Admins only; changes are audited.

@@ -1051,6 +1051,42 @@ async function loadPages() {
   pages.ready = true;
 }
 
+// The Pages screen saves through the same versioned page drafts as the Visual
+// Editor (cms_pages overlays): each change becomes a node in that page's draft,
+// which is then published. Publishing writes site_settings (database trigger),
+// so the website reads the same keys as before, and every save is in History.
+async function publishPageEdits(upserts, removals) {
+  const fields = PAGE_GROUPS.flatMap((group) => group.fields.map((field) => ({ ...field, page: group.page })));
+  const byPage = {};
+  for (const { key, value } of [...upserts, ...removals.map((key) => ({ key, reset: true }))]) {
+    const field = fields.find((f) => f.key === key);
+    const page = field?.page || "index.html";
+    const target = `${field?.type === "image" ? "src" : "c"}:${key}`;
+    (byPage[page] = byPage[page] || []).push(value === undefined ? { target, reset: true } : { target, value });
+  }
+  for (const [path, edits] of Object.entries(byPage)) {
+    let [row] = await run(db.from("cms_pages").select("*").eq("kind", "overlay").eq("target_path", path));
+    if (!row) {
+      const { data, error } = await db.from("cms_pages").insert({ kind: "overlay", target_path: path, slug: `overlay-${path.replace(/\.html$/, "")}`, title: `${path} (page edits)`, draft: { v: 1, sections: [] } }).select("*");
+      if (error) throw new Error(error.message.replace(/^CMS: /, ""));
+      row = data[0];
+    }
+    const pending = row.status === "published" ? JSON.stringify(row.draft) !== JSON.stringify(row.published) : (row.draft?.sections || []).length > 0;
+    if (pending && !window.confirm(`${path} also has unpublished changes from the Visual Editor. Saving here publishes them too. Continue?`)) return false;
+    const draft = JSON.parse(JSON.stringify(row.draft || { v: 1, sections: [] }));
+    draft.sections = draft.sections || [];
+    for (const edit of edits) {
+      const id = edit.target.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 40);
+      let node = draft.sections.find((n) => n.id === id);
+      if (!node) { node = { type: edit.target.startsWith("src:") ? "bind-image" : "bind-text", id, props: {} }; draft.sections.push(node); }
+      node.props = edit.reset ? { target: edit.target, reset: true } : { target: edit.target, value: edit.value };
+    }
+    await run(db.from("cms_pages").update({ draft }).eq("id", row.id));
+    await run(db.rpc("cms_publish_page", { p_id: row.id, p_note: "Saved from Pages → Page text & photos" }));
+  }
+  return true;
+}
+
 function setupPages() {
   const form = $("#pages-form");
   form.addEventListener("input", (event) => {
@@ -1115,8 +1151,10 @@ function setupPages() {
       else if (pages.saved[key] !== value) upserts.push({ key, value });
     }
     withBusy($("button[type=submit]", form), async () => {
-      if (upserts.length) await run(db.from("site_settings").upsert(upserts));
-      if (removals.length) await run(db.from("site_settings").delete().in("key", removals));
+      if (upserts.length || removals.length) {
+        const done = await publishPageEdits(upserts, removals);
+        if (!done) return;
+      }
       upserts.forEach(({ key, value }) => { pages.saved[key] = value; });
       removals.forEach((key) => { delete pages.saved[key]; });
       $("#pages-status").textContent = upserts.length || removals.length ? "Saved. The website shows the new version now." : "Nothing to save.";
@@ -1781,7 +1819,7 @@ const ROADMAP = [
   ["Done", "Live visual editor", "Open the real storefront, click any text, photo or button link and edit it with instant preview, undo/redo and Publish changes."],
   ["Next", "Categories & collections, product images", "Database and admin screens done: Categories (nested), Collections (hand-picked or by rule), product status, SKU, was-price, tags, SEO and extra photos. Next: show them on the storefront."],
   ["Done", "Media library", "Upload (drag and drop), folders, alt text, sizes, “where it's used” check before delete, automatic resize and WebP before upload, picker in both editors."],
-  ["Planned", "Navigation, header, footer, theme", "Menus and footer columns, global colours, fonts, buttons, spacing, with preview before publishing."],
+  ["Done", "Navigation, header, footer, theme", "Announcement strip, extra menu links, footer links and copyright; site-wide colours, fonts and button corners with a readability check; live preview, drafts, publish and history."],
   ["Planned", "Publishing, versions, scheduling", "Preview, broken-link and missing-image checks, version history with restore, scheduled publishing, clean page addresses."],
   ["Planned", "Headless content models", "Structured content types (FAQs, testimonials, plant care guides) with drafts and versions, exposed through the content API."],
   ["Later", "Discounts, shipping zones, GST, newsletters", "Business features that touch checkout or need an email service. Each needs its own design and approval."],
