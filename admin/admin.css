@@ -805,3 +805,4 @@ body { background: var(--color-cream-50); font-family: var(--font-body); color: 
   .bw-canvas { min-height: 70vh; }
   .bw-title { width: 100%; order: -1; }
 }
+.layer.depth-1 { margin-left: 18px; } .layer.depth-2 { margin-left: 36px; } .layer.depth-3 { margin-left: 54px; }

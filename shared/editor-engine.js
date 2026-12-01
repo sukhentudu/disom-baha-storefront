@@ -188,6 +188,7 @@
         const s = node.style[device] = node.style[device] || {};
         if (value === "" || value == null || (value === false && device === "desktop")) delete s[key]; else s[key] = value;
         if (key === "bg" && value === "custom" && !s.bgColor) s.bgColor = "#e9eadf";
+        if (key === "ink" && value === "custom" && !s.inkColor) s.inkColor = "#243b31";
         if (!Object.keys(s).length) delete node.style[device];
         if (!Object.keys(node.style).length) delete node.style;
       });
