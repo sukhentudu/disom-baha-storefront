@@ -19,6 +19,7 @@
   <script src="homepage-admin.js" defer></script>
   <script src="catalog-admin.js" defer></script>
   <script src="media.js" defer></script>
+  <script src="site-globals.js" defer></script>
   <script src="../shared/cms-components.js" defer></script>
   <script src="../shared/editor-engine.js" defer></script>
   <script src="../shared/editor-inspector.js" defer></script>
@@ -91,9 +92,9 @@
         <a href="#categories" data-nav="categories"><i data-icon="tag"></i><span class="nav-label">Categories</span></a>
         <a href="#collections" data-nav="collections"><i data-icon="layers"></i><span class="nav-label">Collections</span></a>
         <a href="#media" data-nav="media"><i data-icon="image"></i><span class="nav-label">Media Library</span></a>
-        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="menu"></i><span class="nav-label">Navigation</span><span class="soon-chip">Soon</span></a>
+        <a href="#navigation" data-nav="navigation"><i data-icon="menu"></i><span class="nav-label">Navigation</span></a>
         <a href="#content" data-nav="content"><i data-icon="pen"></i><span class="nav-label">Blog &amp; Content</span></a>
-        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="palette"></i><span class="nav-label">Theme Settings</span><span class="soon-chip">Soon</span></a>
+        <a href="#theme" data-nav="theme"><i data-icon="palette"></i><span class="nav-label">Theme Settings</span></a>
         <a href="#seo" data-nav="seo"><i data-icon="search"></i><span class="nav-label">SEO</span></a>
         <a href="#api" data-nav="api"><i data-icon="link"></i><span class="nav-label">API &amp; Integrations</span></a>
         <details class="nav-grp" data-grp="care"><summary><i data-icon="chat"></i><span class="nav-label">Customer Care</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#messages" data-nav="messages"><span class="nav-label">Messages</span> <span class="nav-badge" id="badge-messages" hidden></span></a><a href="#chat" data-nav="chat"><span class="nav-label">Live chat</span> <span class="nav-badge" id="badge-chat" hidden></span></a></div></details>
@@ -152,7 +153,7 @@
               <div class="live-preview"><iframe id="dash-preview" title="Live storefront preview" loading="lazy" tabindex="-1"></iframe></div></div>
             <div class="qa-block"><h2 class="qa-title"><i data-icon="activity"></i>Quick Actions</h2><div class="quick-actions">
               <a class="qa" href="#products" data-quick="add-product"><i data-icon="plusSquare"></i><span>Add Product</span></a><a class="qa" href="#builder"><i data-icon="builder"></i><span>Build Page</span></a><a class="qa" href="#visual-editor"><i data-icon="cursor"></i><span>Edit Website</span></a><a class="qa" href="#media"><i data-icon="image"></i><span>Upload Media</span></a>
-              <a class="qa" href="#collections" data-quick="add-collection"><i data-icon="tag"></i><span>Create Collection</span></a><a class="qa" href="#content"><i data-icon="file"></i><span>Write Blog</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="palette"></i><span>Edit Theme</span><span class="soon-chip">Soon</span></a><a class="qa" href="#slider"><i data-icon="send"></i><span>Publish Updates</span></a>
+              <a class="qa" href="#collections" data-quick="add-collection"><i data-icon="tag"></i><span>Create Collection</span></a><a class="qa" href="#content"><i data-icon="file"></i><span>Write Blog</span></a><a class="qa" href="#theme"><i data-icon="palette"></i><span>Edit Theme</span></a><a class="qa" href="#slider"><i data-icon="send"></i><span>Publish Updates</span></a>
             </div></div>
             <div class="card"><div class="card-head"><h2><i data-icon="clock"></i>Recent Activity</h2><a class="view-all" href="#home-history">View all <i data-icon="arrowRight"></i></a></div><div id="dash-activity"></div></div>
           </aside>
@@ -261,6 +262,42 @@
         <p class="hint">Every image on the website, in one place. Images are made smaller (at most 2000 px) and turned into WebP before upload, so pages load fast and the free storage lasts. Add a short description to each one: it helps visually impaired visitors and search engines.</p>
         <div class="media-bar"><select id="media-folder" data-media-folders aria-label="Folder"></select><input type="search" id="media-search" placeholder="Search by description or name…" aria-label="Search images"><button class="btn btn-small" type="button" id="media-import">Find older uploads</button><span class="muted small" id="media-usage"></span></div>
         <div class="media-drop" id="media-drop"><div class="media-grid" id="media-grid"></div><p class="media-drop-hint">Drop images anywhere here to upload them into the selected folder.</p></div>
+      </section>
+
+      <section class="panel panel-builder" data-section="theme" hidden>
+        <header class="panel-head"><h1>Theme Settings</h1><div class="head-actions"><span class="pill pill-ok" id="theme-state">Live</span><button class="btn btn-small" type="button" id="theme-history">History</button><button class="btn btn-small" type="button" id="theme-reset">Original design</button><button class="btn btn-small" type="button" id="theme-save">Save draft</button><button class="btn btn-small btn-primary" type="button" id="theme-publish">Publish</button></div></header>
+        <p class="hint">Colours, fonts and button corners for the whole website: every page, the Website Builder's pages and the Visual Editor use them. The preview shows your draft; visitors see it after <strong>Publish</strong>.</p>
+        <div class="globals-layout">
+          <form class="globals-form" id="theme-form" novalidate>
+            <div id="theme-colours"></div>
+            <fieldset class="insp-group"><legend>Fonts and buttons</legend>
+              <label>Headings<select name="headingFont"><option value="serif">Playfair Display (elegant serif)</option><option value="sans">DM Sans (clean)</option></select></label>
+              <label>Body text<select name="bodyFont"><option value="sans">DM Sans (clean)</option><option value="serif">Playfair Display (elegant serif)</option></select></label>
+              <label>Button corners<select name="buttonCorners"><option value="square">Square</option><option value="rounded">Rounded</option><option value="pill">Pill</option></select></label>
+            </fieldset>
+            <div id="theme-contrast"></div>
+          </form>
+          <div class="globals-preview"><div class="globals-preview-bar">Preview of your draft <div class="seg" role="group" aria-label="Preview size"><button type="button" data-g-device="desktop" class="is-active" title="Desktop"><i data-icon="monitor"></i></button><button type="button" data-g-device="tablet" title="Tablet"><i data-icon="file"></i></button><button type="button" data-g-device="mobile" title="Phone"><i data-icon="phone"></i></button></div></div><div class="bw-canvas" data-device="desktop"><iframe id="theme-preview" title="Website preview with the draft theme"></iframe></div></div>
+        </div>
+      </section>
+
+      <section class="panel panel-builder" data-section="navigation" hidden>
+        <header class="panel-head"><h1>Navigation</h1><div class="head-actions"><span class="pill pill-ok" id="nav-state">Live</span><button class="btn btn-small" type="button" id="nav-history">History</button><button class="btn btn-small" type="button" id="nav-save">Save draft</button><button class="btn btn-small btn-primary" type="button" id="nav-publish">Publish</button></div></header>
+        <p class="hint">The strip at the very top, extra links in the menu, and the footer links, on every page. The usual menu (Shop all, Categories, Collections, Plant care, Help) always stays; links you add appear after it.</p>
+        <div class="globals-layout">
+          <form class="globals-form" id="nav-form" novalidate>
+            <fieldset class="insp-group"><legend>Announcement strip</legend>
+              <input data-ann="0" maxlength="80" placeholder="e.g. Delivery across India" aria-label="Announcement line 1">
+              <input data-ann="1" maxlength="80" placeholder="Second line (optional)" aria-label="Announcement line 2">
+              <input data-ann="2" maxlength="80" placeholder="Third line (optional)" aria-label="Announcement line 3">
+              <small class="muted">Leave all empty to keep the current strip.</small>
+            </fieldset>
+            <fieldset class="insp-group"><legend>Extra menu links</legend><div id="nav-header-links"></div><button class="btn btn-small" type="button" data-add-link="header">Add a menu link</button></fieldset>
+            <fieldset class="insp-group"><legend>Footer links</legend><div id="nav-footer-links"></div><button class="btn btn-small" type="button" data-add-link="footer">Add a footer link</button><small class="muted">The WhatsApp link always stays.</small>
+              <label>Copyright line<input name="copyright" maxlength="120" placeholder="© 2026 Disom Baha. Made for growing."></label></fieldset>
+          </form>
+          <div class="globals-preview"><div class="globals-preview-bar">Preview of your draft <div class="seg" role="group" aria-label="Preview size"><button type="button" data-g-device="desktop" class="is-active" title="Desktop"><i data-icon="monitor"></i></button><button type="button" data-g-device="tablet" title="Tablet"><i data-icon="file"></i></button><button type="button" data-g-device="mobile" title="Phone"><i data-icon="phone"></i></button></div></div><div class="bw-canvas" data-device="desktop"><iframe id="nav-preview" title="Website preview with the draft navigation"></iframe></div></div>
+        </div>
       </section>
 
       <section class="panel" data-section="roadmap" hidden>
@@ -730,6 +767,14 @@
       <header class="modal-head"><h2>Choose an image</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
       <div class="media-bar"><select id="media-pick-folder" data-media-folders aria-label="Folder"></select><input type="search" id="media-pick-search" placeholder="Search…" aria-label="Search images"><label class="btn btn-small file-btn">Upload new<input type="file" id="media-pick-upload" accept="image/png,image/jpeg,image/webp" multiple></label></div>
       <div class="media-grid media-grid-pick" id="media-pick-grid"></div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="globals-versions-dialog">
+    <div class="modal-body">
+      <header class="modal-head"><h2>Published versions</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
+      <p class="hint">Every publish is kept. Restoring makes that version live again on every page.</p>
+      <div id="globals-versions-list" class="mini-list"></div>
     </div>
   </dialog>
 

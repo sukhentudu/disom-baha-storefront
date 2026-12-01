@@ -68,7 +68,7 @@ async function openSignedIn(context) {
 
   // Every screen opens through the menu, with the right page name and no errors.
   const targets = await page.$$eval(".sidebar-nav a[data-nav]", (els) => els.map((e) => ({ nav: e.dataset.nav, label: e.querySelector(".nav-label").textContent.trim() })));
-  check(targets.length === 26, "26 working screens in the menu (19 existing + API + Roadmap + Categories + Collections + Website Builder + Visual Editor + Media Library)");
+  check(targets.length === 28, "28 working screens in the menu (19 existing + API + Roadmap + Categories + Collections + Website Builder + Visual Editor + Media Library + Navigation + Theme Settings)");
   for (const t of targets) {
     await page.evaluate((nav) => { const link = document.querySelector(`.sidebar-nav a[data-nav="${nav}"]`); const g = link.closest("details"); if (g) g.open = true; link.click(); }, t.nav);
     await page.waitForSelector(`[data-section="${t.nav}"]:not([hidden])`);
@@ -80,10 +80,11 @@ async function openSignedIn(context) {
   }
   check(true, "every screen opens from the menu with the matching page name");
 
-  // "Soon" items lead to the roadmap, never to a fake screen.
-  await page.click(".sidebar-nav > a[data-soon]");
+  // Every menu item is a working screen now; the roadmap shows what was built.
+  check(!(await page.$(".sidebar-nav [data-soon], .quick-actions .is-soon")), "no menu item or quick action is left as “Soon”");
+  await page.evaluate(() => { location.hash = "#roadmap"; });
   await page.waitForSelector('[data-section="roadmap"]:not([hidden])');
-  check((await page.$$eval("#roadmap-list .roadmap-row", (els) => els.length)) >= 10, "Soon items open the roadmap");
+  check((await page.$$eval("#roadmap-list .roadmap-row", (els) => els.length)) >= 10, "the roadmap lists what was built and what is next");
 
   // Global search, notifications, profile menu.
   await page.fill("#global-search", "chat");

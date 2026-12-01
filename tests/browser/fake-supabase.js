@@ -189,6 +189,22 @@
           state.writes.push({ table: "cms_pages", op: "rpc:restore", id: page.id, version: args.p_version });
           return ok(null);
         }
+        // Site-wide settings (Theme Settings, Navigation).
+        const glob = (tables.cms_globals || []).find((r) => r.key === args.p_key);
+        if (name === "cms_publish_global" && glob) {
+          tables.cms_versions = tables.cms_versions || [];
+          const version = tables.cms_versions.filter((v) => v.entity === "global" && v.entity_id === glob.key).length + 1;
+          tables.cms_versions.push({ id: `g-${glob.key}-${version}`, entity: "global", entity_id: glob.key, version, doc: JSON.parse(JSON.stringify(glob.draft)), note: args.p_note || "", created_by: ADMIN.email, created_at: new Date().toISOString() });
+          Object.assign(glob, { published: JSON.parse(JSON.stringify(glob.draft)), published_version: version });
+          state.writes.push({ table: "cms_globals", op: "rpc:publish", key: glob.key, version });
+          return ok({ version });
+        }
+        if (name === "cms_restore_global_version" && glob) {
+          const v = (tables.cms_versions || []).find((x) => x.entity === "global" && x.entity_id === glob.key && x.version === args.p_version);
+          if (v) { glob.draft = JSON.parse(JSON.stringify(v.doc)); if (args.p_publish) Object.assign(glob, { published: JSON.parse(JSON.stringify(v.doc)), published_version: v.version }); }
+          state.writes.push({ table: "cms_globals", op: "rpc:restore", key: glob.key, version: args.p_version });
+          return ok(null);
+        }
         if (name === "cms_media_usage") {
           const u = args.p_url || "";
           const used = [];

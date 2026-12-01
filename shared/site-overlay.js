@@ -111,13 +111,95 @@
     sheet.textContent = css(doc);
   }
 
-  window.DisomOverlay = { css, applyCss, applyValues, selectorFor, markup, safeImage, safeLink };
+  // ─── Site-wide settings (Theme Settings and Navigation in the admin) ──────
+  // theme:  { tokens: { primary: "#1d3b29", … }, headingFont, bodyFont, buttonCorners }
+  // header: { announcement: ["…", "…"], links: [{ label, link }] }   extra menu links
+  // footer: { links: [{ label, link }], copyright }
+  const THEME_ROLES = ["text", "text-soft", "text-muted", "bg", "surface", "surface-alt", "surface-warm", "primary", "primary-deep", "on-primary", "accent", "accent-deep", "border", "sage", "sage-light", "footer-text"];
+  const FONT_STACK = { serif: '"Playfair Display", Georgia, serif', sans: '"DM Sans", Arial, sans-serif' };
+  const CORNERS = { square: "2px", rounded: "10px", pill: "999px" };
+
+  function themeCss(theme) {
+    if (!theme) return "";
+    const d = [];
+    Object.entries(theme.tokens || {}).forEach(([role, value]) => { if (THEME_ROLES.includes(role) && /^#[0-9a-fA-F]{6}$/.test(value)) d.push(`--color-${role}:${value}`); });
+    if (theme.headingFont in FONT_STACK) d.push(`--serif:${FONT_STACK[theme.headingFont]}`);
+    if (theme.bodyFont in FONT_STACK) d.push(`--sans:${FONT_STACK[theme.bodyFont]}`);
+    if (theme.buttonCorners in CORNERS) d.push(`--radius-button:${CORNERS[theme.buttonCorners]}`);
+    return d.length ? `:root{${d.join(";")}}` : "";
+  }
+
+  // Remembers what the page had before, so a later version (or preview) can put it back.
+  const originals = new WeakMap();
+  const keep = (el) => { if (!originals.has(el)) originals.set(el, el.innerHTML); return originals.get(el); };
+  const linkHtml = (l) => (l?.label && safeLink(l.link) ? `<a href="${escapeHtml(safeLink(l.link))}" data-cms-nav>${escapeHtml(l.label)}</a>` : "");
+
+  function applyGlobals(globals, root = document) {
+    let sheet = root.getElementById("cms-theme");
+    if (!sheet) { sheet = root.createElement("style"); sheet.id = "cms-theme"; root.head.append(sheet); }
+    sheet.textContent = themeCss(globals?.theme);
+    const header = globals?.header || {};
+    const footer = globals?.footer || {};
+    root.querySelectorAll(".announcement:not(.cms-preview-bar)").forEach((bar) => {
+      const original = keep(bar);
+      const lines = (header.announcement || []).map((t) => String(t || "").trim()).filter(Boolean).slice(0, 3);
+      if (lines.length) { bar.innerHTML = lines.map((t) => `<span>${escapeHtml(t)}</span>`).join('<span class="announcement-dot">✳</span>'); bar.dataset.cmsReplaced = "1"; }
+      else if (bar.dataset.cmsReplaced) { bar.innerHTML = original; delete bar.dataset.cmsReplaced; }
+    });
+    root.querySelectorAll(".primary-nav").forEach((nav) => {
+      nav.querySelectorAll("[data-cms-nav]").forEach((a) => a.remove());
+      (header.links || []).slice(0, 8).forEach((l) => nav.insertAdjacentHTML("beforeend", linkHtml(l)));
+    });
+    root.querySelectorAll(".site-footer .footer-links").forEach((box) => {
+      const original = keep(box);
+      const links = (footer.links || []).slice(0, 12).map(linkHtml).filter(Boolean);
+      if (!links.length) {
+        if (box.dataset.cmsReplaced) { box.innerHTML = original; delete box.dataset.cmsReplaced; window.applyWhatsappLinks?.(); }
+        return;
+      }
+      const whatsapp = [...box.querySelectorAll("[data-whatsapp]")]; // keep the live WhatsApp link
+      box.innerHTML = links.join("");
+      box.append(...whatsapp);
+      box.dataset.cmsReplaced = "1";
+    });
+    root.querySelectorAll(".site-footer > small").forEach((small) => {
+      const original = keep(small);
+      if (String(footer.copyright || "").trim()) small.textContent = footer.copyright;
+      else small.innerHTML = original;
+    });
+  }
+
+  window.DisomOverlay = { css, applyCss, applyValues, selectorFor, markup, safeImage, safeLink, themeCss, applyGlobals, THEME_ROLES };
 
   // ─── On the storefront ────────────────────────────────────────────────────
-  if (window.parent !== window && /[?&]visual-edit=1/.test(location.search)) return; // the editor drives it
   if (/\/admin\//.test(location.pathname)) return;
   const page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
   if (!/^[a-z0-9-]+\.html$/.test(page)) return;
+  const config = window.DISOM_BAHA_CONFIG || {};
+  const url = String(config.supabaseUrl || "").trim().replace(/\/+$/, "");
+  const key = String(config.supabaseAnonKey || "").trim();
+  const rpc = (name, body) => fetch(`${url}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then((r) => (r.ok ? r.json() : null));
+
+  // Site-wide settings: on every page, also inside the editors' frames.
+  if (/[?&]globals-preview=1/.test(location.search)) {
+    // The admin's unpublished theme / navigation, live while they edit it.
+    const read = () => { try { return JSON.parse(localStorage.getItem("disom-cms-globals-preview") || "null"); } catch { return null; } };
+    const show = () => applyGlobals(read() || {});
+    show();
+    window.addEventListener("storage", (e) => { if (e.key === "disom-cms-globals-preview") show(); });
+    document.addEventListener("disom:content-applied", show);
+  } else {
+    const GCACHE = "disom-globals";
+    try { const cached = JSON.parse(localStorage.getItem(GCACHE) || "null"); if (cached) applyGlobals(cached); } catch { /* Not available. */ }
+    if (url && key) rpc("cms_get_globals").then((all) => {
+      const g = { theme: all?.theme?.doc || null, header: all?.header?.doc || null, footer: all?.footer?.doc || null };
+      applyGlobals(g);
+      try { localStorage.setItem(GCACHE, JSON.stringify(g)); } catch { /* Not available. */ }
+    }).catch(() => { /* The page keeps its own look. */ });
+  }
+
+  if (window.parent !== window && /[?&](visual-edit|builder)=1/.test(location.search)) return; // the editor draws the overlay
+  if (page === "page.html") return; // builder pages have no overlay
   const CACHE = `disom-overlay-${page}`;
 
   if (/[?&]cms-preview=1/.test(location.search)) {
@@ -136,12 +218,8 @@
 
   // Published styles: last known straight away (no flash), then the current ones.
   try { const cached = JSON.parse(localStorage.getItem(CACHE) || "null"); if (cached) applyCss(cached); } catch { /* Not available. */ }
-  const config = window.DISOM_BAHA_CONFIG || {};
-  const url = String(config.supabaseUrl || "").trim().replace(/\/+$/, "");
-  const key = String(config.supabaseAnonKey || "").trim();
   if (!url || !key) return;
-  fetch(`${url}/rest/v1/rpc/cms_get_overlay`, { method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, body: JSON.stringify({ p_path: page }) })
-    .then((r) => (r.ok ? r.json() : null))
+  rpc("cms_get_overlay", { p_path: page })
     .then((overlay) => {
       const doc = overlay?.doc || { sections: [] };
       applyCss(doc);
