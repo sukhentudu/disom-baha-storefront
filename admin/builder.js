@@ -166,16 +166,31 @@
       `<button class="lib-item" type="button" draggable="true" data-component="${esc(type)}" title="Drag onto the page, or click to add after the selected section">${icon(def.icon || "builder")}<span>${esc(def.label)}</span></button>`).join("")}</div>`).join("") || '<p class="muted">No sections match.</p>';
   }
 
-  const insertNode = (node, index) => engine.insert(node, index);
+  // Click-to-add: inside the selected Columns/Grid, next to a selected block in
+  // one, or after the selected section.
+  function addComponent(type) {
+    const sel = engine.state.selected && engine.find(engine.state.selected);
+    const isChild = CMS.CHILD_TYPES.includes(type);
+    if (sel && CMS.COMPONENTS[sel.node.type]?.container && isChild) { engine.insert(CMS.createNode(type, { nested: true }), null, sel.node.id); return; }
+    if (sel?.parent && isChild) { engine.insert(CMS.createNode(type, { nested: true }), sel.index + 1, sel.parent.id); return; }
+    let top = sel;
+    while (top?.parent) top = engine.find(top.parent.id);
+    engine.insert(CMS.createNode(type), top ? top.index + 1 : undefined, null);
+  }
+  const insertNode = (node, index, parent = null) => engine.insert(node, index, parent);
 
   function renderLayers() {
     const doc = engine.state.doc;
-    $("#bw-layers").innerHTML = doc.sections.length ? doc.sections.map((n, i) => {
+    const rows = [];
+    const add = (list, depth) => list.forEach((n, i) => {
       const def = CMS.COMPONENTS[n.type];
-      return `<li class="layer${n.id === engine.state.selected ? " is-selected" : ""}${n.hidden ? " is-hidden" : ""}" draggable="true" data-layer="${esc(n.id)}">
+      rows.push(`<li class="layer depth-${Math.min(depth, 3)}${n.id === engine.state.selected ? " is-selected" : ""}${n.hidden ? " is-hidden" : ""}" draggable="true" data-layer="${esc(n.id)}" data-depth="${depth}">
         <span class="layer-grip" aria-hidden="true">⋮⋮</span>${icon(def?.icon || "file")}<span class="layer-name">${esc(n.name || def?.label || n.type)}</span>
-        <span class="layer-actions"><button type="button" data-layer-act="hide" title="${n.hidden ? "Show" : "Hide"}" aria-label="${n.hidden ? "Show" : "Hide"} section">${n.hidden ? "◌" : "●"}</button><button type="button" data-layer-act="up" aria-label="Move up"${i === 0 ? " disabled" : ""}>↑</button><button type="button" data-layer-act="down" aria-label="Move down"${i === doc.sections.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-layer-act="duplicate" aria-label="Duplicate">⧉</button><button type="button" data-layer-act="delete" aria-label="Delete">✕</button></span></li>`;
-    }).join("") : '<li class="muted">No sections yet. Add one from the library.</li>';
+        <span class="layer-actions"><button type="button" data-layer-act="hide" title="${n.hidden ? "Show" : "Hide"}" aria-label="${n.hidden ? "Show" : "Hide"} section">${n.hidden ? "◌" : "●"}</button><button type="button" data-layer-act="up" aria-label="Move up"${i === 0 ? " disabled" : ""}>↑</button><button type="button" data-layer-act="down" aria-label="Move down"${i === list.length - 1 ? " disabled" : ""}>↓</button><button type="button" data-layer-act="duplicate" aria-label="Duplicate">⧉</button><button type="button" data-layer-act="delete" aria-label="Delete">✕</button></span></li>`);
+      if (Array.isArray(n.children)) add(n.children, depth + 1);
+    });
+    add(doc.sections, 0);
+    $("#bw-layers").innerHTML = rows.join("") || '<li class="muted">No sections yet. Add one from the library.</li>';
   }
 
   const moveNode = (id, to) => engine.move(id, to);
@@ -300,10 +315,12 @@
       if (!item) return;
       event.dataTransfer.setData("application/x-disom-component", item.dataset.component);
       event.dataTransfer.effectAllowed = "copy";
+      // The canvas can't read the dragged type until the drop, so tell it now.
+      $("#builder-frame").contentWindow?.postMessage({ source: "disom-cms-builder", type: "dragging", component: item.dataset.component }, location.origin);
     });
     $("#bw-library").addEventListener("click", (event) => {
       const item = event.target.closest("[data-component]");
-      if (item) insertNode(CMS.createNode(item.dataset.component));
+      if (item) addComponent(item.dataset.component);
     });
 
     // Layers: click, actions, drag to reorder.
@@ -330,11 +347,13 @@
       const li = event.target.closest("[data-layer]");
       if (!li) return;
       event.preventDefault();
-      const index = engine.state.doc.sections.findIndex((n) => n.id === li.dataset.layer) + (li.classList.contains("drop-after") ? 1 : 0);
+      const target = engine.find(li.dataset.layer);
+      const index = (target?.index ?? 0) + (li.classList.contains("drop-after") ? 1 : 0);
+      const parent = target?.parent?.id || null;
       $$(".layer", layers).forEach((l) => l.classList.remove("drop-before", "drop-after"));
       const component = event.dataTransfer.getData("application/x-disom-component");
-      if (component) insertNode(CMS.createNode(component), index);
-      else if (dragId) moveNode(dragId, index);
+      if (component && (!parent || CMS.CHILD_TYPES.includes(component))) insertNode(CMS.createNode(component, { nested: Boolean(parent) }), index, parent);
+      else if (dragId && dragId !== target?.node.id && (!parent || CMS.CHILD_TYPES.includes(engine.find(dragId)?.node.type))) engine.move(dragId, index, parent);
       dragId = null;
     });
 
@@ -399,8 +418,8 @@
         field?.classList.add("flash");
         setTimeout(() => field?.classList.remove("flash"), 1200);
       }
-      if (msg.type === "drop" && CMS.COMPONENTS[msg.component]) insertNode(CMS.createNode(msg.component), msg.index);
-      if (msg.type === "move") moveNode(msg.id, msg.index);
+      if (msg.type === "drop" && CMS.COMPONENTS[msg.component]) insertNode(CMS.createNode(msg.component, { nested: Boolean(msg.parent) }), msg.index, msg.parent || null);
+      if (msg.type === "move") engine.move(msg.id, msg.index, msg.parent || null);
       if (msg.type === "key") handleKey(msg.key, msg.shift);
     });
 

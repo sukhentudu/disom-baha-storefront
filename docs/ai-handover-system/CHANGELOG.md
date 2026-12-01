@@ -4,6 +4,15 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-01
 
+### Section library (unified engine plan, phase 3)
+- New sections: **Columns** and **Grid** (containers: 2–6 columns, widths, gaps, vertical alignment, stacking on tablet/phone; blocks inside them: heading, text, image, button, video, spacer, features, FAQ, call to action, contact form), **Product slider** (scrolling row with arrows), **Featured products**, **Collection grid**, **Blog posts** (published journal guides), **Contact form** (sent through the shop's existing contact function), **Promotional banner** (badge, image, colours, optional show-from / show-until dates).
+- Extended: **Category showcase** (photo tiles, round photos, simple list; main categories or one category's children), **Testimonials** (typed, or approved customer reviews with stars).
+- New style fields, per device: side spacing, outside gaps above/below, heading font and weight, custom text colour, minimum height, border, shadow. All map to fixed choices and design tokens.
+- Drag and drop into containers on the canvas and in Layers (indented tree); full-width sections never go inside a container.
+- `page.html` loads only the shop data a page's sections use.
+- No database change needed: the database already accepts every new section and style (checked by `run-local.sh`: 32 sample pages, 4,512 sections, including nested blocks). Planned change 3 is therefore dropped.
+- Tests: `tests/browser/builder-components.test.js` (28 checks).
+
 ### Shared visual editing engine (unified engine plan, phase 2)
 - Plan approved by the owner: one engine behind both workspaces ("DISOM BAHA — Unified Visual Editing Engine: Audit and Plan" doc).
 - New `shared/editor-engine.js`: document, selection, undo/redo (100 steps, typing in one field = one step), autosave, structure operations that also reach nested children (insert, move, duplicate, remove, hide, set prop, set style per device), checks before publishing, device frames.

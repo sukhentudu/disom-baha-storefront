@@ -33,19 +33,55 @@
     return res.json();
   };
 
+  // Loads only the shop data the page's sections use (or everything, in the builder).
+  const loaded = {};
   async function loadCatalog(forDoc) {
+    const need = builder ? { products: true, categories: true, collections: true, posts: true, reviews: true } : CMS.needs(forDoc);
+    const get = async (key, path) => {
+      if (!need[key] || loaded[key]) return;
+      loaded[key] = true;
+      try { ctx[key === "collections" ? "collectionList" : key] = (await api(path)) || []; } catch { loaded[key] = false; }
+    };
+    await Promise.all([
+      get("products", "products?select=id,name,price,compare_at_price,image,categories,tags,is_featured,sort_order&is_active=eq.true&order=sort_order.asc,name.asc"),
+      get("categories", "categories?select=id,slug,name,image,parent_id,sort_order&order=sort_order.asc,name.asc"),
+      get("collections", "collections?select=slug,name,description,banner,sort_order&order=sort_order.asc,name.asc"),
+      get("posts", "posts?select=slug,title,meta_line,image,excerpt&is_published=eq.true&order=sort_order.asc,published_at.desc.nullslast&limit=24"),
+      get("reviews", "reviews?select=author_name,city,rating,body&status=eq.approved&order=created_at.desc&limit=24"),
+    ]);
     try {
-      const [products, categories] = await Promise.all([
-        api("products?select=id,name,price,compare_at_price,image,categories,tags,is_featured,sort_order&is_active=eq.true&order=sort_order.asc,name.asc"),
-        api("categories?select=id,slug,name,image,parent_id,sort_order&order=sort_order.asc,name.asc"),
-      ]);
-      ctx.products = products || [];
-      ctx.categories = categories || [];
       for (const slug of CMS.collectionsUsed(forDoc)) {
         if (!(slug in ctx.collections)) ctx.collections[slug] = ((await api("rpc/collection_product_ids", { p_slug: slug })) || []).sort((a, b) => a.pos - b.pos).map((r) => r.product_id);
       }
     } catch { /* Product sections show their empty state. */ }
     ctx.productsLoaded = true;
+  }
+
+  // ─── Behaviour of the drawn sections (visitors and preview) ────────────────
+  function wireSections() {
+    root.querySelectorAll(".cms-product-slider").forEach((section) => {
+      const track = section.querySelector(".cms-slider");
+      section.querySelectorAll("[data-slide]").forEach((btn) => btn.addEventListener("click", () => {
+        track?.scrollBy({ left: Number(btn.dataset.slide) * track.clientWidth * 0.8, behavior: "smooth" });
+      }));
+    });
+    root.querySelectorAll("form[data-cms-contact]").forEach((form) => form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = form.querySelector(".cms-form-status");
+      const data = new FormData(form);
+      const message = { name: String(data.get("name") || "").trim(), contact: String(data.get("contact") || "").trim(), message: String(data.get("message") || "").trim() };
+      if (!message.name || !message.contact || message.message.length < 5) { status.textContent = "Please fill in your name, how to reach you and a message."; return; }
+      const button = form.querySelector("button[type=submit]");
+      button.disabled = true;
+      status.textContent = "Sending…";
+      try {
+        if (typeof window.callShop !== "function") throw new Error("unavailable");
+        await window.callShop("contact", message);
+        form.reset();
+        status.textContent = "Thank you. We'll reply soon.";
+      } catch { status.textContent = "Sorry, the message couldn't be sent. Please try WhatsApp instead."; }
+      finally { button.disabled = false; }
+    }));
   }
 
   function setMeta(selector, attr, value) {
@@ -75,10 +111,11 @@
     if (!sheet) { sheet = document.createElement("style"); sheet.id = "cms-styles"; document.head.append(sheet); }
     sheet.textContent = CMS.pageCss(doc);
     root.innerHTML = CMS.renderPage(doc, ctx) || (builder ? '<p class="cms-status">Drag a section here from the library, or click one to add it.</p>' : "");
+    if (!builder) wireSections();
     if (builder) {
       root.querySelectorAll(".cms-node").forEach((el) => {
         el.draggable = true;
-        const node = doc.sections.find((n) => n.id === el.dataset.node);
+        const node = CMS.flat(doc).find((n) => n.id === el.dataset.node);
         const tag = document.createElement("span");
         tag.className = "cms-node-tag";
         tag.textContent = node?.name || CMS.COMPONENTS[node?.type]?.label || node?.type || "";
@@ -129,7 +166,7 @@
   }
 
   function rawValue(nodeId, path) {
-    const node = doc.sections.find((n) => n.id === nodeId);
+    const node = CMS.flat(doc).find((n) => n.id === nodeId);
     const def = CMS.COMPONENTS[node?.type];
     const props = { ...(def?.defaults || {}), ...(node?.props || {}) };
     return String(path.split(".").reduce((v, k) => (v == null ? v : v[k]), props) ?? "");
@@ -182,7 +219,22 @@
     if (!line.isConnected) { root.style.position = "relative"; root.append(line); }
     return index;
   }
-  const clearLine = () => line?.remove();
+  const clearLine = () => { line?.remove(); root.querySelectorAll(".is-drop-target").forEach((c) => c.classList.remove("is-drop-target")); };
+
+  // A drop over a Columns or Grid block goes inside it, at the cell under the pointer.
+  function containerDrop(x, y, component, dragId) {
+    if (component && !CMS.CHILD_TYPES.includes(component)) return null;
+    if (dragId && !CMS.CHILD_TYPES.includes(CMS.flat(doc).find((n) => n.id === dragId)?.type)) return null;
+    const box = document.elementFromPoint(x, y)?.closest(".cms-container");
+    if (!box || (dragId && (box.dataset.node === dragId || box.closest(`[data-node="${CSS.escape(dragId)}"]`)))) return null;
+    const kids = [...box.querySelectorAll(":scope > .cms-inner > .cms-layout > .cms-node")];
+    let index = kids.length;
+    for (let i = 0; i < kids.length; i += 1) {
+      const r = kids[i].getBoundingClientRect();
+      if (y < r.top || (y <= r.bottom && x < r.left + r.width / 2)) { index = i; break; }
+    }
+    return { parent: box.dataset.node, index, box };
+  }
 
   function setupBuilder() {
     document.documentElement.classList.add("cms-editing");
@@ -221,25 +273,36 @@
     root.addEventListener("dragstart", (event) => {
       const nodeEl = event.target.closest?.(".cms-node");
       if (!nodeEl) return;
+      event.stopPropagation();
       event.dataTransfer.setData("application/x-disom-node", nodeEl.dataset.node);
       event.dataTransfer.effectAllowed = "move";
     });
     const accepts = (event) => [...event.dataTransfer.types].some((t) => t === "application/x-disom-component" || t === "application/x-disom-node");
+    let dragNode = null;
+    root.addEventListener("dragstart", (event) => { dragNode = event.target.closest?.(".cms-node")?.dataset.node || null; }, true);
+    document.addEventListener("dragend", () => { dragNode = null; clearLine(); });
+    let dragComponent = "";
+    window.addEventListener("message", (event) => { if (event.origin === location.origin && event.source === window.parent && event.data?.type === "dragging") dragComponent = event.data.component || ""; });
     document.addEventListener("dragover", (event) => {
       if (!accepts(event)) return;
       event.preventDefault();
-      dropIndex(event.clientY + window.scrollY - window.scrollY);
+      const inside = containerDrop(event.clientX, event.clientY, dragComponent || null, dragNode);
+      clearLine();
+      if (inside) inside.box.classList.add("is-drop-target");
+      else dropIndex(event.clientY);
     });
     document.addEventListener("dragleave", (event) => { if (!event.relatedTarget) clearLine(); });
     document.addEventListener("drop", (event) => {
       if (!accepts(event)) return;
       event.preventDefault();
-      const index = dropIndex(event.clientY);
-      clearLine();
       const component = event.dataTransfer.getData("application/x-disom-component");
       const nodeId = event.dataTransfer.getData("application/x-disom-node");
-      if (component) post({ type: "drop", component, index });
-      else if (nodeId) post({ type: "move", id: nodeId, index });
+      const inside = containerDrop(event.clientX, event.clientY, component || null, nodeId || null);
+      const index = inside ? inside.index : dropIndex(event.clientY);
+      const parent = inside ? inside.parent : null;
+      clearLine();
+      if (component) post({ type: "drop", component, index, parent });
+      else if (nodeId) post({ type: "move", id: nodeId, index, parent });
     });
     document.addEventListener("keydown", (event) => {
       if (event.target.isContentEditable) return;

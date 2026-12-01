@@ -12,6 +12,8 @@ const CMS = window.DisomCMS;
 const types = Object.keys(CMS.COMPONENTS);
 const docs = [];
 docs.push({ v: 1, sections: types.map((t) => CMS.createNode(t)) });
+// Every block that can sit inside Columns and Grid, inside one, with a custom text colour.
+docs.push({ v: 1, sections: ["columns", "grid"].map((t) => { const n = CMS.createNode(t); n.children = CMS.CHILD_TYPES.map((c) => { const k = CMS.createNode(c, { nested: true }); k.style = { mobile: { ink: "custom", inkColor: "#243b31", hide: true } }; return k; }); return n; }) });
 for (const [device] of CMS.DEVICES) {
   const all = types.flatMap((t) => CMS.STYLE_FIELDS.filter((f) => f.options).flatMap((f) => f.options.map((o) => {
       const node = CMS.createNode(t);

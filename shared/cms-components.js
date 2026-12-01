@@ -44,7 +44,21 @@
     select: (key, label, options) => ({ key, label, type: "select", options }),
     number: (key, label, min, max) => ({ key, label, type: "number", min, max }),
     list: (key, label, fields, itemLabel) => ({ key, label, type: "list", fields, itemLabel }),
+    toggle: (key, label, extra = {}) => ({ key, label, type: "toggle", ...extra }),
   };
+  // Where a section's products come from (Product grid, Product slider, Featured products).
+  const SOURCE = [["all", "All products on sale"], ["featured", "Featured plants"], ["category", "A category"], ["collection", "A collection"], ["tag", "Products with a tag"]];
+  const sourceFields = () => [F.select("source", "Show", SOURCE), F.text("value", "Category / collection / tag address", { hint: "e.g. indoor, best-sellers or gift" }), F.number("limit", "How many", 1, 48)];
+  function pickProducts(p, ctx) {
+    const all = ctx.products || [];
+    let list;
+    if (p.source === "collection") list = (ctx.collections?.[p.value] || []).map((id) => all.find((x) => x.id === id)).filter(Boolean);
+    else list = all.filter((x) => p.source === "featured" ? x.is_featured : p.source === "category" ? (x.categories || []).includes(p.value) : p.source === "tag" ? (x.tags || []).includes(p.value) : true);
+    return list.slice(0, Math.max(1, Math.min(48, Number(p.limit) || 8)));
+  }
+  const productCard = (x) => `<a class="cms-product" href="product.html?product=${encodeURIComponent(x.id)}">${safeImage(x.image) ? `<img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy">` : '<span class="cms-img-empty">No photo</span>'}<span class="cms-product-name">${esc(x.name)}</span><span class="cms-price">${x.compare_at_price > x.price ? `<s>${money(x.compare_at_price)}</s> ` : ""}${money(x.price)}</span></a>`;
+  const heading = (ctx, p) => (p.heading ? `<h2 class="cms-heading"${ed(ctx, "heading")}>${rich(p.heading)}</h2>` : "");
+  const emptyNote = (ctx, loading, none) => `<p class="cms-empty">${ctx.productsLoaded === false ? loading : none}</p>`;
   const buttonFields = (prefix = "button", label = "Button") => [
     F.text(`${prefix}Label`, `${label} text`), F.link(`${prefix}Link`, `${label} link`),
     F.select(`${prefix}Style`, `${label} style`, [["solid", "Solid green"], ["outline", "Outline"]]),
@@ -97,30 +111,63 @@
       render: (p, ctx) => `${p.heading ? `<h2 class="cms-heading"${ed(ctx, "heading")}>${rich(p.heading)}</h2>` : ""}<div class="cms-features">${(p.items || []).map((it, i) => `<div class="cms-feature"><span class="cms-feature-mark" aria-hidden="true">✳</span><h3${ed(ctx, `items.${i}.title`)}>${esc(it.title)}</h3><p${ed(ctx, `items.${i}.text`)}>${rich(it.text)}</p></div>`).join("")}</div>`,
     },
     "product-grid": {
-      label: "Product grid", category: "Products", icon: "box",
+      label: "Product grid", category: "Shop", icon: "box",
       defaults: { heading: "Featured *plants*", source: "all", value: "", limit: 8 },
-      fields: [F.text("heading", "Heading"), F.select("source", "Show", [["all", "All products on sale"], ["featured", "Featured plants"], ["category", "A category"], ["collection", "A collection"], ["tag", "Products with a tag"]]), F.text("value", "Category / collection / tag address", { hint: "e.g. indoor, best-sellers or gift" }), F.number("limit", "How many", 1, 48)],
-      render: (p, ctx) => {
-        const all = ctx.products || [];
-        let list;
-        if (p.source === "collection") list = (ctx.collections?.[p.value] || []).map((id) => all.find((x) => x.id === id)).filter(Boolean);
-        else list = all.filter((x) => p.source === "featured" ? x.is_featured : p.source === "category" ? (x.categories || []).includes(p.value) : p.source === "tag" ? (x.tags || []).includes(p.value) : true);
-        list = list.slice(0, Math.max(1, Math.min(48, Number(p.limit) || 8)));
-        const cards = list.map((x) => `<a class="cms-product" href="product.html?product=${encodeURIComponent(x.id)}">${safeImage(x.image) ? `<img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy">` : '<span class="cms-img-empty">No photo</span>'}<span class="cms-product-name">${esc(x.name)}</span><span class="cms-price">${x.compare_at_price > x.price ? `<s>${money(x.compare_at_price)}</s> ` : ""}${money(x.price)}</span></a>`).join("");
-        return `${p.heading ? `<h2 class="cms-heading"${ed(ctx, "heading")}>${rich(p.heading)}</h2>` : ""}<div class="cms-products">${cards || `<p class="cms-empty">${ctx.productsLoaded === false ? "Loading plants…" : "No plants to show here yet."}</p>`}</div>`;
-      },
+      fields: [F.text("heading", "Heading"), ...sourceFields()],
+      render: (p, ctx) => `${heading(ctx, p)}<div class="cms-products">${pickProducts(p, ctx).map(productCard).join("") || emptyNote(ctx, "Loading plants…", "No plants to show here yet.")}</div>`,
     },
     "category-grid": {
-      label: "Category grid", category: "Products", icon: "tag",
-      defaults: { heading: "Shop by *category*", limit: 6 },
+      label: "Category showcase", category: "Shop", icon: "tag",
+      defaults: { heading: "Shop by *category*", limit: 6, layout: "tiles", parent: "" },
+      fields: [F.text("heading", "Heading"), F.select("layout", "Layout", [["tiles", "Photo tiles"], ["circles", "Round photos"], ["list", "Simple list"]]), F.text("parent", "Only inside this category (address)", { hint: "Leave empty for the main categories" }), F.number("limit", "How many", 1, 24)],
+      render: (p, ctx) => {
+        const parent = p.parent ? (ctx.categories || []).find((c) => c.slug === p.parent)?.id : null;
+        const cats = (ctx.categories || []).filter((c) => (parent ? c.parent_id === parent : !c.parent_id)).slice(0, Number(p.limit) || 6);
+        const layout = ["tiles", "circles", "list"].includes(p.layout) ? p.layout : "tiles";
+        return `${heading(ctx, p)}<div class="cms-categories cms-cat-${layout}">${cats.map((c) => `<a class="cms-category" href="index.html?category=${encodeURIComponent(c.slug)}#shop">${safeImage(c.image) && layout !== "list" ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : ""}<span>${esc(c.name)}</span></a>`).join("") || '<p class="cms-empty">Add categories in Admin → Categories.</p>'}</div>`;
+      },
+    },
+    "featured-products": {
+      label: "Featured products", category: "Shop", icon: "star",
+      defaults: { heading: "Our *favourites*", source: "featured", value: "", limit: 4, buttonLabel: "Shop all plants", buttonLink: "index.html#shop", buttonStyle: "outline" },
+      fields: [F.text("heading", "Heading"), ...sourceFields(), ...buttonFields()],
+      render: (p, ctx) => `${heading(ctx, p)}<div class="cms-products cms-products-featured">${pickProducts(p, ctx).map(productCard).join("") || emptyNote(ctx, "Loading plants…", "Mark plants as featured in Admin → Products.")}</div>${p.buttonLabel ? `<div class="cms-button-row">${button(ctx, p)}</div>` : ""}`,
+    },
+    "product-slider": {
+      label: "Product slider", category: "Shop", icon: "box",
+      defaults: { heading: "New *arrivals*", source: "all", value: "", limit: 10, perView: "4" },
+      fields: [F.text("heading", "Heading"), ...sourceFields(), F.select("perView", "Cards visible on desktop", [["3", "3"], ["4", "4"], ["5", "5"]])],
+      render: (p, ctx) => `<div class="cms-slider-head">${heading(ctx, p)}<div class="cms-slider-nav"><button type="button" class="cms-slide-btn" data-slide="-1" aria-label="Previous plants">←</button><button type="button" class="cms-slide-btn" data-slide="1" aria-label="Next plants">→</button></div></div><div class="cms-slider cms-per-${esc(["3", "4", "5"].includes(String(p.perView)) ? p.perView : "4")}" tabindex="0" aria-label="${esc(String(p.heading || "Plants").replace(/\*/g, ""))}">${pickProducts(p, ctx).map(productCard).join("") || emptyNote(ctx, "Loading plants…", "No plants to show here yet.")}</div>`,
+    },
+    "collection-grid": {
+      label: "Collection grid", category: "Shop", icon: "layers",
+      defaults: { heading: "Shop our *collections*", limit: 6 },
       fields: [F.text("heading", "Heading"), F.number("limit", "How many", 1, 24)],
-      render: (p, ctx) => `${p.heading ? `<h2 class="cms-heading"${ed(ctx, "heading")}>${rich(p.heading)}</h2>` : ""}<div class="cms-categories">${(ctx.categories || []).filter((c) => !c.parent_id).slice(0, Number(p.limit) || 6).map((c) => `<a class="cms-category" href="index.html?category=${encodeURIComponent(c.slug)}#shop">${safeImage(c.image) ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : ""}<span>${esc(c.name)}</span></a>`).join("") || '<p class="cms-empty">Add categories in Admin → Categories.</p>'}</div>`,
+      render: (p, ctx) => `${heading(ctx, p)}<div class="cms-collections">${(ctx.collectionList || []).slice(0, Number(p.limit) || 6).map((c) => `<a class="cms-collection" href="index.html?collection=${encodeURIComponent(c.slug)}#shop">${safeImage(c.banner) ? `<img src="${esc(c.banner)}" alt="" loading="lazy">` : '<span class="cms-img-empty"></span>'}<span class="cms-collection-name">${esc(c.name)}</span>${c.description ? `<span class="cms-collection-text">${esc(String(c.description).slice(0, 120))}</span>` : ""}</a>`).join("") || `<p class="cms-empty">${ctx.productsLoaded === false ? "Loading collections…" : "Create collections in Admin → Collections."}</p>`}</div>`,
+    },
+    "blog-grid": {
+      label: "Blog posts", category: "Content", icon: "file",
+      defaults: { heading: "From the *journal*", limit: 3, buttonLabel: "Read the journal", buttonLink: "journal.html", buttonStyle: "outline" },
+      fields: [F.text("heading", "Heading"), F.number("limit", "How many", 1, 12), ...buttonFields()],
+      render: (p, ctx) => `${heading(ctx, p)}<div class="cms-posts">${(ctx.posts || []).slice(0, Number(p.limit) || 3).map((x) => `<a class="cms-post" href="journal.html?post=${encodeURIComponent(x.slug)}">${safeImage(x.image) ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : ""}${x.meta_line ? `<span class="eyebrow">${esc(x.meta_line)}</span>` : ""}<span class="cms-post-title">${esc(x.title)}</span>${x.excerpt ? `<span class="cms-post-text">${esc(String(x.excerpt).slice(0, 160))}</span>` : ""}</a>`).join("") || `<p class="cms-empty">${ctx.productsLoaded === false ? "Loading posts…" : "Publish guides in Admin → Blog & Content."}</p>`}</div>${p.buttonLabel ? `<div class="cms-button-row">${button(ctx, p)}</div>` : ""}`,
+    },
+    "contact-form": {
+      label: "Contact form", category: "Marketing", icon: "mail",
+      defaults: { heading: "Write to *us*", text: "We usually reply within a day.", buttonLabel: "Send message" },
+      fields: [F.text("heading", "Heading"), F.area("text", "Text"), F.text("buttonLabel", "Button text")],
+      // Sent through the shop's existing contact function (same as the homepage form).
+      render: (p, ctx) => `<div class="cms-contact">${heading(ctx, p)}${p.text ? `<p${ed(ctx, "text")}>${rich(p.text)}</p>` : ""}<form class="cms-contact-form" data-cms-contact novalidate><label>Your name<input name="name" required maxlength="80" autocomplete="name"></label><label>Phone or email<input name="contact" required maxlength="120" autocomplete="email"></label><label>Message<textarea name="message" required maxlength="2000" rows="4"></textarea></label><button class="button button-dark" type="submit"${ed(ctx, "buttonLabel")}>${esc(p.buttonLabel || "Send message")}</button><p class="cms-form-status" role="status" aria-live="polite"></p></form></div>`,
     },
     testimonials: {
       label: "Testimonials", category: "Marketing", icon: "chat",
-      defaults: { heading: "Happy homes, *happy plants*", items: [{ quote: "My monstera arrived healthy and beautifully packed.", name: "A happy customer", place: "" }] },
-      fields: [F.text("heading", "Heading"), F.list("items", "Testimonials", [F.area("quote", "Quote"), F.text("name", "Name"), F.text("place", "City")], "Testimonial")],
-      render: (p, ctx) => `${p.heading ? `<h2 class="cms-heading"${ed(ctx, "heading")}>${rich(p.heading)}</h2>` : ""}<div class="cms-quotes">${(p.items || []).map((it, i) => `<figure class="cms-quote"><blockquote${ed(ctx, `items.${i}.quote`)}>“${esc(it.quote)}”</blockquote><figcaption><strong${ed(ctx, `items.${i}.name`)}>${esc(it.name)}</strong>${it.place ? ` · <span${ed(ctx, `items.${i}.place`)}>${esc(it.place)}</span>` : ""}</figcaption></figure>`).join("")}</div>`,
+      defaults: { heading: "Happy homes, *happy plants*", from: "typed", limit: 6, items: [{ quote: "My monstera arrived healthy and beautifully packed.", name: "A happy customer", place: "" }] },
+      fields: [F.text("heading", "Heading"), F.select("from", "Quotes from", [["typed", "Typed here"], ["reviews", "Approved customer reviews"]]), F.number("limit", "How many reviews", 1, 24), F.list("items", "Testimonials", [F.area("quote", "Quote"), F.text("name", "Name"), F.text("place", "City")], "Testimonial")],
+      render: (p, ctx) => {
+        const fromReviews = p.from === "reviews";
+        const items = fromReviews ? (ctx.reviews || []).slice(0, Number(p.limit) || 6).map((r) => ({ quote: r.body, name: r.author_name, place: r.city, rating: r.rating })) : (p.items || []);
+        const quotes = items.map((it, i) => `<figure class="cms-quote">${it.rating ? `<span class="cms-stars" aria-label="${it.rating} out of 5">${"★".repeat(it.rating)}${"☆".repeat(5 - it.rating)}</span>` : ""}<blockquote${fromReviews ? "" : ed(ctx, `items.${i}.quote`)}>“${esc(it.quote)}”</blockquote><figcaption><strong${fromReviews ? "" : ed(ctx, `items.${i}.name`)}>${esc(it.name)}</strong>${it.place ? ` · <span${fromReviews ? "" : ed(ctx, `items.${i}.place`)}>${esc(it.place)}</span>` : ""}</figcaption></figure>`).join("");
+        return `${heading(ctx, p)}<div class="cms-quotes">${quotes || `<p class="cms-empty">${fromReviews ? "Approved reviews appear here." : "Add a testimonial."}</p>`}</div>`;
+      },
     },
     faq: {
       label: "FAQ", category: "Content", icon: "help",
@@ -133,6 +180,19 @@
       defaults: { heading: "Plant questions? We're here to *help*.", text: "Chat with our plant concierge on WhatsApp.", buttonLabel: "Chat with us", buttonLink: "index.html#story", buttonStyle: "solid" },
       fields: [F.area("heading", "Heading"), F.area("text", "Text"), ...buttonFields()],
       render: (p, ctx) => `<div class="cms-cta"><div><h2${ed(ctx, "heading")}>${rich(p.heading)}</h2>${p.text ? `<p${ed(ctx, "text")}>${rich(p.text)}</p>` : ""}</div>${button(ctx, p)}</div>`,
+    },
+    "promo-banner": {
+      label: "Promotional banner", category: "Marketing", icon: "tag",
+      defaults: { badge: "Limited offer", heading: "Gift a plant this *season*", text: "Free care guide with every gift order.", image: "", imageAlt: "", tone: "primary", startDate: "", endDate: "", buttonLabel: "Shop gifts", buttonLink: "index.html?tag=gift#shop", buttonStyle: "solid" },
+      fields: [F.text("badge", "Badge"), F.area("heading", "Heading"), F.area("text", "Text"), F.image("image", "Image (optional)"), F.text("imageAlt", "Image description"), F.select("tone", "Colours", [["primary", "Deep green"], ["accent", "Accent"], ["light", "Light"]]), F.text("startDate", "Show from (YYYY-MM-DD, optional)"), F.text("endDate", "Show until (YYYY-MM-DD, optional)"), ...buttonFields()],
+      check: (p) => (p.startDate && !/^\d{4}-\d{2}-\d{2}$/.test(p.startDate)) || (p.endDate && !/^\d{4}-\d{2}-\d{2}$/.test(p.endDate)) ? "dates must look like 2026-12-24" : null,
+      render: (p, ctx) => {
+        const today = new Date().toISOString().slice(0, 10);
+        const outside = (p.startDate && today < p.startDate) || (p.endDate && today > p.endDate);
+        if (outside && !ctx.editable) return "";
+        const tone = ["primary", "accent", "light"].includes(p.tone) ? p.tone : "primary";
+        return `<div class="cms-promo cms-promo-${tone}">${outside ? '<span class="cms-promo-note">Not showing today (outside its dates)</span>' : ""}<div class="cms-promo-copy">${p.badge ? `<span class="cms-badge"${ed(ctx, "badge")}>${esc(p.badge)}</span>` : ""}<h2${ed(ctx, "heading")}>${rich(p.heading)}</h2>${p.text ? `<p${ed(ctx, "text")}>${rich(p.text)}</p>` : ""}${button(ctx, p)}</div>${safeImage(p.image) || ctx.editable ? `<div class="cms-promo-media">${img(ctx, p.image, p.imageAlt, "image")}</div>` : ""}</div>`;
+      },
     },
     video: {
       label: "Video", category: "Content", icon: "monitor",
@@ -153,7 +213,29 @@
       fields: [F.select("size", "Height", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]]), F.select("line", "Divider line", [["no", "No line"], ["yes", "Thin line"]])],
       render: (p) => `<div class="cms-spacer cms-spacer-${esc(["sm", "md", "lg"].includes(p.size) ? p.size : "md")}">${p.line === "yes" ? "<hr>" : ""}</div>`,
     },
+    // Containers: their children are other blocks, laid out side by side.
+    columns: {
+      label: "Columns", category: "Layout", icon: "builder", container: true,
+      defaults: { columns: "2", ratio: "equal", gap: "md", valign: "top", stack: "mobile" },
+      fields: [F.select("columns", "Columns", [["2", "2"], ["3", "3"], ["4", "4"]]), F.select("ratio", "Widths (2 columns)", [["equal", "Equal"], ["wide-left", "Wider left (2:1)"], ["wide-right", "Wider right (1:2)"]]), F.select("gap", "Space between", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]]), F.select("valign", "Vertical alignment", [["top", "Top"], ["center", "Middle"], ["bottom", "Bottom"]]), F.select("stack", "Stack into one column on", [["mobile", "Phones"], ["tablet", "Tablets and phones"], ["never", "Never"]])],
+      starter: () => [createNode("heading"), createNode("text")],
+      render: (p, ctx, kids) => layoutHtml(p, ctx, kids, "cols"),
+    },
+    grid: {
+      label: "Grid", category: "Layout", icon: "layers", container: true,
+      defaults: { columns: "3", gap: "md", valign: "top", stack: "mobile" },
+      fields: [F.select("columns", "Columns", [["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"]]), F.select("gap", "Space between", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]]), F.select("valign", "Vertical alignment", [["top", "Top"], ["center", "Middle"], ["bottom", "Bottom"]]), F.select("stack", "Two columns on phones", [["mobile", "Yes"], ["never", "Keep all columns"]])],
+      starter: () => [createNode("image"), createNode("image"), createNode("image")],
+      render: (p, ctx, kids) => layoutHtml(p, ctx, kids, "grid"),
+    },
   };
+
+  function layoutHtml(p, ctx, kids, kind) {
+    const cols = Math.max(2, Math.min(6, Number(p.columns) || 2));
+    const cls = [`cms-layout`, `cms-layout-${kind}`, `cms-c${cols}`, `cms-gap-${["sm", "md", "lg"].includes(p.gap) ? p.gap : "md"}`, `cms-v-${["top", "center", "bottom"].includes(p.valign) ? p.valign : "top"}`, `cms-stack-${["mobile", "tablet", "never"].includes(p.stack) ? p.stack : "mobile"}`];
+    if (kind === "cols" && cols === 2 && ["wide-left", "wide-right"].includes(p.ratio)) cls.push(`cms-r-${p.ratio}`);
+    return `<div class="${cls.join(" ")}">${kids || (ctx.editable ? '<p class="cms-empty cms-drop-here">Drop blocks here</p>' : "")}</div>`;
+  }
 
   // ─── Style: per device, picked from fixed lists that map to the tokens ───
   const PAD = { none: "0", sm: "24px", md: "48px", lg: "80px", xl: "120px" };
@@ -162,17 +244,33 @@
   const WIDTH = { narrow: "760px", normal: "1120px", wide: "1320px", full: "none" };
   const SCALE = { sm: ".85", md: "1", lg: "1.15", xl: "1.3" };
   const RADIUS = { none: "0", sm: "8px", md: "16px", lg: "28px" };
+  const MARGIN = { none: "0", sm: "16px", md: "32px", lg: "64px" };
+  const PADX = { none: "0", sm: "16px", md: "32px", lg: "64px" };
+  const MINH = { none: "0", sm: "240px", md: "400px", lg: "600px", screen: "100vh" };
+  const FONT = { serif: "var(--serif)", sans: "var(--sans)" };
+  const WEIGHT = { normal: "400", medium: "500", bold: "700" };
+  const BORDER = { none: "0", thin: "1px solid var(--color-border)", strong: "2px solid var(--color-primary)" };
+  const SHADOW = { none: "none", soft: "0 10px 30px color-mix(in srgb, var(--color-text) 12%, transparent)" };
   const STYLE_FIELDS = [
-    { key: "padTop", label: "Space above", options: Object.keys(PAD) },
-    { key: "padBottom", label: "Space below", options: Object.keys(PAD) },
-    { key: "bg", label: "Background", options: [...Object.keys(BG), "custom"] },
-    { key: "bgColor", label: "Custom background", type: "color" },
-    { key: "ink", label: "Text colour", options: ["auto", ...Object.keys(INK)] },
-    { key: "align", label: "Alignment", options: ["left", "center", "right"] },
-    { key: "width", label: "Content width", options: Object.keys(WIDTH) },
-    { key: "scale", label: "Text size", options: Object.keys(SCALE) },
-    { key: "radius", label: "Rounded corners", options: Object.keys(RADIUS) },
-    { key: "hide", label: "Hide on this device", type: "toggle" },
+    { key: "padTop", label: "Space above (inside)", options: Object.keys(PAD), group: "spacing" },
+    { key: "padBottom", label: "Space below (inside)", options: Object.keys(PAD), group: "spacing" },
+    { key: "padX", label: "Space at the sides", options: Object.keys(PADX), group: "spacing" },
+    { key: "marginTop", label: "Gap above (outside)", options: Object.keys(MARGIN), group: "spacing" },
+    { key: "marginBottom", label: "Gap below (outside)", options: Object.keys(MARGIN), group: "spacing" },
+    { key: "bg", label: "Background", options: [...Object.keys(BG), "custom"], group: "colour" },
+    { key: "bgColor", label: "Custom background", type: "color", group: "colour", when: (s) => s.bg === "custom", fallback: "#e9eadf" },
+    { key: "ink", label: "Text colour", options: ["auto", ...Object.keys(INK), "custom"], group: "colour" },
+    { key: "inkColor", label: "Custom text colour", type: "color", group: "colour", when: (s) => s.ink === "custom", fallback: "#243b31" },
+    { key: "font", label: "Heading font", options: Object.keys(FONT), group: "type" },
+    { key: "weight", label: "Heading weight", options: Object.keys(WEIGHT), group: "type" },
+    { key: "scale", label: "Text size", options: Object.keys(SCALE), group: "type" },
+    { key: "align", label: "Alignment", options: ["left", "center", "right"], group: "type" },
+    { key: "width", label: "Content width", options: Object.keys(WIDTH), group: "size" },
+    { key: "minHeight", label: "Minimum height", options: Object.keys(MINH), group: "size" },
+    { key: "radius", label: "Rounded corners", options: Object.keys(RADIUS), group: "size" },
+    { key: "border", label: "Border", options: Object.keys(BORDER), group: "size" },
+    { key: "shadow", label: "Shadow", options: Object.keys(SHADOW), group: "size" },
+    { key: "hide", label: "Hide on this device", type: "toggle", group: "visibility" },
   ];
   const DEVICES = [["desktop", ""], ["tablet", "@media (max-width: 1000px)"], ["mobile", "@media (max-width: 720px)"]];
 
@@ -193,7 +291,16 @@
     // "auto" text colour stays readable on dark backgrounds.
     const dark = s.bg === "primary" || s.bg === "accent" || (s.bg === "custom" && isDark(s.bgColor));
     const ink = s.ink in INK ? s.ink : dark ? "on-primary" : s.bg === "custom" ? "text" : null;
-    if (ink) d.push(`--cms-ink:${INK[ink]};color:${INK[ink]}`);
+    if (s.ink === "custom" && /^#[0-9a-fA-F]{3,8}$/.test(s.inkColor || "")) d.push(`--cms-ink:${s.inkColor};color:${s.inkColor}`);
+    else if (ink) d.push(`--cms-ink:${INK[ink]};color:${INK[ink]}`);
+    if (s.padX in PADX) d.push(`padding-left:${PADX[s.padX]};padding-right:${PADX[s.padX]}`);
+    if (s.marginTop in MARGIN) d.push(`margin-top:${MARGIN[s.marginTop]}`);
+    if (s.marginBottom in MARGIN) d.push(`margin-bottom:${MARGIN[s.marginBottom]}`);
+    if (s.font in FONT) d.push(`--cms-font:${FONT[s.font]}`);
+    if (s.weight in WEIGHT) d.push(`--cms-weight:${WEIGHT[s.weight]}`);
+    if (s.minHeight in MINH) d.push(`min-height:${MINH[s.minHeight]}`);
+    if (s.border in BORDER) d.push(`border:${BORDER[s.border]}`);
+    if (s.shadow in SHADOW) d.push(`box-shadow:${SHADOW[s.shadow]}`);
     if (["left", "center", "right"].includes(s.align)) d.push(`text-align:${s.align};--cms-justify:${s.align === "center" ? "center" : s.align === "right" ? "flex-end" : "flex-start"}`);
     if (s.width in WIDTH) d.push(`--cms-width:${WIDTH[s.width]}`);
     if (s.scale in SCALE) d.push(`--cms-scale:${SCALE[s.scale]}`);
@@ -205,7 +312,10 @@
 
   function pageCss(doc) {
     const rules = [];
-    (doc.sections || []).forEach((node) => {
+    const all = [];
+    const collect = (list) => (list || []).forEach((n) => { all.push(n); collect(n.children); });
+    collect(doc.sections);
+    all.forEach((node) => {
       DEVICES.forEach(([dev, media]) => {
         const s = node.style?.[dev];
         if (!s) return;
@@ -227,17 +337,40 @@
     if (!def) return ctx.editable ? `<section class="cms-node cms-unknown" data-node="${id}"><p class="cms-empty">Unknown section “${esc(node.type)}”.</p></section>` : "";
     if (node.hidden && !ctx.editable) return "";
     const props = { ...def.defaults, ...(node.props || {}) };
-    return `<section class="cms-node cms-${esc(node.type)}${node.hidden ? " is-hidden-node" : ""}" data-node="${id}"><div class="cms-inner">${def.render(props, ctx)}</div></section>`;
+    const kids = def.container ? (node.children || []).map((child) => renderNode(child, { ...ctx, nested: true })).join("") : "";
+    const tag = ctx.nested ? "div" : "section";
+    return `<${tag} class="cms-node cms-${esc(node.type)}${ctx.nested ? " cms-child" : ""}${def.container ? " cms-container" : ""}${node.hidden ? " is-hidden-node" : ""}" data-node="${id}"><div class="cms-inner">${def.render(props, ctx, kids)}</div></${tag}>`;
   }
 
   const renderPage = (doc, ctx = {}) => (doc.sections || []).map((n) => renderNode(n, ctx)).join("");
 
   // Product grids that show a collection need its product ids first.
-  const collectionsUsed = (doc) => [...new Set((doc.sections || []).filter((n) => n.type === "product-grid" && n.props?.source === "collection" && n.props?.value).map((n) => n.props.value))];
+  const flat = (doc) => { const out = []; const go = (l) => (l || []).forEach((n) => { out.push(n); go(n.children); }); go(doc.sections); return out; };
+  const PRODUCT_TYPES = ["product-grid", "product-slider", "featured-products"];
+  const collectionsUsed = (doc) => [...new Set(flat(doc).filter((n) => PRODUCT_TYPES.includes(n.type) && n.props?.source === "collection" && n.props?.value).map((n) => n.props.value))];
+  // Which shop data a page needs, so page.html loads only that.
+  const needs = (doc) => {
+    const types = new Set(flat(doc).map((n) => n.type));
+    return {
+      products: PRODUCT_TYPES.some((t) => types.has(t)),
+      categories: types.has("category-grid"),
+      collections: types.has("collection-grid"),
+      posts: types.has("blog-grid"),
+      reviews: flat(doc).some((n) => n.type === "testimonials" && n.props?.from === "reviews"),
+    };
+  };
 
   let uid = 0;
   const newId = (type) => `${type.replace(/[^a-z0-9]/g, "").slice(0, 10)}-${Date.now().toString(36)}${(uid++).toString(36)}`.slice(0, 40);
-  const createNode = (type) => ({ type, id: newId(type), v: 1, props: JSON.parse(JSON.stringify(COMPONENTS[type].defaults)), style: { desktop: { padTop: "md", padBottom: "md" } } });
+  function createNode(type, { nested = false } = {}) {
+    const def = COMPONENTS[type];
+    const node = { type, id: newId(type), v: 1, props: JSON.parse(JSON.stringify(def.defaults)) };
+    if (!nested) node.style = { desktop: { padTop: "md", padBottom: "md" } };
+    if (def.container) node.children = def.starter ? def.starter().map((c) => { delete c.style; return c; }) : [];
+    return node;
+  }
+  // Blocks that can go inside Columns and Grid.
+  const CHILD_TYPES = ["heading", "text", "image", "button", "video", "spacer", "features", "faq", "cta", "contact-form"];
 
-  window.DisomCMS = { COMPONENTS, STYLE_FIELDS, DEVICES, esc, rich, safeLink, safeImage, renderNode, renderPage, pageCss, collectionsUsed, createNode, newId };
+  window.DisomCMS = { COMPONENTS, STYLE_FIELDS, DEVICES, CHILD_TYPES, esc, rich, safeLink, safeImage, renderNode, renderPage, pageCss, collectionsUsed, needs, flat, createNode, newId };
 })();
