@@ -4,6 +4,21 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-01
 
+### Newsletter and final test pass (unified engine plan, phase 8)
+- **Database** (`supabase/upgrade-2026-12-newsletter.sql`, applied to production as migration `newsletter_subscribers`):
+  - `newsletter_subscribers` table: email, status, the page it came from, and when consent was given. Admins only.
+  - `subscribe_newsletter(email, page)` for visitors: checks the address, records consent, is idempotent, and refuses more than 30 sign-ups a minute.
+  - 10 checks in `supabase/tests/newsletter_test.sql`.
+  - The plan said the Edge Function would store sign-ups; a database function, like the contact form's, was used instead, so the payment function didn't need redeploying.
+- **Newsletter section** in the builder (Marketing; also allowed inside Columns): email field, a consent tick box visitors must tick, and a thank-you message.
+- **Admin → Customer Care → Newsletter:** the list of sign-ups, Export CSV, unsubscribe, and remove on request.
+- **Fix:** `page.html` now handles functions that return no content.
+- **Full test pass:**
+  - All SQL suites, all 11 browser suites and the engine unit tests pass.
+  - The payment function's Deno tests pass, 9 of 9 (code unchanged).
+  - Live smoke test of all pages.
+- **Tests:** `tests/browser/newsletter.test.js` (8 checks).
+
 ### Site-wide theme and navigation, Pages screen on versioned drafts (unified engine plan, phase 7)
 - **Theme Settings** (`admin/site-globals.js`; the menu item is no longer "Soon"):
   - The 16 colour roles, the heading and body fonts, and the button corners (square, rounded or pill).

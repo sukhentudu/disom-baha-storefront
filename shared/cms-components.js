@@ -181,6 +181,13 @@
       fields: [F.area("heading", "Heading"), F.area("text", "Text"), ...buttonFields()],
       render: (p, ctx) => `<div class="cms-cta"><div><h2${ed(ctx, "heading")}>${rich(p.heading)}</h2>${p.text ? `<p${ed(ctx, "text")}>${rich(p.text)}</p>` : ""}</div>${button(ctx, p)}</div>`,
     },
+    newsletter: {
+      label: "Newsletter", category: "Marketing", icon: "mail",
+      defaults: { heading: "Plant tips in your *inbox*", text: "One short email a month: care tips, new arrivals and offers.", buttonLabel: "Subscribe", consent: "I agree to receive emails from Disom Baha and can unsubscribe at any time.", success: "Thank you! You're subscribed." },
+      fields: [F.area("heading", "Heading"), F.area("text", "Text"), F.text("buttonLabel", "Button text"), F.area("consent", "Consent line (visitors must tick it)", { rows: 2 }), F.text("success", "Thank-you message")],
+      // Sign-ups are stored with subscribe_newsletter() (email, consent time, page).
+      render: (p, ctx) => `<div class="cms-newsletter"><div class="cms-newsletter-copy">${heading(ctx, p)}${p.text ? `<p${ed(ctx, "text")}>${rich(p.text)}</p>` : ""}</div><form class="cms-newsletter-form" data-cms-newsletter data-success="${esc(p.success || "Thank you!")}" novalidate><label class="cms-newsletter-email"><span class="sr-only">Email address</span><input type="email" name="email" required maxlength="200" autocomplete="email" placeholder="you@example.com"></label><button class="button button-dark" type="submit"${ed(ctx, "buttonLabel")}>${esc(p.buttonLabel || "Subscribe")}</button><label class="cms-consent"><input type="checkbox" name="consent" required> <span${ed(ctx, "consent")}>${esc(p.consent)}</span></label><p class="cms-form-status" role="status" aria-live="polite"></p></form></div>`,
+    },
     "promo-banner": {
       label: "Promotional banner", category: "Marketing", icon: "tag",
       defaults: { badge: "Limited offer", heading: "Gift a plant this *season*", text: "Free care guide with every gift order.", image: "", imageAlt: "", tone: "primary", startDate: "", endDate: "", buttonLabel: "Shop gifts", buttonLink: "index.html?tag=gift#shop", buttonStyle: "solid" },
@@ -390,7 +397,7 @@
     return node;
   }
   // Blocks that can go inside Columns and Grid.
-  const CHILD_TYPES = ["heading", "text", "image", "button", "video", "spacer", "features", "faq", "cta", "contact-form"];
+  const CHILD_TYPES = ["heading", "text", "image", "button", "video", "spacer", "features", "faq", "cta", "contact-form", "newsletter"];
 
   window.DisomCMS = { bindType, ANCHOR_RE, COMPONENTS, STYLE_FIELDS, DEVICES, CHILD_TYPES, esc, rich, safeLink, safeImage, renderNode, renderPage, pageCss, collectionsUsed, needs, flat, createNode, newId };
 })();

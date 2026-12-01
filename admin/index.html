@@ -20,6 +20,7 @@
   <script src="catalog-admin.js" defer></script>
   <script src="media.js" defer></script>
   <script src="site-globals.js" defer></script>
+  <script src="newsletter.js" defer></script>
   <script src="../shared/cms-components.js" defer></script>
   <script src="../shared/editor-engine.js" defer></script>
   <script src="../shared/editor-inspector.js" defer></script>
@@ -97,7 +98,7 @@
         <a href="#theme" data-nav="theme"><i data-icon="palette"></i><span class="nav-label">Theme Settings</span></a>
         <a href="#seo" data-nav="seo"><i data-icon="search"></i><span class="nav-label">SEO</span></a>
         <a href="#api" data-nav="api"><i data-icon="link"></i><span class="nav-label">API &amp; Integrations</span></a>
-        <details class="nav-grp" data-grp="care"><summary><i data-icon="chat"></i><span class="nav-label">Customer Care</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#messages" data-nav="messages"><span class="nav-label">Messages</span> <span class="nav-badge" id="badge-messages" hidden></span></a><a href="#chat" data-nav="chat"><span class="nav-label">Live chat</span> <span class="nav-badge" id="badge-chat" hidden></span></a></div></details>
+        <details class="nav-grp" data-grp="care"><summary><i data-icon="chat"></i><span class="nav-label">Customer Care</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#messages" data-nav="messages"><span class="nav-label">Messages</span> <span class="nav-badge" id="badge-messages" hidden></span></a><a href="#chat" data-nav="chat"><span class="nav-label">Live chat</span> <span class="nav-badge" id="badge-chat" hidden></span></a><a href="#newsletter" data-nav="newsletter"><span class="nav-label">Newsletter</span></a></div></details>
         <details class="nav-grp" data-grp="users"><summary><i data-icon="users"></i><span class="nav-label">Users &amp; Roles</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#team" data-nav="team"><span class="nav-label">Users &amp; permissions</span></a><a href="#security" data-nav="security"><span class="nav-label">Security &amp; profile</span></a></div></details>
         <a href="#home-history" data-nav="home-history"><i data-icon="send"></i><span class="nav-label">Publish Manager</span></a>
         <details class="nav-grp" data-grp="insights"><summary><i data-icon="chart"></i><span class="nav-label">Insights</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#analytics" data-nav="analytics"><span class="nav-label">Website analytics</span></a><a href="#uptime" data-nav="uptime"><span class="nav-label">System health</span></a><a href="#roadmap" data-nav="roadmap"><span class="nav-label">Platform roadmap</span></a></div></details>
@@ -298,6 +299,12 @@
           </form>
           <div class="globals-preview"><div class="globals-preview-bar">Preview of your draft <div class="seg" role="group" aria-label="Preview size"><button type="button" data-g-device="desktop" class="is-active" title="Desktop"><i data-icon="monitor"></i></button><button type="button" data-g-device="tablet" title="Tablet"><i data-icon="file"></i></button><button type="button" data-g-device="mobile" title="Phone"><i data-icon="phone"></i></button></div></div><div class="bw-canvas" data-device="desktop"><iframe id="nav-preview" title="Website preview with the draft navigation"></iframe></div></div>
         </div>
+      </section>
+
+      <section class="panel" data-section="newsletter" hidden>
+        <header class="panel-head"><h1>Newsletter</h1><div class="head-actions"><span class="muted small" id="newsletter-count"></span><button class="btn btn-primary" type="button" id="newsletter-export">Export CSV</button></div></header>
+        <p class="hint">People who signed up through a Newsletter section on your website, with the time they agreed. Export the list as a CSV file to send emails with any email service (for example Mailchimp or Brevo). Only send what they signed up for, and remove anyone who asks.</p>
+        <div class="card"><div id="newsletter-list"></div></div>
       </section>
 
       <section class="panel" data-section="roadmap" hidden>

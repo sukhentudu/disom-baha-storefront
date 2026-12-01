@@ -47,7 +47,9 @@ run -f upgrade-2026-12-overlays.sql
 } | run
 run -f upgrade-2026-12-media.sql
 run -f upgrade-2026-12-media.sql
-for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql; do
+run -f upgrade-2026-12-newsletter.sql
+run -f upgrade-2026-12-newsletter.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done
 # Every page the Website Builder can make passes the database's checks.
