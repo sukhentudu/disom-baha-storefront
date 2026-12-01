@@ -22,6 +22,8 @@ const rest = {
   posts: [{ slug: "watering", title: "How to water", meta_line: "PLANT CARE", image: img("post"), excerpt: "Less is more." }],
   reviews: [{ author_name: "Asha", city: "Ranchi", rating: 5, body: "Arrived healthy and green." }],
 };
+// Clicks a library item whichever left tab it is on.
+const addBlock = (p, type) => p.evaluate((t) => document.querySelector(`.bw-left [data-component="${t}"]`).click(), type);
 let passed = 0;
 function check(cond, what) {
   if (!cond) throw new Error(`FAILED: ${what}`);
@@ -70,17 +72,17 @@ async function fakeRest(context, published = {}, sent = []) {
   await frame.locator(".cms-status").waitFor();
 
   // ── Library ──
-  const lib = await page.$$eval("#bw-library [data-component]", (l) => l.map((x) => x.dataset.component));
+  const lib = await page.$$eval(".bw-left [data-component]", (l) => l.map((x) => x.dataset.component));
   check(["columns", "grid", "product-slider", "featured-products", "collection-grid", "blog-grid", "contact-form", "promo-banner"].every((t) => lib.includes(t)), `the library has the new sections (${lib.length} in all)`);
 
   // ── Columns with blocks inside ──
-  await page.click('#bw-library [data-component="columns"]');
+  await addBlock(page, "columns");
   await frame.locator(".cms-columns .cms-child").nth(1).waitFor();
   let d = await doc();
   check(d.sections[0].type === "columns" && d.sections[0].children.length === 2, "Columns arrives with two blocks inside");
   check(!d.sections[0].children[0].style, "blocks inside a container carry no section spacing");
   // The columns block is selected: clicking a block type adds it inside.
-  await page.click('#bw-library [data-component="button"]');
+  await addBlock(page, "button");
   d = await doc();
   check(d.sections[0].children.length === 3 && d.sections[0].children[2].type === "button", "with Columns selected, a clicked block goes inside it");
   // Dropping onto the columns from the library puts the block inside, at the pointer.
@@ -118,15 +120,15 @@ async function fakeRest(context, published = {}, sent = []) {
   check(true, "a nested block edits like any other");
   await page.click('[data-bw-tab="layers"]');
   check(await page.$$eval("#bw-layers .layer.depth-1", (l) => l.length) === 4, "Layers shows the blocks indented under Columns");
-  await page.click('[data-bw-tab="add"]');
+  await page.click('[data-bw-tab="components"]');
 
   // ── Grid ──
-  await page.click('#bw-library [data-component="grid"]');
+  await addBlock(page, "grid");
   await frame.locator(".cms-grid .cms-layout.cms-c3").waitFor();
   check(true, "Grid draws three columns");
 
   // ── Shop and content sections ──
-  for (const t of ["product-slider", "featured-products", "collection-grid", "blog-grid", "testimonials", "promo-banner", "contact-form", "category-grid"]) await page.click(`#bw-library [data-component="${t}"]`);
+  for (const t of ["product-slider", "featured-products", "collection-grid", "blog-grid", "testimonials", "promo-banner", "contact-form", "category-grid"]) await addBlock(page, t);
   await frame.locator(".cms-slider .cms-product").nth(4).waitFor();
   check(await frame.locator(".cms-slider .cms-product").count() === 5, "Product slider shows the products in a scrolling row");
   check(await frame.locator(".cms-products-featured .cms-product").count() === 2, "Featured products shows only featured plants");
@@ -142,7 +144,9 @@ async function fakeRest(context, published = {}, sent = []) {
 
   // Category showcase layouts.
   await frame.locator("section.cms-category-grid").click({ position: { x: 4, y: 4 } });
-  await page.selectOption('#bw-content [data-field="props.layout"]', "circles");
+  await page.click('[data-bw-tab="layout"]');
+  await page.selectOption('#bw-layout [data-field="props.layout"]', "circles");
+  await page.click('[data-bw-tab="content"]');
   await frame.locator(".cms-cat-circles").waitFor();
   check((await frame.locator(".cms-cat-circles .cms-category").count()) === 1, "Category showcase: round photos of the main categories");
 
@@ -154,20 +158,23 @@ async function fakeRest(context, published = {}, sent = []) {
 
   // ── New style fields ──
   await page.click('[data-bw-tab="style"]');
-  const styleKeys = await page.$$eval("#bw-style [data-style]", (l) => l.map((x) => x.dataset.style));
+  const styleKeys = await page.$$eval("#bw-style [data-style], #bw-layout [data-style]", (l) => l.map((x) => x.dataset.style));
   check(["padX", "marginTop", "font", "weight", "minHeight", "border", "shadow"].every((k) => styleKeys.includes(k)), "Style has spacing, typography, size, border and shadow controls");
   await page.selectOption('#bw-style [data-style="ink"]', "custom");
   await page.waitForSelector('#bw-style [data-style="inkColor"]');
   check(true, "a custom text colour shows a colour picker");
-  await page.selectOption('#bw-style [data-style="minHeight"]', "md");
+  await page.click('[data-bw-tab="layout"]');
+  await page.selectOption('#bw-layout [data-style="minHeight"]', "md");
+  await canvas().waitForFunction(() => /min-height:400px/.test(document.getElementById("cms-styles").textContent));
   const css = await canvas().evaluate(() => document.getElementById("cms-styles").textContent);
-  check(/min-height:400px/.test(css) && /--cms-ink:#/.test(css), "style choices become page CSS");
+  check(/min-height:400px/.test(css) && /--cms-ink:#/.test(css), `style choices become page CSS (${css.slice(-300)})`);
   await page.click('[data-bw-tab="content"]');
   if (shots) await page.screenshot({ path: `${shots}/components.png` });
 
   // ── Publish and view as a visitor ──
-  await page.click('[data-bw-tab="page"]');
+  await page.click("#bw-page-settings");
   await page.fill('#bw-page [data-seo="description"]', "Shop the look.");
+  await page.keyboard.press("Escape");
   await page.click("#bw-publish");
   await page.waitForFunction(() => /Published/.test(document.querySelector("#bw-save-state").textContent));
   const published = await page.evaluate(() => window.__fakeSupabase.tables.cms_pages[0].published);

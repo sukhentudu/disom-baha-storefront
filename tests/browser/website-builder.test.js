@@ -18,6 +18,8 @@ const products = [
   { id: "monstera", name: "Monstera", price: 899, image: "https://example.com/monstera.jpg", categories: ["indoor"], tags: ["gift"], is_featured: false, is_active: true, sort_order: 2 },
 ];
 const seed = `window.__fakeSupabase.tables = { products: ${JSON.stringify(products)}, site_settings: [{ id: "s1", key: "hero_note", value: "Picked with care." }] };`;
+// Clicks a library item whichever left tab it is on.
+const addBlock = (p, type) => p.evaluate((t) => document.querySelector(`.bw-left [data-component="${t}"]`).click(), type);
 let passed = 0;
 function check(cond, what) {
   if (!cond) throw new Error(`FAILED: ${what}`);
@@ -84,7 +86,7 @@ async function fakeRest(context, published = {}) {
   check(true, "product sections show the shop's products");
 
   // ── Library: click to add, drag to drop ──
-  await page.click('#bw-library [data-component="heading"]');
+  await addBlock(page, "heading");
   await page.waitForFunction(() => window.cmsBuilder.state.doc.sections.length === 6);
   check((await page.evaluate(() => window.cmsBuilder.state.doc.sections[1].type)) === "heading", "clicking a library item adds it after the selected section");
   // A drop on the canvas arrives as the canvas's "drop" message (the same message a real drag sends).
@@ -99,7 +101,7 @@ async function fakeRest(context, published = {}) {
   await page.waitForFunction(() => window.cmsBuilder.state.doc.sections.length === 7);
   check((await page.evaluate(() => window.cmsBuilder.state.doc.sections[0].type)) === "spacer", "dragging a section onto the top of the page puts it first");
   await page.fill("#bw-search", "faq");
-  check((await page.$$eval("#bw-library [data-component]", (l) => l.map((x) => x.dataset.component))).join() === "faq", "the library search filters sections");
+  check((await page.$$eval(".bw-left [data-component]", (l) => l.map((x) => x.dataset.component))).join() === "faq", "the library search filters sections");
   await page.fill("#bw-search", "");
 
   // ── Select on the canvas, edit in the property panel ──
@@ -110,7 +112,9 @@ async function fakeRest(context, published = {}) {
   await heading.fill("Grown with *care* in Jharkhand");
   await frame.locator("section.cms-hero h1 em", { hasText: "care" }).waitFor();
   check(true, "a property change shows on the canvas at once, with the *accent* style");
-  await page.selectOption('#bw-content [data-field="props.layout"]', "center");
+  await page.click('[data-bw-tab="layout"]');
+  await page.selectOption('#bw-layout [data-field="props.layout"]', "center");
+  await page.click('[data-bw-tab="content"]');
   await frame.locator(".cms-hero.cms-layout-center, .cms-hero .cms-hero-center, .cms-hero [class*=center]").first().waitFor().catch(() => {});
   check((await page.evaluate(() => window.cmsBuilder.state.doc.sections.find((n) => n.type === "hero").props.layout)) === "center", "select fields change the layout");
 
@@ -156,15 +160,17 @@ async function fakeRest(context, published = {}) {
   await page.waitForTimeout(350);
   const phoneWidth = Math.round(await page.$eval("#builder-frame", (f) => f.getBoundingClientRect().width));
   check(phoneWidth === 390, `the phone preview is 390px wide (${phoneWidth})`);
-  check((await page.$eval("#bw-style .seg .is-active", (b) => b.dataset.styleDevice)) === "mobile", "the style panel follows the preview size");
-  await page.check('#bw-style [data-style="hide"]');
+  await page.click('[data-bw-tab="responsive"]');
+  check((await page.$eval("#bw-responsive .seg .is-active", (b) => b.dataset.styleDevice)) === "mobile", "the Responsive tab follows the preview size");
+  await page.check('#bw-responsive [data-style="hide"]');
   check((await page.evaluate(() => window.cmsBuilder.state.doc.sections.find((n) => n.type === "hero").style.mobile.hide)) === true, "a section can be hidden on phones only");
   await page.click('[data-device="desktop"]');
   await page.click('[data-bw-tab="content"]');
 
   // ── Page settings, saving, publishing ──
-  await page.click('[data-bw-tab="page"]');
+  await page.click("#bw-page-settings");
   await page.fill('#bw-page [data-seo="description"]', "Who we are and how we grow our plants.");
+  await page.keyboard.press("Escape");
   await page.click("#bw-save");
   await page.waitForFunction(() => /Draft saved/.test(document.querySelector("#bw-save-state").textContent));
   const saved = await draft();
@@ -174,7 +180,7 @@ async function fakeRest(context, published = {}) {
   // Saved sections.
   await frame.locator("section.cms-hero").click({ position: { x: 5, y: 5 } });
   await page.click("#bw-save-section");
-  await page.click('[data-bw-tab="saved"]');
+  await page.click('.bw-left [data-bw-tab="saved"]');
   await page.waitForSelector('#bw-saved [data-saved]');
   check((await tables()).cms_sections[0].name === "Green banner", "a section can be saved for reuse");
   await page.click("#bw-saved [data-saved]");
@@ -195,7 +201,7 @@ async function fakeRest(context, published = {}) {
   check(after.cms_pages[0].status === "published" && after.cms_versions.length === 1, "Publish makes the page live and keeps version 1");
 
   // Versions.
-  await page.click('[data-bw-tab="page"]');
+  await page.click("#bw-page-settings");
   await page.click("#bw-versions");
   await page.waitForSelector("#versions-dialog[open] [data-restore]");
   check((await page.textContent("#versions-list")).includes("Version 1"), "Version history lists the published versions");

@@ -230,6 +230,11 @@
     },
   };
 
+  // Fields that arrange a section (rather than say something) go on the inspector's Layout tab.
+  const LAYOUT_KEYS = ["layout", "side", "columns", "ratio", "gap", "valign", "stack", "perView", "size", "line", "level", "tone"];
+  Object.values(COMPONENTS).forEach((def) => def.fields.forEach((f) => { if (!f.tab) f.tab = LAYOUT_KEYS.includes(f.key) ? "layout" : "content"; }));
+  const ANCHOR_RE = /^[a-z][a-z0-9-]{0,39}$/;
+
   function layoutHtml(p, ctx, kids, kind) {
     const cols = Math.max(2, Math.min(6, Number(p.columns) || 2));
     const cls = [`cms-layout`, `cms-layout-${kind}`, `cms-c${cols}`, `cms-gap-${["sm", "md", "lg"].includes(p.gap) ? p.gap : "md"}`, `cms-v-${["top", "center", "bottom"].includes(p.valign) ? p.valign : "top"}`, `cms-stack-${["mobile", "tablet", "never"].includes(p.stack) ? p.stack : "mobile"}`];
@@ -339,7 +344,8 @@
     const props = { ...def.defaults, ...(node.props || {}) };
     const kids = def.container ? (node.children || []).map((child) => renderNode(child, { ...ctx, nested: true })).join("") : "";
     const tag = ctx.nested ? "div" : "section";
-    return `<${tag} class="cms-node cms-${esc(node.type)}${ctx.nested ? " cms-child" : ""}${def.container ? " cms-container" : ""}${node.hidden ? " is-hidden-node" : ""}" data-node="${id}"><div class="cms-inner">${def.render(props, ctx, kids)}</div></${tag}>`;
+    const anchor = ANCHOR_RE.test(String(node.props?.anchorId || "")) ? ` id="${node.props.anchorId}"` : "";
+    return `<${tag}${anchor} class="cms-node cms-${esc(node.type)}${ctx.nested ? " cms-child" : ""}${def.container ? " cms-container" : ""}${node.hidden ? " is-hidden-node" : ""}" data-node="${id}"><div class="cms-inner">${def.render(props, ctx, kids)}</div></${tag}>`;
   }
 
   const renderPage = (doc, ctx = {}) => (doc.sections || []).map((n) => renderNode(n, ctx)).join("");
@@ -372,5 +378,5 @@
   // Blocks that can go inside Columns and Grid.
   const CHILD_TYPES = ["heading", "text", "image", "button", "video", "spacer", "features", "faq", "cta", "contact-form"];
 
-  window.DisomCMS = { COMPONENTS, STYLE_FIELDS, DEVICES, CHILD_TYPES, esc, rich, safeLink, safeImage, renderNode, renderPage, pageCss, collectionsUsed, needs, flat, createNode, newId };
+  window.DisomCMS = { ANCHOR_RE, COMPONENTS, STYLE_FIELDS, DEVICES, CHILD_TYPES, esc, rich, safeLink, safeImage, renderNode, renderPage, pageCss, collectionsUsed, needs, flat, createNode, newId };
 })();
