@@ -52,7 +52,8 @@ A CMS, visual builder, visual editor and headless content API are being added as
 | 3. Admin dashboard | Unified six-workspace layout, dashboard, Content API page and roadmap done; page manager and media manager pending |
 | 4. Website Builder | Done: pages list, drag-and-drop builder, 14 sections, per-device styles, saved sections, undo/redo, preview, publish, versions; public `page.html?p=` |
 | 5. Live Visual Editor | Done for `data-c` text, photos and links on the storefront pages; builder pages open in the builder |
-| 6–10 | Not started (media library, navigation/theme, scheduling and clean URLs, content models) |
+| Unified engine (1 Dec) | One shared engine (`shared/editor-engine.js`, `shared/editor-inspector.js`) behind the Website Builder and the Live Visual Editor; storefront pages edited through overlays (draft-first, versions, rollback); Media Library; Theme Settings and Navigation; newsletter sign-ups. Plan: owner's doc "DISOM BAHA — Unified Visual Editing Engine: Audit and Plan". |
+| Next | Catalogue on the storefront (was-price, galleries, category/collection pages), scheduled publishing, clean page addresses, headless content models |
 
 Second brief (29 Nov) reconciled: keep existing CMS table names and add only missing ones (media, categories, collections, extra page columns); keep the current homepage live until the builder reproduces it; split `policies.html` into separate CMS pages once the owner approves the text; handover docs live in `docs/ai-handover-system/`.
 

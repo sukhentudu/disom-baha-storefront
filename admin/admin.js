@@ -1822,7 +1822,8 @@ const ROADMAP = [
   ["Done", "Navigation, header, footer, theme", "Announcement strip, extra menu links, footer links and copyright; site-wide colours, fonts and button corners with a readability check; live preview, drafts, publish and history."],
   ["Planned", "Publishing, versions, scheduling", "Preview, broken-link and missing-image checks, version history with restore, scheduled publishing, clean page addresses."],
   ["Planned", "Headless content models", "Structured content types (FAQs, testimonials, plant care guides) with drafts and versions, exposed through the content API."],
-  ["Later", "Discounts, shipping zones, GST, newsletters", "Business features that touch checkout or need an email service. Each needs its own design and approval."],
+  ["Done", "Newsletter sign-ups", "Newsletter section for builder pages, consent recorded, flood protection, list with CSV export, unsubscribe and remove."],
+  ["Later", "Discounts, shipping zones, GST, sending newsletters", "Business features that touch checkout or need an email service. Each needs its own design and approval."],
   ["Not planned", "GraphQL, API keys with rate limits, staging environments", "Not needed for one shop; staging and per-key limits need paid Supabase plans. The REST content API covers the website and a future app."]
 ];
 

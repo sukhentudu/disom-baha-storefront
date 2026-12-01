@@ -32,7 +32,8 @@
       body: body ? JSON.stringify(body) : undefined,
     });
     if (!res.ok) throw new Error(`Content could not be loaded (${res.status})`);
-    return res.json();
+    const text = await res.text(); // a function with no result answers with an empty body
+    return text ? JSON.parse(text) : null;
   };
 
   // Loads only the shop data the page's sections use (or everything, in the builder).
@@ -67,6 +68,22 @@
         track?.scrollBy({ left: Number(btn.dataset.slide) * track.clientWidth * 0.8, behavior: "smooth" });
       }));
     });
+    root.querySelectorAll("form[data-cms-newsletter]").forEach((form) => form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = form.querySelector(".cms-form-status");
+      const email = String(new FormData(form).get("email") || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { status.textContent = "Please enter your email address."; return; }
+      if (!form.consent.checked) { status.textContent = "Please tick the box to agree to receive emails."; return; }
+      const button = form.querySelector("button[type=submit]");
+      button.disabled = true;
+      status.textContent = "Signing you up…";
+      try {
+        await api("rpc/subscribe_newsletter", { p_email: email, p_source: `page.html${location.search}`.slice(0, 80).toLowerCase() });
+        form.reset();
+        status.textContent = form.dataset.success || "Thank you!";
+      } catch { status.textContent = "Sorry, that didn't work. Please try again in a minute."; }
+      finally { button.disabled = false; }
+    }));
     root.querySelectorAll("form[data-cms-contact]").forEach((form) => form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const status = form.querySelector(".cms-form-status");
