@@ -361,6 +361,7 @@
     CMS, engine, esc, resolveImage, toast,
     panes: { content: $("#ve-content"), style: $("#ve-style"), layout: $("#ve-layout"), responsive: $("#ve-responsive"), advanced: $("#ve-advanced") },
     upload: (file) => uploadImage(file, "pages"),
+    pickMedia: () => window.DisomMedia?.pick(),
     onDevice: (d) => setDevice(d),
     liveProps: (node) => (node.type?.startsWith("bind-") && node.props?.target && !node.props.target.startsWith("section:") ? { value: draftValue(node.props.target) } : {}),
     contentNote: (node) => {

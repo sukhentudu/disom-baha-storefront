@@ -279,6 +279,7 @@
     CMS, engine, esc, resolveImage, toast,
     panes: { content: $("#bw-content"), layout: $("#bw-layout"), style: $("#bw-style"), responsive: $("#bw-responsive"), advanced: $("#bw-advanced") },
     upload: (file) => uploadImage(file, "pages"),
+    pickMedia: () => window.DisomMedia?.pick(),
     onDevice: (d) => setDevice(d),
   });
   const selectedNode = () => engine.selectedNode();

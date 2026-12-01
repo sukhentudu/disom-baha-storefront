@@ -4,6 +4,20 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-01
 
+### Media Library (unified engine plan, phase 6)
+- **Database** (`supabase/upgrade-2026-12-media.sql`, applied to production as migration `cms_media_library`; approved change 4):
+  - `cms_media` table: one row per image, with address, alt text, folder, size and type. Admins only; changes are audited.
+  - `cms_media_usage(url)` lists every place an image is used: builder pages, overlays, saved sections, globals, page text, products and extra photos, categories, collections, journal posts and homepage slides.
+  - 17 checks in `supabase/tests/media_test.sql`.
+- **Admin → Media Library** (`admin/media.js`; the menu item is no longer "Soon"):
+  - A grid with folder filter and search.
+  - Upload by button or drag and drop.
+  - A details dialog with alt text, folder, the copyable address, size, "where it's used", and delete (warns when the image is used).
+  - "Find older uploads" lists images uploaded before the library existed.
+- **Every admin upload** (products, categories, pages, slides…) is resized to at most 2000 px, converted to WebP in the browser, and listed in the library.
+- **Media picker** ("Media library" button on image fields) in both the Website Builder and the Visual Editor.
+- **Tests:** `tests/browser/media-library.test.js` (19 checks). The admin shell now has 26 screens, and the test stand-in has a small file store.
+
 ### Live Visual Editor on the shared engine, storefront overlays (unified engine plan, phase 5)
 - **Database** (`supabase/upgrade-2026-12-overlays.sql`, applied to production as migration `cms_overlays_and_revisions`; approved changes 1, 2 and 5):
   - `cms_pages.kind` (`page` or `overlay`) and `target_path` (one overlay per storefront page).

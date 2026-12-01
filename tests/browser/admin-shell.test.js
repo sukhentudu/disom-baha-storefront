@@ -68,7 +68,7 @@ async function openSignedIn(context) {
 
   // Every screen opens through the menu, with the right page name and no errors.
   const targets = await page.$$eval(".sidebar-nav a[data-nav]", (els) => els.map((e) => ({ nav: e.dataset.nav, label: e.querySelector(".nav-label").textContent.trim() })));
-  check(targets.length === 25, "25 working screens in the menu (19 existing + API + Roadmap + Categories + Collections + Website Builder + Visual Editor)");
+  check(targets.length === 26, "26 working screens in the menu (19 existing + API + Roadmap + Categories + Collections + Website Builder + Visual Editor + Media Library)");
   for (const t of targets) {
     await page.evaluate((nav) => { const link = document.querySelector(`.sidebar-nav a[data-nav="${nav}"]`); const g = link.closest("details"); if (g) g.open = true; link.click(); }, t.nav);
     await page.waitForSelector(`[data-section="${t.nav}"]:not([hidden])`);

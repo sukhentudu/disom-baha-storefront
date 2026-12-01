@@ -694,6 +694,8 @@ function slugify(text) {
 
 async function uploadImage(file, folder) {
   if (!file) return "";
+  // Resized, converted to WebP and listed in the Media Library (admin/media.js).
+  if (window.DisomMedia) return window.DisomMedia.upload(file, folder);
   if (file.size > 5 * 1024 * 1024) throw new Error("Please choose an image under 5 MB.");
   const extension = ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" })[file.type];
   if (!extension) throw new Error("Please choose a PNG, JPG or WebP image.");
@@ -1778,7 +1780,7 @@ const ROADMAP = [
   ["Done", "Website Builder", "Create pages, drag-and-drop sections from a component library, property panel, desktop/tablet/mobile styles, undo/redo, templates, saved sections, preview, publish and version history."],
   ["Done", "Live visual editor", "Open the real storefront, click any text, photo or button link and edit it with instant preview, undo/redo and Publish changes."],
   ["Next", "Categories & collections, product images", "Database and admin screens done: Categories (nested), Collections (hand-picked or by rule), product status, SKU, was-price, tags, SEO and extra photos. Next: show them on the storefront."],
-  ["Planned", "Media library", "Upload, folders, alt text, sizes, usage check before delete, automatic resize and WebP before upload."],
+  ["Done", "Media library", "Upload (drag and drop), folders, alt text, sizes, “where it's used” check before delete, automatic resize and WebP before upload, picker in both editors."],
   ["Planned", "Navigation, header, footer, theme", "Menus and footer columns, global colours, fonts, buttons, spacing, with preview before publishing."],
   ["Planned", "Publishing, versions, scheduling", "Preview, broken-link and missing-image checks, version history with restore, scheduled publishing, clean page addresses."],
   ["Planned", "Headless content models", "Structured content types (FAQs, testimonials, plant care guides) with drafts and versions, exposed through the content API."],
