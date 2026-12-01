@@ -18,6 +18,7 @@
   <script src="admin.js" defer></script>
   <script src="homepage-admin.js" defer></script>
   <script src="catalog-admin.js" defer></script>
+  <script src="media.js" defer></script>
   <script src="../shared/cms-components.js" defer></script>
   <script src="../shared/editor-engine.js" defer></script>
   <script src="../shared/editor-inspector.js" defer></script>
@@ -89,7 +90,7 @@
         <details class="nav-grp" data-grp="products"><summary><i data-icon="box"></i><span class="nav-label">Products</span><span class="grp-badge" hidden></span><i data-icon="chevronDown" class="icon chev"></i></summary><div class="nav-sub"><a href="#products" data-nav="products"><span class="nav-label">Products &amp; inventory</span></a><a href="#orders" data-nav="orders"><span class="nav-label">Orders</span> <span class="nav-badge" id="badge-orders" hidden></span></a><a href="#customers" data-nav="customers"><span class="nav-label">Customers</span></a><a href="#reviews" data-nav="reviews"><span class="nav-label">Reviews</span> <span class="nav-badge" id="badge-reviews" hidden></span></a></div></details>
         <a href="#categories" data-nav="categories"><i data-icon="tag"></i><span class="nav-label">Categories</span></a>
         <a href="#collections" data-nav="collections"><i data-icon="layers"></i><span class="nav-label">Collections</span></a>
-        <a href="#roadmap" class="nav-soon" data-soon><i data-icon="image"></i><span class="nav-label">Media Library</span><span class="soon-chip">Soon</span></a>
+        <a href="#media" data-nav="media"><i data-icon="image"></i><span class="nav-label">Media Library</span></a>
         <a href="#roadmap" class="nav-soon" data-soon><i data-icon="menu"></i><span class="nav-label">Navigation</span><span class="soon-chip">Soon</span></a>
         <a href="#content" data-nav="content"><i data-icon="pen"></i><span class="nav-label">Blog &amp; Content</span></a>
         <a href="#roadmap" class="nav-soon" data-soon><i data-icon="palette"></i><span class="nav-label">Theme Settings</span><span class="soon-chip">Soon</span></a>
@@ -150,7 +151,7 @@
             <div class="card preview-card"><div class="card-head"><h2><i data-icon="monitor"></i>Live Storefront Preview</h2><a class="icon-btn" href="../index.html" target="_blank" rel="noopener" aria-label="Open the storefront"><i data-icon="external"></i></a></div>
               <div class="live-preview"><iframe id="dash-preview" title="Live storefront preview" loading="lazy" tabindex="-1"></iframe></div></div>
             <div class="qa-block"><h2 class="qa-title"><i data-icon="activity"></i>Quick Actions</h2><div class="quick-actions">
-              <a class="qa" href="#products" data-quick="add-product"><i data-icon="plusSquare"></i><span>Add Product</span></a><a class="qa" href="#builder"><i data-icon="builder"></i><span>Build Page</span></a><a class="qa" href="#visual-editor"><i data-icon="cursor"></i><span>Edit Website</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="image"></i><span>Upload Media</span><span class="soon-chip">Soon</span></a>
+              <a class="qa" href="#products" data-quick="add-product"><i data-icon="plusSquare"></i><span>Add Product</span></a><a class="qa" href="#builder"><i data-icon="builder"></i><span>Build Page</span></a><a class="qa" href="#visual-editor"><i data-icon="cursor"></i><span>Edit Website</span></a><a class="qa" href="#media"><i data-icon="image"></i><span>Upload Media</span></a>
               <a class="qa" href="#collections" data-quick="add-collection"><i data-icon="tag"></i><span>Create Collection</span></a><a class="qa" href="#content"><i data-icon="file"></i><span>Write Blog</span></a><a class="qa is-soon" href="#roadmap"><i data-icon="palette"></i><span>Edit Theme</span><span class="soon-chip">Soon</span></a><a class="qa" href="#slider"><i data-icon="send"></i><span>Publish Updates</span></a>
             </div></div>
             <div class="card"><div class="card-head"><h2><i data-icon="clock"></i>Recent Activity</h2><a class="view-all" href="#home-history">View all <i data-icon="arrowRight"></i></a></div><div id="dash-activity"></div></div>
@@ -253,6 +254,13 @@
             </aside>
           </div>
         </div>
+      </section>
+
+      <section class="panel" data-section="media" hidden>
+        <header class="panel-head"><h1>Media Library</h1><label class="btn btn-primary file-btn">Upload images<input type="file" id="media-upload" accept="image/png,image/jpeg,image/webp" multiple></label></header>
+        <p class="hint">Every image on the website, in one place. Images are made smaller (at most 2000 px) and turned into WebP before upload, so pages load fast and the free storage lasts. Add a short description to each one: it helps visually impaired visitors and search engines.</p>
+        <div class="media-bar"><select id="media-folder" data-media-folders aria-label="Folder"></select><input type="search" id="media-search" placeholder="Search by description or name…" aria-label="Search images"><button class="btn btn-small" type="button" id="media-import">Find older uploads</button><span class="muted small" id="media-usage"></span></div>
+        <div class="media-drop" id="media-drop"><div class="media-grid" id="media-grid"></div><p class="media-drop-hint">Drop images anywhere here to upload them into the selected folder.</p></div>
       </section>
 
       <section class="panel" data-section="roadmap" hidden>
@@ -696,6 +704,32 @@
       <header class="modal-head"><h2>Version history</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
       <p class="hint">Every publish is saved. Restoring puts that version into the draft; the live page changes when you publish again.</p>
       <div id="versions-list" class="mini-list"></div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal-wide" id="media-dialog">
+    <form class="modal-body media-detail" id="media-form">
+      <header class="modal-head"><h2>Image details</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
+      <div class="media-detail-body">
+        <img id="media-preview" alt="">
+        <div class="media-detail-fields">
+          <label>Description (alt text) <small>What the image shows, in a few words</small><textarea name="alt" rows="2" maxlength="300"></textarea></label>
+          <label>Folder<input name="folder" list="media-folder-list" maxlength="40"></label>
+          <datalist id="media-folder-list"><option value="general"><option value="pages"><option value="products"><option value="categories"><option value="collections"><option value="slides"><option value="posts"></datalist>
+          <label>Address<span class="media-url-row"><input id="media-url" readonly><button class="btn btn-small" type="button" id="media-copy">Copy</button></span></label>
+          <p class="muted small" id="media-info"></p>
+          <div id="media-where"></div>
+        </div>
+      </div>
+      <footer class="modal-foot"><button class="btn btn-danger" type="button" id="media-delete">Delete</button><span></span><button class="btn" type="button" data-close>Close</button><button class="btn btn-primary" type="submit">Save</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal modal-wide" id="media-picker">
+    <div class="modal-body">
+      <header class="modal-head"><h2>Choose an image</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
+      <div class="media-bar"><select id="media-pick-folder" data-media-folders aria-label="Folder"></select><input type="search" id="media-pick-search" placeholder="Search…" aria-label="Search images"><label class="btn btn-small file-btn">Upload new<input type="file" id="media-pick-upload" accept="image/png,image/jpeg,image/webp" multiple></label></div>
+      <div class="media-grid media-grid-pick" id="media-pick-grid"></div>
     </div>
   </dialog>
 

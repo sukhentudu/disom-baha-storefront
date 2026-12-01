@@ -41,7 +41,13 @@ run -f upgrade-2026-11-catalog.sql
 } | run
 run -f upgrade-2026-12-overlays.sql
 run -f upgrade-2026-12-overlays.sql
-for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql; do
+# Journal posts and homepage slides (the media usage check looks in them), as in schema.sql.
+{ sed -n '/^create table if not exists public.posts (/,/^);/p' schema.sql
+  sed -n '/^create table if not exists public.hero_slides (/,/^);/p' schema.sql
+} | run
+run -f upgrade-2026-12-media.sql
+run -f upgrade-2026-12-media.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done
 # Every page the Website Builder can make passes the database's checks.

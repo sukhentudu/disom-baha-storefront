@@ -189,9 +189,31 @@
           state.writes.push({ table: "cms_pages", op: "rpc:restore", id: page.id, version: args.p_version });
           return ok(null);
         }
+        if (name === "cms_media_usage") {
+          const u = args.p_url || "";
+          const used = [];
+          (tables.cms_pages || []).forEach((p) => { if (JSON.stringify([p.draft, p.published]).includes(u)) used.push({ place: p.kind === "overlay" ? "Visual Editor" : "Website Builder page", label: p.title }); });
+          (tables.site_settings || []).forEach((r) => { if (String(r.value).includes(u)) used.push({ place: "Page text & photos", label: r.key }); });
+          (tables.products || []).forEach((r) => { if (r.image === u) used.push({ place: "Product photo", label: r.name }); });
+          return ok(u ? used : []);
+        }
         return ok([]);
       },
-      storage: { from: () => ({ upload: () => ok({}), getPublicUrl: () => ({ data: { publicUrl: "" } }), list: () => ok([]) }) },
+      // A tiny file store, enough for the Media Library (tests can seed state.files).
+      storage: { from: (bucket) => {
+        state.files = state.files || {};
+        return {
+          upload: (path, file, opts) => { state.files[path] = { size: file?.size ?? 0, type: opts?.contentType || file?.type || "" }; state.writes.push({ table: `storage:${bucket}`, op: "upload", path, type: state.files[path].type, size: state.files[path].size }); return ok({ path }); },
+          getPublicUrl: (path) => ({ data: { publicUrl: `https://example.supabase.co/storage/v1/object/public/${bucket}/${path}` } }),
+          list: (prefix = "") => {
+            const inside = Object.keys(state.files).filter((p) => (prefix ? p.startsWith(`${prefix}/`) : true)).map((p) => (prefix ? p.slice(prefix.length + 1) : p));
+            const folders = [...new Set(inside.filter((p) => p.includes("/")).map((p) => p.split("/")[0]))].map((name) => ({ name, id: null }));
+            const files = inside.filter((p) => !p.includes("/")).map((name) => ({ name, id: `f-${name}`, metadata: { size: state.files[`${prefix}/${name}`]?.size, mimetype: state.files[`${prefix}/${name}`]?.type } }));
+            return ok([...folders, ...files]);
+          },
+          remove: (paths) => { paths.forEach((p) => delete state.files[p]); state.writes.push({ table: `storage:${bucket}`, op: "remove", paths }); return ok(paths); },
+        };
+      } },
       functions: { invoke: () => ok(null) },
       channel: () => { const ch = { on: () => ch, subscribe: () => ch }; return ch; },
       removeChannel: () => {},
