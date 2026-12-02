@@ -18,7 +18,10 @@ function check(cond, what) {
 
 const css = fs.readFileSync(path.join(__dirname, "..", "..", "styles.css"), "utf8");
 const rootEnd = css.indexOf("}", css.indexOf(":root")) + 1;
-const body = css.slice(rootEnd);
+// The dark-mode token block (:root[data-theme="dark"]) is a token block too.
+const darkStart = css.indexOf(':root[data-theme="dark"]');
+const body = darkStart > 0 ? css.slice(rootEnd, darkStart) + css.slice(css.indexOf("}", darkStart) + 1) : css.slice(rootEnd);
+check(darkStart > 0 && (css.slice(darkStart, css.indexOf("}", darkStart)).match(/--color-[a-z-]+:/g) || []).length >= 20, "styles.css has a dark-mode token block with every role");
 const literals = body.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) || [];
 check(literals.length === 0, `no hard-coded colours outside :root in styles.css${literals.length ? ` (found ${literals.slice(0, 5).join(", ")})` : ""}`);
 const roles = ["--color-primary", "--color-on-primary", "--color-text", "--color-bg", "--color-surface", "--color-surface-alt", "--color-accent", "--color-border", "--color-text-muted"];

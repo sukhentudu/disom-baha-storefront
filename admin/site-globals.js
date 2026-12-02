@@ -14,7 +14,8 @@
     ["Backgrounds", [["bg", "Page background"], ["surface", "Cards and panels"], ["surface-alt", "Soft sage sections"], ["surface-warm", "Warm cream sections"], ["border", "Lines and borders"]]],
     ["Brand", [["primary", "Dark green: buttons, strong surfaces"], ["primary-deep", "Deepest green"], ["on-primary", "Text on dark green"], ["accent", "Accent (terracotta)"], ["accent-deep", "Accent details, ratings"], ["sage", "Sage accents"], ["sage-light", "Light sage fills"], ["footer-text", "Footer text"]]],
   ];
-  const g = { rows: {}, drafts: { theme: { tokens: {} }, header: {}, footer: {} }, defaults: {}, dirty: new Set(), timer: null };
+  const DARK_ROLES = [["bg", "Page background"], ["surface", "Cards and panels"], ["surface-alt", "Soft sections"], ["text", "Headings and main text"], ["text-soft", "Body text"], ["strong", "Buttons"], ["strong-surface", "Top strip and footer"], ["accent", "Accent"], ["border", "Lines and borders"]];
+  const g = { previewMode: "light", darkDefaults: {}, rows: {}, drafts: { theme: { tokens: {} }, header: {}, footer: {} }, defaults: {}, dirty: new Set(), timer: null };
   const clone = (v) => JSON.parse(JSON.stringify(v ?? {}));
   const HEX = /^#[0-9a-fA-F]{6}$/;
   // The same links shared/site-overlay.js will show (anything else is dropped there).
@@ -30,12 +31,14 @@
         const css = await fetch(new URL("../styles.css", location.href), { cache: "no-store" }).then((r) => r.text());
         const root = css.slice(css.indexOf(":root"), css.indexOf("}", css.indexOf(":root")));
         root.replace(/--color-([a-z-]+):\s*(#[0-9a-fA-F]{6})/g, (_, role, hex) => { g.defaults[role] = hex.toLowerCase(); return ""; });
+        const at = css.indexOf(':root[data-theme="dark"]');
+        if (at >= 0) css.slice(at, css.indexOf("}", at)).replace(/--color-([a-z-]+):\s*(#[0-9a-fA-F]{6})/g, (_, role, hex) => { g.darkDefaults[role] = hex.toLowerCase(); return ""; });
       } catch { /* Colour pickers then start black. */ }
     }
   }
 
   function writePreview() {
-    try { localStorage.setItem(PREVIEW_KEY, JSON.stringify(g.drafts)); } catch { /* The preview then shows the live site. */ }
+    try { localStorage.setItem(PREVIEW_KEY, JSON.stringify({ ...g.drafts, _previewMode: g.previewMode })); } catch { /* The preview then shows the live site. */ }
   }
   function frameFor(name) {
     const frame = $(`#${name}-preview`);
@@ -62,6 +65,14 @@
     form.headingFont.value = t.headingFont || "serif";
     form.bodyFont.value = t.bodyFont || "sans";
     form.buttonCorners.value = t.buttonCorners || "square";
+    form.darkMode.value = t.darkMode || "off";
+    $("#theme-dark-colours").hidden = !t.darkMode || t.darkMode === "off";
+    $("#theme-dark-colours").innerHTML = DARK_ROLES.map(([role, label]) => {
+      const value = HEX.test(t.darkTokens?.[role] || "") ? t.darkTokens[role] : g.darkDefaults[role] || "#000000";
+      const changed = HEX.test(t.darkTokens?.[role] || "") && t.darkTokens[role].toLowerCase() !== g.darkDefaults[role];
+      return `<div class="theme-row${changed ? " is-changed" : ""}"><input type="color" data-dark-role="${role}" value="${esc(value)}" aria-label="Dark mode: ${esc(label)}"><span class="grow"><strong>${esc(label)}</strong><code>${esc(value)}</code></span>${changed ? `<button class="btn-link" type="button" data-dark-reset="${role}">Original</button>` : ""}</div>`;
+    }).join("");
+    $$("[data-preview-mode]").forEach((b) => b.classList.toggle("is-active", b.dataset.previewMode === g.previewMode));
     renderContrast();
   }
 
@@ -178,16 +189,27 @@
         event.target.closest(".theme-row").querySelector("code").textContent = event.target.value;
         renderContrast();
       }
-      if (["headingFont", "bodyFont", "buttonCorners"].includes(event.target.name)) {
-        const def = { headingFont: "serif", bodyFont: "sans", buttonCorners: "square" }[event.target.name];
+      const darkRole = event.target.dataset.darkRole;
+      if (darkRole) {
+        t.darkTokens = t.darkTokens || {};
+        if (event.target.value.toLowerCase() === g.darkDefaults[darkRole]) delete t.darkTokens[darkRole]; else t.darkTokens[darkRole] = event.target.value.toLowerCase();
+        if (!Object.keys(t.darkTokens).length) delete t.darkTokens;
+        event.target.closest(".theme-row").querySelector("code").textContent = event.target.value;
+      }
+      if (["headingFont", "bodyFont", "buttonCorners", "darkMode"].includes(event.target.name)) {
+        const def = { headingFont: "serif", bodyFont: "sans", buttonCorners: "square", darkMode: "off" }[event.target.name];
         if (event.target.value === def) delete t[event.target.name]; else t[event.target.name] = event.target.value;
       }
       changed("theme", "theme");
     });
-    theme.addEventListener("change", (event) => { if (event.target.dataset.role) renderTheme(); });
+    theme.addEventListener("change", (event) => { if (event.target.dataset.role || event.target.dataset.darkRole || event.target.name === "darkMode") renderTheme(); });
     theme.addEventListener("click", (event) => {
       const reset = event.target.closest("[data-role-reset]");
       if (reset) { delete g.drafts.theme.tokens[reset.dataset.roleReset]; renderTheme(); changed("theme", "theme"); }
+      const darkReset = event.target.closest("[data-dark-reset]");
+      if (darkReset) { delete g.drafts.theme.darkTokens?.[darkReset.dataset.darkReset]; renderTheme(); changed("theme", "theme"); }
+      const mode = event.target.closest("[data-preview-mode]");
+      if (mode) { g.previewMode = mode.dataset.previewMode; renderTheme(); writePreview(); }
     });
     $("#theme-reset").addEventListener("click", () => {
       if (!window.confirm("Put every colour, font and corner back to the original design? (Saved as a draft; publish to make it live.)")) return;
