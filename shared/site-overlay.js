@@ -118,6 +118,7 @@
   const THEME_ROLES = ["text", "text-soft", "text-muted", "bg", "surface", "surface-alt", "surface-warm", "primary", "primary-deep", "on-primary", "accent", "accent-deep", "border", "sage", "sage-light", "footer-text"];
   const FONT_STACK = { serif: '"Playfair Display", Georgia, serif', sans: '"DM Sans", Arial, sans-serif' };
   const CORNERS = { square: "2px", rounded: "10px", pill: "999px" };
+  const DARK_ROLES = ["bg", "surface", "surface-alt", "text", "text-soft", "primary", "strong", "strong-surface", "accent", "border"];
 
   function themeCss(theme) {
     if (!theme) return "";
@@ -126,7 +127,9 @@
     if (theme.headingFont in FONT_STACK) d.push(`--serif:${FONT_STACK[theme.headingFont]}`);
     if (theme.bodyFont in FONT_STACK) d.push(`--sans:${FONT_STACK[theme.bodyFont]}`);
     if (theme.buttonCorners in CORNERS) d.push(`--radius-button:${CORNERS[theme.buttonCorners]}`);
-    return d.length ? `:root{${d.join(";")}}` : "";
+    // Dark mode colours the owner changed (Theme Settings → Dark mode).
+    const dark = Object.entries(theme.darkTokens || {}).filter(([role, value]) => DARK_ROLES.includes(role) && /^#[0-9a-fA-F]{6}$/.test(value)).map(([role, value]) => `--color-${role}:${value}`);
+    return `${d.length ? `:root{${d.join(";")}}` : ""}${dark.length ? `:root[data-theme="dark"]{${dark.join(";")}}` : ""}`;
   }
 
   // Remembers what the page had before, so a later version (or preview) can put it back.
@@ -138,6 +141,7 @@
     let sheet = root.getElementById("cms-theme");
     if (!sheet) { sheet = root.createElement("style"); sheet.id = "cms-theme"; root.head.append(sheet); }
     sheet.textContent = themeCss(globals?.theme);
+    window.DisomThemeMode?.apply(globals?.theme, globals?._previewMode ?? null);
     const header = globals?.header || {};
     const footer = globals?.footer || {};
     root.querySelectorAll(".announcement:not(.cms-preview-bar)").forEach((bar) => {
@@ -169,7 +173,7 @@
     });
   }
 
-  window.DisomOverlay = { css, applyCss, applyValues, selectorFor, markup, safeImage, safeLink, themeCss, applyGlobals, THEME_ROLES };
+  window.DisomOverlay = { css, applyCss, applyValues, selectorFor, markup, safeImage, safeLink, themeCss, applyGlobals, THEME_ROLES, DARK_ROLES };
 
   // ─── On the storefront ────────────────────────────────────────────────────
   if (/\/admin\//.test(location.pathname)) return;

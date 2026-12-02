@@ -2,6 +2,27 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-02
+
+### Dark mode
+- **Shop:**
+  - `styles.css` gains a `:root[data-theme="dark"]` token block. It holds every colour role plus dark versions of the light palette shades. Light text shades used on dark surfaces stay light.
+  - Two new roles, `--color-strong` (dark buttons, chat, badges) and `--color-strong-surface` (top strip, footer, toasts). In light mode they equal `--color-text`, so light mode is unchanged: pixel-identical on 5 pages.
+- **Owner switch** in Theme Settings → Dark mode (`cms_globals.theme.darkMode`):
+  - `off` (the default): always light.
+  - `toggle`: visitors get a sun/moon button and the shop starts light.
+  - `system`: follows each visitor's device setting.
+  - A "Preview light / dark" switch and ready-made dark colours the owner can adjust (`theme.darkTokens`).
+- **`shared/theme-mode.js`** loads in `<head>` on all 6 pages, so the page never flashes the wrong colours.
+  - It remembers each visitor's choice.
+  - It shows the light logo in the header on dark.
+  - Pages inside the admin's editors stay light.
+- The header tagline hides a little earlier when the switch is shown, so the menu never overlaps it.
+- **Admin:** Appearance (Auto / Light / Dark) in the profile menu (`admin/theme-mode.js`), remembered in this browser. The admin's dark styles now work both automatically and when chosen.
+- **Tests:**
+  - `tests/browser/dark-mode.test.js` (26 checks, including text contrast of 4.5 : 1 or better in dark).
+  - The token test now also accepts the dark token block.
+
 ## 2026-12-01
 
 ### Newsletter and final test pass (unified engine plan, phase 8)

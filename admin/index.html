@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="admin.css">
+  <script src="theme-mode.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
   <script src="../site-config.js" defer></script>
   <script src="../catalog.js" defer></script>
@@ -129,7 +130,7 @@
             <div class="popover" id="bell-pop" hidden><strong>Notifications</strong><div id="bell-list"></div></div></div>
           <a class="icon-btn" href="https://github.com/sukhentudu/disom-baha-storefront/blob/main/ADMIN-SETUP.md" target="_blank" rel="noopener" aria-label="Help: admin guide"><i data-icon="help"></i></a>
           <div class="pop-wrap"><button class="user-chip" type="button" id="user-chip" aria-expanded="false"><span class="avatar" id="user-avatar">A</span><span class="user-text"><strong id="user-name">Admin</strong><small>Super Admin</small></span><i data-icon="chevronDown"></i></button>
-            <div class="popover" id="user-pop" hidden><a href="#security"><i data-icon="shield"></i>Security &amp; profile</a><a href="../index.html" target="_blank" rel="noopener"><i data-icon="external"></i>View storefront</a><button type="button" data-action="sign-out"><i data-icon="logout"></i>Sign out</button></div></div>
+            <div class="popover" id="user-pop" hidden><div class="appearance" role="group" aria-label="Admin appearance"><span>Appearance</span><div class="seg"><button type="button" data-appearance="auto">Auto</button><button type="button" data-appearance="light">Light</button><button type="button" data-appearance="dark">Dark</button></div></div><a href="#security"><i data-icon="shield"></i>Security &amp; profile</a><a href="../index.html" target="_blank" rel="noopener"><i data-icon="external"></i>View storefront</a><button type="button" data-action="sign-out"><i data-icon="logout"></i>Sign out</button></div></div>
           <a class="btn-publish" href="#slider" id="publish-btn" title="Publish homepage changes"><i data-icon="send"></i>Publish<span class="publish-count" id="publish-count" hidden></span></a>
         </div>
       </header>
@@ -275,6 +276,12 @@
               <label>Headings<select name="headingFont"><option value="serif">Playfair Display (elegant serif)</option><option value="sans">DM Sans (clean)</option></select></label>
               <label>Body text<select name="bodyFont"><option value="sans">DM Sans (clean)</option><option value="serif">Playfair Display (elegant serif)</option></select></label>
               <label>Button corners<select name="buttonCorners"><option value="square">Square</option><option value="rounded">Rounded</option><option value="pill">Pill</option></select></label>
+            </fieldset>
+            <fieldset class="insp-group"><legend>Dark mode</legend>
+              <label>Dark mode for visitors<select name="darkMode"><option value="off">Off: the website is always light</option><option value="toggle">On: visitors get a sun/moon button (starts light)</option><option value="system">On: follows each visitor's phone or computer setting (they can still switch)</option></select></label>
+              <div class="seg" role="group" aria-label="Preview in"><button type="button" data-preview-mode="light" class="is-active">Preview light</button><button type="button" data-preview-mode="dark">Preview dark</button></div>
+              <div id="theme-dark-colours" hidden></div>
+              <small class="muted">The dark colours are ready-made; change them only if you want to.</small>
             </fieldset>
             <div id="theme-contrast"></div>
           </form>
