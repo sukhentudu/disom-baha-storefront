@@ -75,7 +75,9 @@ async function openSignedIn(context) {
     await page.waitForTimeout(120);
     if (t.nav !== "dashboard") {
       const crumb = await page.textContent("#crumb-page");
-      if (crumb !== t.label) throw new Error(`FAILED: page name for ${t.nav} is "${crumb}", expected "${t.label}"`);
+      // The Website screens show their full titles (e.g. "Website Building Editor").
+      const TITLES = { builder: "Website Building Editor", slider: "Banners & Sliders", navigation: "Navigation Menus", theme: "Theme & Appearance" };
+      if (crumb !== t.label && crumb !== TITLES[t.nav]) throw new Error(`FAILED: page name for ${t.nav} is "${crumb}", expected "${t.label}"`);
     }
   }
   check(true, "every screen opens from the menu with the matching page name");

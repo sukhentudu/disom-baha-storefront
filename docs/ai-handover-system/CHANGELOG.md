@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-03
 
+### Website screens matched more closely to the reference
+- Homepage Sections and Banners & Sliders are now tables (type tags, status, order, actions; tabs and search), with the original editor opening for the chosen row. Banner Details panel. Navigation: Main Navigation table with Add Item, Save Changes, Menu Preview, Link details, and a Breadcrumbs panel. Theme: Live Theme preview beside Current Theme and Quick Customization, settings tiles, Theme Library and Additional Settings side by side, all settings below. Header buttons as in the reference; breadcrumb with home icon and full screen titles.
+
 ### Website screens in the owner's layout
 - `admin/website-screens.js`: page headers with icon, title, subtitle and actions on Website Building Editor, Pages, Homepage Sections, Banners & Sliders, Navigation Menus and Theme & Appearance. Builder hub (hero with live homepage, Website Status, Website Management cards, Quick Actions, Recent Changes from the audit log, 7-day performance from real page views and orders); Pages table with stats, tabs, search, preview and quick actions; Homepage Sections stats and preview; slider preview; navigation menu list; Current Theme, Quick Customization colours, settings tiles, theme export, dark-mode toggle. All numbers are real; unbuilt parts show "Soon". Left menu unchanged.
 
