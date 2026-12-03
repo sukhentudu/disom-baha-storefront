@@ -19,7 +19,7 @@ function check(cond, what) {
 
 check(rows.every((r) => fs.existsSync(path.join(root, r.image))), `all ${rows.length} catalogue photos exist in assets/products`);
 const html = (f) => fs.readFileSync(path.join(root, f), "utf8");
-check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
+check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html", "collections.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
 check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp;"))), "credits page lists every catalogue photo");
 
 (async () => {
@@ -59,7 +59,20 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   const herbs = rows.filter((r) => r.categories.includes("herbs-medicinal")).length;
   check(await cards() === herbs, `?category=herbs-medicinal opens with the ${herbs} herbs`);
 
+  await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });
+  const collectionLinks = await page.$$eval(".collection-card", (a) => a.map((x) => x.getAttribute("href")));
+  check(collectionLinks.length === 4 && collectionLinks.every((h) => h.startsWith("shop.html?")), "collections page has 4 collection cards linking to the shop page");
+  check(await page.$eval('#nav-collections .nav-dropdown-all', (a) => a.getAttribute("href")) === "collections.html", "Collections menu links to the collections page");
+  await page.click('.collection-card[href^="shop.html?water=infrequent"]');
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(800);
+  const easy = rows.filter((r) => r.water_filter === "infrequent").length;
+  check((await page.textContent("#shop-title")) === "Easy-water plants" && await cards() === easy, `Easy-water collection opens its own titled view with the ${easy} matching plants`);
+
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "collections page fits a phone without sideways scrolling");
+  await page.goto(`${base}/shop.html`, { waitUntil: "networkidle" });
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "shop page fits a phone without sideways scrolling");
   check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   await browser.close();

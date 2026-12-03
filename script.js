@@ -547,6 +547,7 @@ function syncCategoryAddress() {
   renderBreadcrumbs();
 }
 
+const COLLECTIONS = [["light", "low", "Low-light corners"], ["light", "bright", "Bright windowsills"], ["water", "infrequent", "Easy-water plants"], ["price", "under-500", "Gifts under ₹500"]];
 const FILTER_PARAMS = { light: "#filter-light", water: "#filter-water", price: "#filter-price", size: "#filter-size" };
 // Sets the shop filters from a collection link such as ?light=low or ?price=under-500.
 function applyFilterParams(params) {
@@ -563,6 +564,13 @@ function setupCatalogFilters() {
   const linkParams = new URLSearchParams(window.location.search);
   const linkedCategory = linkParams.get("category");
   applyFilterParams(linkParams);
+  // A collection link (shop.html?light=low) titles the shop page after the collection.
+  const collection = COLLECTIONS.find(([key, value]) => linkParams.get(key) === value);
+  const shopTitle = document.querySelector("#shop-title");
+  if (collection && shopTitle) {
+    shopTitle.textContent = collection[2];
+    document.title = `${collection[2]} — Disom Baha`;
+  }
   if (linkedCategory && /^[a-z0-9-]{1,40}$/.test(linkedCategory)) selectedCategory = linkedCategory;
   form.addEventListener("input", renderCatalog);
   form.addEventListener("change", renderCatalog);
