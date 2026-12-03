@@ -1,0 +1,231 @@
+// Admin → Website: the six Website screens in the owner's layout (page header
+// with icon and actions, stat cards, hub cards, preview panels, quick actions).
+// It adds to the existing screens and fills everything with real data; parts of
+// the reference that aren't built yet are shown with "Soon", never with
+// invented numbers. Loaded after the screens' own scripts.
+(() => {
+  const soon = (label) => `<span class="ws-soon" title="Planned: see the Platform Roadmap">${esc(label)} <span class="soon-chip">Soon</span></span>`;
+  const go = (hash) => { location.hash = hash; };
+  const open = (sel) => { const l = $(`.sidebar-nav a[data-nav="${sel}"]`); l?.closest("details")?.setAttribute("open", ""); go(`#${sel}`); };
+  const click = (sel) => setTimeout(() => $(sel)?.click(), 250);
+  const frameSrc = "../index.html";
+
+  // ─── Page headers (icon, title, subtitle, actions) ─────────────────────────
+  const HEADS = {
+    builder: ["monitor", "Website Building Editor", "Design, edit and manage your DISOM BAHA website with a visual, drag-and-drop editor.", '<a class="btn" href="../index.html" target="_blank" rel="noopener">' + icon("eye") + 'Preview</a><button class="btn btn-primary" type="button" data-ws="open-editor">' + icon("external") + "Open Editor</button>"],
+    pages: ["file", "Pages", "Create, manage and organize all the pages of your website.", '<button class="btn" type="button" data-ws="templates">' + icon("layers") + 'Page Templates</button><button class="btn" type="button" data-ws="scheduled">' + icon("clock") + 'Scheduled Pages</button><button class="btn btn-primary" type="button" data-ws="new-page">' + icon("plus") + "Add New Page</button>"],
+    "home-sections": ["layers", "Homepage Sections", "Manage the content blocks and layout of your website homepage.", '<button class="btn" type="button" data-ws="reorder">' + icon("arrowDown") + "Reorder Sections</button>"],
+    slider: ["image", "Banners & Sliders", "Create, manage and schedule banners, sliders and promotional visuals for your website.", ""],
+    navigation: ["menu", "Navigation Menus", "Create, manage and organize your website navigation, menus and footer links.", ""],
+    theme: ["palette", "Theme & Appearance", "Manage your website theme, brand identity and overall visual style.", '<button class="btn" type="button" disabled title="Planned">' + icon("layers") + 'Theme Library <span class="soon-chip">Soon</span></button><button class="btn" type="button" data-ws="theme-backup">' + icon("history") + "Backup &amp; Restore</button>"],
+  };
+  Object.entries(HEADS).forEach(([section, [ic, title, sub, actions]]) => {
+    const panel = $(`[data-section="${section}"]`);
+    const head = panel && ($(":scope > header.panel-head", panel) || $(":scope > div > header.panel-head", panel));
+    if (!head) return;
+    const old = [...head.children].filter((c) => c.tagName !== "H1");
+    head.classList.add("ws-head");
+    head.innerHTML = `<div class="ws-title"><span class="ws-icon">${icon(ic)}</span><div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div></div><div class="head-actions ws-actions">${actions}</div>`;
+    old.forEach((c) => $(".ws-actions", head).append(...(c.classList.contains("head-actions") ? [...c.children] : [c])));
+    head.nextElementSibling?.classList.contains("hint") && head.nextElementSibling.classList.add("ws-hint");
+  });
+  // Primary buttons named as in the layout.
+  const rename = (sel, html) => { const el = $(sel); if (el) el.innerHTML = html; };
+  rename("#slider-add", `${icon("plus")}Add Banner`);
+  rename("#home-sections-preview", `${icon("eye")}Preview Homepage`);
+  rename("#theme-save", `${icon("check")}Save Changes`);
+  rename("#nav-publish", `${icon("send")}Publish`);
+
+  // ─── Website Building Editor: hub ──────────────────────────────────────────
+  const list = $("#builder-list");
+  list?.querySelector(".hint")?.insertAdjacentHTML("beforebegin", `
+    <div class="ws-hub">
+      <div class="ws-hero"><div class="ws-hero-copy"><h2>Build &amp; Customize Your Website</h2><p>Create beautiful, responsive pages for DISOM BAHA with a powerful visual editor.</p><button class="btn ws-hero-btn" type="button" data-ws="open-editor">Open Website Editor ${icon("arrowRight")}</button></div>
+        <div class="ws-hero-shot"><iframe title="Your homepage" tabindex="-1" loading="lazy" data-ws-frame></iframe></div></div>
+      <div class="card ws-status"><div class="card-head"><h2>Website Status</h2><span class="pill pill-ok">● Live</span></div><div id="ws-status-rows" class="mini-list"></div></div>
+    </div>
+    <h2 class="ws-h2">Website Management</h2>
+    <div class="ws-cards">${[["builder", "Website Building Editor", "Design pages visually with drag-and-drop tools, components and layouts.", "builder-pages"], ["file", "Pages", "Create and manage all website pages and site text.", "pages"], ["layers", "Homepage Sections", "Manage homepage content blocks like hero, categories, featured plants and more.", "home-sections"], ["image", "Banners & Sliders", "Create and schedule promotional banners and slider images.", "slider"], ["menu", "Navigation Menus", "Configure the announcement strip, menu links and footer links.", "navigation"], ["palette", "Theme & Appearance", "Customize colours, fonts, buttons and dark mode.", "theme"]].map(([ic, t, d, to]) => `<button type="button" class="ws-card" data-ws-go="${to}"><span class="ws-icon">${icon(ic)}</span><span><strong>${esc(t)}</strong><small>${esc(d)}</small></span>${icon("chevron")}</button>`).join("")}</div>
+    <div class="ws-row3">
+      <div class="card"><div class="card-head"><h2>${icon("activity")}Quick Actions</h2></div><div class="quick-actions ws-qa">
+        <button class="qa" type="button" data-ws="new-page">${icon("plus")}<span>Add New Page</span></button><button class="qa" type="button" data-ws="add-banner">${icon("image")}<span>Add Banner</span></button>
+        <button class="qa" type="button" data-ws-go="home-sections">${icon("layers")}<span>Add Section</span></button><button class="qa" type="button" data-ws-go="theme">${icon("palette")}<span>Customize Theme</span></button></div></div>
+      <div class="card"><div class="card-head"><h2>${icon("clock")}Recent Changes</h2><a class="view-all" href="#home-history">View History ${icon("arrowRight")}</a></div><div id="ws-changes" class="mini-list"></div></div>
+      <div class="card"><div class="card-head"><h2>${icon("chart")}Website Performance <small class="muted">(Last 7 days)</small></h2></div><div id="ws-perf" class="ws-perf"></div></div>
+    </div>
+    <h2 class="ws-h2" id="builder-pages-title">Your builder pages</h2>`);
+
+  const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
+  const ENTITY = { cms_pages: "page", cms_globals: "site settings", cms_sections: "saved section", cms_media: "image", categories: "category", collections: "collection" };
+  async function loadHub() {
+    const since = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+    const [globals, pages, log, views, orders] = await Promise.all([
+      db.from("cms_globals").select("key,published_version,published_at").then((r) => r.data || []),
+      db.from("cms_pages").select("published_at,published_version,updated_at").then((r) => r.data || []),
+      db.from("cms_audit_log").select("action,entity,at,detail").order("at", { ascending: false }).limit(4).then((r) => r.data || []),
+      db.from("page_views_daily").select("views,day").gte("day", since).then((r) => r.data || []),
+      db.from("orders").select("id", { count: "exact", head: true }).gte("created_at", since).then((r) => r.count || 0),
+    ]);
+    const theme = globals.find((g) => g.key === "theme");
+    const last = [...globals, ...pages].map((r) => r.published_at).filter(Boolean).sort().pop();
+    const versions = [...globals, ...pages].reduce((s, r) => s + (r.published_version || 0), 0);
+    $("#ws-status-rows").innerHTML = [["palette", "Current Theme", theme?.published_version ? `Disom Baha – v${theme.published_version}` : "Original design", "#theme"], ["clock", "Last Published", last ? dateTime(last) : "Not yet"], ["history", "Revisions", `${versions} published version${versions === 1 ? "" : "s"}`, "#home-history"]]
+      .map(([ic, k, v, href]) => `<${href ? `a href="${href}"` : "div"} class="mini-row ws-srow"><span>${icon(ic)}${esc(k)}</span><strong>${esc(v)}</strong></${href ? "a" : "div"}>`).join("");
+    $("#ws-changes").innerHTML = log.length ? log.map((l) => `<div class="mini-row"><span class="grow">${esc(l.action[0].toUpperCase() + l.action.slice(1))} ${esc(ENTITY[l.entity] || l.entity.replace(/_/g, " "))}</span><small class="muted">${esc(ago(l.at))}</small></div>`).join("") : '<p class="muted small">No changes recorded yet.</p>';
+    const total = views.reduce((s, r) => s + (r.views || 0), 0);
+    const days = new Set(views.map((r) => r.day)).size;
+    $("#ws-perf").innerHTML = [["eye", total.toLocaleString("en-IN"), "Page Views"], ["clock", days ? Math.round(total / days).toLocaleString("en-IN") : "0", "Views per day"], ["cart", total ? `${((orders / total) * 100).toFixed(1)}%` : "—", `Orders (${orders}) per view`]]
+      .map(([ic, v, l]) => `<div class="ws-perf-tile">${icon(ic)}<strong>${esc(v)}</strong><small>${esc(l)}</small></div>`).join("");
+    const f = $("[data-ws-frame]");
+    if (f && !f.src) f.src = frameSrc;
+  }
+
+  // ─── Pages: builder pages table with stats, tabs, preview ──────────────────
+  const pagesPanel = $('[data-section="pages"]');
+  const pagesHint = $(".ws-hint", pagesPanel);
+  pagesHint?.insertAdjacentHTML("beforebegin", `
+    <div class="stat-grid ws-stats" id="pg-stats"></div>
+    <div class="ws-split"><div class="card ws-table-card">
+      <div class="ws-tabs-bar"><div class="ws-tabs" id="pg-tabs"></div><input type="search" id="pg-search" placeholder="Search pages…" aria-label="Search pages"></div>
+      <div id="pg-table"></div></div>
+      <aside class="ws-side"><div class="card"><div class="card-head"><h2>Page Preview</h2><a class="icon-btn sm" id="pg-preview-open" href="../index.html" target="_blank" rel="noopener" aria-label="Open in a new tab">${icon("external")}</a></div><div class="ws-preview"><iframe id="pg-preview" title="Page preview" tabindex="-1" loading="lazy"></iframe></div></div>
+        <div class="card"><div class="card-head"><h2>${icon("activity")}Quick Actions</h2></div><div class="mini-list ws-links">
+          <button type="button" class="mini-row" data-ws="new-page"><span>${icon("plus")}Add New Page</span>${icon("chevron")}</button>
+          <button type="button" class="mini-row" data-ws-go="visual-editor"><span>${icon("pen")}Edit Homepage</span>${icon("chevron")}</button>
+          <button type="button" class="mini-row" data-ws="templates"><span>${icon("layers")}Manage Templates</span>${icon("chevron")}</button>
+          <button type="button" class="mini-row" data-ws-go="seo"><span>${icon("search")}Page SEO</span>${icon("chevron")}</button>
+          <button type="button" class="mini-row" data-ws-go="team"><span>${icon("shield")}Page Permissions</span>${icon("chevron")}</button></div></div></aside></div>
+    <h2 class="ws-h2">Site text &amp; photos</h2>`);
+  const pg = { rows: [], tab: "all", term: "" };
+  const STATUS = { published: ["Published", "ok"], draft: ["Draft", "warn"], archived: ["Archived", ""] };
+  async function loadPagesTable() {
+    pg.rows = (await db.from("cms_pages").select("id,slug,title,status,publish_at,updated_at,kind").neq("kind", "overlay").order("updated_at", { ascending: false })).data || [];
+    const count = (fn) => pg.rows.filter(fn).length;
+    const stats = [["file", "Total Pages", pg.rows.length + 1, "green"], ["checkCircle", "Published", count((r) => r.status === "published") + 1, "green"], ["pen", "Drafts", count((r) => r.status === "draft"), "sand"], ["clock", "Scheduled", count((r) => r.publish_at), "lilac"], ["box", "Archived", count((r) => r.status === "archived"), "sky"]];
+    $("#pg-stats").innerHTML = stats.map(([ic, l, v, t]) => `<div class="kpi ws-kpi tint-${t}"><span class="kpi-icon">${icon(ic)}</span><div><strong>${v}</strong><span>${esc(l)}</span></div></div>`).join("");
+    const tabs = [["all", "All Pages", pg.rows.length + 1], ["published", "Published", count((r) => r.status === "published") + 1], ["draft", "Drafts", count((r) => r.status === "draft")], ["scheduled", "Scheduled", count((r) => r.publish_at)], ["archived", "Archived", count((r) => r.status === "archived")]];
+    $("#pg-tabs").innerHTML = tabs.map(([k, l, n]) => `<button type="button" class="${k === pg.tab ? "is-active" : ""}" data-pg-tab="${k}">${esc(l)} (${n})</button>`).join("");
+    renderPagesTable();
+  }
+  function renderPagesTable() {
+    const home = { id: "home", title: "Home", slug: "/", status: "published", updated_at: null, home: true };
+    const rows = [home, ...pg.rows].filter((r) => (pg.tab === "all" || (pg.tab === "scheduled" ? r.publish_at : r.status === pg.tab)) && (!pg.term || `${r.title} ${r.slug}`.toLowerCase().includes(pg.term)));
+    $("#pg-table").innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Page Title</th><th>URL / Slug</th><th>Status</th><th class="hide-sm">Last Updated</th><th>Actions</th></tr></thead><tbody>${rows.map((r) => {
+      const [label, tone] = STATUS[r.status] || [r.status, ""];
+      const url = r.home ? "../index.html" : `../page.html?p=${encodeURIComponent(r.slug)}`;
+      return `<tr data-pg="${esc(r.id)}" data-url="${esc(url)}"><td><span class="ws-ptitle"><span class="ws-thumb">${icon(r.home ? "home" : "file")}</span><strong>${esc(r.title || "Untitled")}</strong></span></td><td><code>${esc(r.home ? "/" : `/${r.slug}`)}</code></td><td><span class="pill pill-${tone}">● ${esc(label)}</span></td><td class="hide-sm">${r.updated_at ? esc(dateTime(r.updated_at)) : "—"}</td>
+        <td class="row-actions"><button class="icon-btn sm" type="button" data-pg-act="edit" aria-label="Edit ${esc(r.title)}">${icon("pen")}</button><button class="icon-btn sm" type="button" data-pg-act="preview" aria-label="Preview ${esc(r.title)}">${icon("eye")}</button></td></tr>`;
+    }).join("") || '<tr><td colspan="5" class="empty">No pages here.</td></tr>'}</tbody></table></div><p class="muted small">Showing ${rows.length} page${rows.length === 1 ? "" : "s"}. The shop's own pages (product, journal, policies, track) are edited in the Visual Editor.</p>`;
+    if (!$("#pg-preview").src) $("#pg-preview").src = frameSrc;
+  }
+
+  // ─── Homepage Sections: stats and preview ──────────────────────────────────
+  const hsList = $("#home-section-list");
+  hsList?.insertAdjacentHTML("beforebegin", '<div class="stat-grid ws-stats" id="hs-stats"></div>');
+  hsList?.insertAdjacentHTML("beforebegin", '<div class="ws-split" id="hs-split"></div>');
+  if (hsList) {
+    const split = $("#hs-split");
+    const col = document.createElement("div");
+    col.className = "ws-main-col";
+    split.append(col);
+    col.append(hsList, $("#home-sections-status"));
+    split.insertAdjacentHTML("beforeend", `<aside class="ws-side"><div class="card"><div class="card-head"><h2>Homepage Preview</h2><div class="seg"><button type="button" class="is-active" data-ws-dev="desktop">${icon("monitor")}</button><button type="button" data-ws-dev="mobile">${icon("phone")}</button></div></div><div class="ws-preview" data-dev="desktop"><iframe id="hs-preview" title="Homepage preview" tabindex="-1" loading="lazy"></iframe></div></div></aside>`);
+  }
+  function hsStats() {
+    const rows = $$("#home-section-list .section-row");
+    const toggles = rows.map((r) => $('input[type="checkbox"]', r)).filter(Boolean);
+    const active = toggles.filter((t) => t.checked).length;
+    $("#hs-stats").innerHTML = [["layers", "Total Sections", rows.length, "green"], ["checkCircle", "Active", active, "green"], ["eye", "Hidden", rows.length - active, "peach"], ["clock", "Scheduled", 0, "lilac"]].map(([ic, l, v, t]) => `<div class="kpi ws-kpi tint-${t}"><span class="kpi-icon">${icon(ic)}</span><div><strong>${v}</strong><span>${esc(l)}</span></div></div>`).join("");
+    if (!$("#hs-preview").src) $("#hs-preview").src = frameSrc;
+  }
+
+  // ─── Banners & Sliders: preview panel next to the list ────────────────────
+  const slides = $("#slide-list");
+  if (slides) {
+    slides.insertAdjacentHTML("beforebegin", '<div class="ws-split" id="sl-split"><div class="ws-main-col"></div></div>');
+    $("#sl-split .ws-main-col").append(slides);
+    $("#sl-split").insertAdjacentHTML("beforeend", `<aside class="ws-side"><div class="card"><div class="card-head"><h2>Slider Preview (Hero Section)</h2><a class="icon-btn sm" href="../index.html" target="_blank" rel="noopener" aria-label="Open the homepage">${icon("external")}</a></div><div class="ws-preview ws-preview-short"><iframe id="sl-preview" title="Slider preview" tabindex="-1" loading="lazy"></iframe></div></div>
+      <div class="card"><div class="card-head"><h2>Banner types</h2></div><div class="mini-list ws-links"><button type="button" class="mini-row" data-ws-go="slider"><span>${icon("image")}Hero sliders</span><strong>here</strong></button><button type="button" class="mini-row" data-ws-go="promos"><span>${icon("tag")}Promotional banners</span>${icon("chevron")}</button><div class="mini-row">${soon("Category & video banners")}</div><div class="mini-row">${soon("Banner analytics")}</div></div></div></aside>`);
+  }
+
+  // ─── Navigation Menus: the menu of menus on the left ───────────────────────
+  const navLayout = $('[data-section="navigation"] .globals-layout');
+  navLayout?.insertAdjacentHTML("afterbegin", `<aside class="card ws-navlist"><h2>Navigation</h2><p class="muted small">Manage all navigation elements of your website.</p>
+    ${[["menu", "Main Navigation", "Primary header menu", "#nav-header-links"], ["builder", "Footer Navigation", "Links in website footer", "#nav-footer-links"], ["send", "Announcement Strip", "Top line on every page", '[data-ann="0"]'], ["link", "Custom Links", "Extra menu & footer links", "#nav-header-links"], ["arrowDown", "Menu Ordering", "Use ↑ ↓ on each link", "#nav-header-links"]].map(([ic, t, d, target], i) => `<button type="button" class="ws-navitem${i === 0 ? " is-active" : ""}" data-ws-scroll="${esc(target)}">${icon(ic)}<span><strong>${esc(t)}</strong><small>${esc(d)}</small></span></button>`).join("")}
+    ${["Mobile Navigation", "Dropdown Menus", "Mega Menus", "Breadcrumbs"].map((t) => `<div class="ws-navitem is-soon">${soon(t)}</div>`).join("")}</aside>`);
+  navLayout?.classList.add("ws-nav-layout");
+
+  // ─── Theme & Appearance: current theme, quick colours, tiles, settings ────
+  const themeLayout = $('[data-section="theme"] .globals-layout');
+  themeLayout?.insertAdjacentHTML("beforebegin", `<div class="ws-theme-top">
+    <div class="card ws-current"><h2>Current Theme</h2><div class="ws-current-row"><div class="ws-current-shot"><iframe id="th-shot" title="Current theme" tabindex="-1" loading="lazy"></iframe></div><div><strong id="th-name">Disom Baha</strong> <span class="pill pill-ok">● Active</span><p class="muted small">Modern plant store theme for DISOM BAHA.</p><p class="muted small" id="th-updated"></p></div></div>
+      <div class="ws-current-actions"><button class="btn btn-primary" type="button" data-ws-scroll="#theme-colours">${icon("pen")}Customize</button><a class="btn" href="../index.html" target="_blank" rel="noopener">${icon("eye")}Preview</a><button class="btn" type="button" disabled title="Planned">${icon("layers")}Duplicate</button><button class="btn" type="button" data-ws="theme-export">${icon("upload")}Export</button></div></div>
+    <div class="card"><h2>Quick Customization</h2><div class="ws-quick-colours">${[["primary", "Brand Colour (Primary)"], ["sage", "Secondary Colour"], ["accent", "Accent Colour"], ["bg", "Background"]].map(([r, l]) => `<label>${esc(l)}<span class="ws-swatch"><input type="color" data-quick-role="${r}"><code></code></span></label>`).join("")}</div></div></div>
+    <div class="ws-tiles">${[["leaf", "Brand Identity", "Logo and brand assets", "go:pages"], ["palette", "Colours & Palette", "Primary, secondary, accent", "#theme-colours"], ["pen", "Typography", "Heading and body fonts", '[name="headingFont"]'], ["sliders", "Buttons & Forms", "Button corners", '[name="buttonCorners"]'], ["menu", "Header Design", "Logo, navigation, announcements", "go:navigation"], ["builder", "Footer Design", "Links and copyright", "go:navigation"], ["box", "Product Display", "", "soon"], ["layers", "Global Layout", "", "soon"]].map(([ic, t, d, to]) => to === "soon" ? `<div class="ws-tile is-soon">${icon(ic)}${soon(t)}</div>` : `<button type="button" class="ws-tile" ${to.startsWith("go:") ? `data-ws-go="${to.slice(3)}"` : `data-ws-scroll="${esc(to)}"`}>${icon(ic)}<span><strong>${esc(t)}</strong><small>${esc(d)}</small></span>${icon("chevron")}</button>`).join("")}</div>
+    <div class="card ws-addl"><h2>${icon("sliders")}Additional Settings</h2>
+      <label class="ws-toggle"><span>Enable dark mode (optional)</span><input type="checkbox" id="th-dark"></label>
+      ${["Use sticky header", "Show back to top button", "Enable animations"].map((t) => `<div class="ws-toggle">${soon(t)}</div>`).join("")}</div>`);
+  function themeTop() {
+    const st = window.siteGlobals?.state;
+    if (!st) return;
+    const row = st.rows.theme;
+    $("#th-name").textContent = row?.published_version ? `Disom Baha – v${row.published_version}` : "Disom Baha (original design)";
+    $("#th-updated").textContent = row?.published_at ? `Last updated: ${dateTime(row.published_at)}` : "Not customised yet";
+    $$("[data-quick-role]").forEach((input) => { const r = input.dataset.quickRole; const v = st.drafts.theme.tokens?.[r] || st.defaults[r] || "#000000"; input.value = v; input.nextElementSibling.textContent = v; });
+    $("#th-dark").checked = Boolean(st.drafts.theme.darkMode && st.drafts.theme.darkMode !== "off");
+    if (!$("#th-shot").src) $("#th-shot").src = frameSrc;
+  }
+
+  // ─── Wiring ────────────────────────────────────────────────────────────────
+  const wrap = (name, after) => { const orig = sections[name]; if (orig) sections[name] = async () => { await orig(); await after(); }; };
+  wrap("builder", () => loadHub().catch((e) => console.warn("Website hub:", e.message)));
+  wrap("pages", () => loadPagesTable().catch(() => {}));
+  wrap("home-sections", async () => hsStats());
+  wrap("theme", async () => themeTop());
+
+  document.addEventListener("click", (event) => {
+    const t = event.target.closest("[data-ws], [data-ws-go], [data-ws-scroll], [data-pg-tab], [data-pg-act], [data-ws-dev]");
+    if (!t) return;
+    const act = t.dataset.ws;
+    if (t.dataset.wsGo === "builder-pages") { $("#builder-pages-title")?.scrollIntoView({ behavior: "smooth" }); return; }
+    if (t.dataset.wsGo) { open(t.dataset.wsGo); return; }
+    if (t.dataset.wsScroll) {
+      const el = $(t.dataset.wsScroll, t.closest(".panel")) || $(t.dataset.wsScroll);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus?.({ preventScroll: true });
+      $$(".ws-navitem", t.parentElement).forEach((b) => b.classList.toggle("is-active", b === t));
+      return;
+    }
+    if (act === "open-editor") { const first = $("#builder-pages [data-page]"); if (first) window.cmsBuilder.openPage(first.dataset.page); else $("#page-new").click(); }
+    if (act === "new-page") { if (!$('[data-section="builder"]').hidden) $("#page-new").click(); else { open("builder"); click("#page-new"); } }
+    if (act === "templates") { open("builder"); setTimeout(() => { const first = $("#builder-pages [data-page]"); if (first) window.cmsBuilder.openPage(first.dataset.page).then(() => $('.bw-left [data-bw-tab="templates"]').click()); else $("#page-new").click(); }, 300); }
+    if (act === "scheduled") { pg.tab = "scheduled"; loadPagesTable(); }
+    if (act === "add-banner") { open("slider"); click("#slider-add"); }
+    if (act === "reorder") $("#home-section-list")?.scrollIntoView({ behavior: "smooth" });
+    if (act === "theme-backup") $("#theme-history").click();
+    if (act === "theme-export") {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(window.siteGlobals?.state.drafts.theme || {}, null, 2)], { type: "application/json" }));
+      a.download = `disom-baha-theme-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+    if (t.dataset.pgTab) { pg.tab = t.dataset.pgTab; loadPagesTable(); }
+    if (t.dataset.pgAct) {
+      const row = t.closest("[data-pg]");
+      if (t.dataset.pgAct === "preview") { $("#pg-preview").src = row.dataset.url; $("#pg-preview-open").href = row.dataset.url; }
+      if (t.dataset.pgAct === "edit") { if (row.dataset.pg === "home") open("visual-editor"); else { open("builder"); setTimeout(() => window.cmsBuilder.openPage(row.dataset.pg), 300); } }
+    }
+    if (t.dataset.wsDev) { $$("[data-ws-dev]", t.parentElement).forEach((b) => b.classList.toggle("is-active", b === t)); t.closest(".card").querySelector(".ws-preview").dataset.dev = t.dataset.wsDev; }
+  });
+  $("#pg-search")?.addEventListener("input", (e) => { pg.term = e.target.value.trim().toLowerCase(); renderPagesTable(); });
+  $("#home-section-list")?.addEventListener("change", hsStats);
+  // Quick colours edit the same colour fields as the full list below.
+  document.addEventListener("input", (event) => {
+    const q = event.target.closest("[data-quick-role]");
+    if (!q) return;
+    const target = $(`#theme-colours input[data-role="${q.dataset.quickRole}"]`);
+    q.nextElementSibling.textContent = q.value;
+    if (target) { target.value = q.value; target.dispatchEvent(new Event("input", { bubbles: true })); }
+  });
+  $("#th-dark")?.addEventListener("change", (e) => { const sel = $('#theme-form [name="darkMode"]'); sel.value = e.target.checked ? "toggle" : "off"; sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); });
+  if (["#builder", "#pages", "#home-sections", "#theme"].includes(location.hash) && !$("#app-view").hidden) route();
+})();
