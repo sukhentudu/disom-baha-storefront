@@ -57,7 +57,7 @@ async function fakeRest(context) {
   const glob = async (key) => (await tables()).cms_globals.find((r) => r.key === key);
 
   // ── Theme Settings ──
-  await page.click('.sidebar-nav a[data-nav="theme"]');
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "theme");
   await page.waitForSelector('#theme-colours input[data-role="primary"]');
   check((await page.inputValue('#theme-colours input[data-role="primary"]')) === "#1d3b29", "colour pickers start from the site's current colours");
   const preview = page.frameLocator("#theme-preview");
@@ -84,7 +84,7 @@ async function fakeRest(context) {
   check((await glob("theme")).published_version === 1, "Publish makes the theme live as version 1");
 
   // ── Navigation ──
-  await page.click('.sidebar-nav a[data-nav="navigation"]');
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "navigation");
   await page.waitForSelector("#nav-form");
   await page.fill('#nav-form [data-ann="0"]', "Free delivery this week");
   await page.click('[data-add-link="header"]');
@@ -127,7 +127,7 @@ async function fakeRest(context) {
   await visitor.close();
 
   // ── History ──
-  await page.click('.sidebar-nav a[data-nav="theme"]');
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "theme");
   await page.click("#theme-history");
   await page.waitForSelector("#globals-versions-dialog[open] [data-g-restore]");
   await page.click("#globals-versions-list [data-g-restore]");

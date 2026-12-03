@@ -60,7 +60,7 @@ async function fakeRest(context, published = {}, sent = []) {
   await page.fill("#login-form [name=password]", "correct horse battery");
   await page.click("#login-form button[type=submit]");
   await page.waitForSelector("#app-view:not([hidden])");
-  await page.click('.sidebar-nav a[data-nav="builder"]');
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "builder");
   await page.click("#page-new");
   await page.fill("#page-new-form [name=title]", "Shop the look");
   await page.selectOption("#page-new-form [name=template]", "blank");

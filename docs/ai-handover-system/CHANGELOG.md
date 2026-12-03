@@ -2,6 +2,11 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-03
+
+### Admin menu regrouped
+- Sidebar follows the owner's production menu: Dashboard, Website, Products, Sales & Orders, Customers, Marketing, Content & Blog, Customer Support, Analytics & Reports, SEO, Integrations & API, Users & Permissions, Publish Manager, System Settings. Existing screens moved into these groups; items not built yet show "Soon" and open the roadmap (no fake screens). The menu scrolls when groups are open.
+
 ## 2026-12-02
 
 ### Dark mode
