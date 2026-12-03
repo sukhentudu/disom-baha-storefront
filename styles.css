@@ -1307,3 +1307,4 @@ body.drawer-open { overflow: hidden; }
 .collection-blurb { font-size: 0.9rem; max-width: 24ch; opacity: 0.9; }
 .collections-all { margin-top: 2rem; text-align: center; }
 @media (max-width: 900px) { .collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .collection-grid .collection-card { min-height: 52vw; } }
+.catalog-filters[hidden], .filter-result[hidden] { display: none; }

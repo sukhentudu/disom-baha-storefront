@@ -513,6 +513,13 @@ function renderCatalog() {
     const priceMatch = !price || (price === "under-500" && product.price < 500) || (price === "500-749" && product.price >= 500 && product.price < 750) || (price === "750-999" && product.price >= 750 && product.price < 1000) || (price === "1000-up" && product.price >= 1000);
     return searchMatch && categoryMatch && lightMatch && waterMatch && sizeMatch && priceMatch;
   });
+  // Home page bestsellers: only the plants ticked as featured in the admin
+  // (all plants are on shop.html). If none are ticked, show the first eight.
+  const homeBestsellers = !document.querySelector("#shop-page") && grid.closest("[data-home-section]");
+  if (homeBestsellers) {
+    const featured = products.filter(([, product]) => product.isFeatured);
+    products.splice(0, products.length, ...(featured.length ? featured : products.slice(0, 8)));
+  }
   // Featured plants (Admin → Homepage Management → Featured Plants) come first.
   products.sort(([, a], [, b]) => (Number(b.isFeatured) - Number(a.isFeatured)) || (a.isFeatured && b.isFeatured ? a.featuredOrder - b.featuredOrder : 0));
   grid.innerHTML = products.map(([id, product]) => `<article class="product-card" data-product="${escapeHtml(id)}">
@@ -597,7 +604,7 @@ function setupCatalogFilters() {
   }));
   // The search icon jumps to the plant search box.
   document.querySelectorAll("[data-search-link]").forEach((link) => link.addEventListener("click", (event) => {
-    if (!document.querySelector("#shop")) return; // other pages: go to the shop page
+    if (!document.querySelector("#shop-page")) return; // other pages: go to the shop page
     event.preventDefault();
     document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
     setTimeout(() => document.querySelector("#filter-search")?.focus({ preventScroll: true }), 450);
