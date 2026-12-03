@@ -229,3 +229,180 @@
   $("#th-dark")?.addEventListener("change", (e) => { const sel = $('#theme-form [name="darkMode"]'); sel.value = e.target.checked ? "toggle" : "off"; sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); });
   if (["#builder", "#pages", "#home-sections", "#theme"].includes(location.hash) && !$("#app-view").hidden) route();
 })();
+
+// ─── Closer to the reference: tables, toolbars and arrangements ─────────────
+(() => {
+  const soonChip = '<span class="soon-chip">Soon</span>';
+  const kpi = (ic, v, l, t) => `<div class="kpi ws-kpi tint-${t}"><span class="kpi-icon">${icon(ic)}</span><div><strong>${v}</strong><span>${esc(l)}</span></div></div>`;
+  const pill = (txt, tone) => `<span class="pill pill-${tone}">● ${esc(txt)}</span>`;
+  const tag = (txt, tone) => `<span class="ws-tag ws-tag-${tone}">${esc(txt)}</span>`;
+  const moveTo = (el, target, where = "beforeend") => { if (el && target) target.insertAdjacentElement(where, el); };
+
+  // Breadcrumb: home icon and the page's own title.
+  const TITLES = { builder: "Website Building Editor", pages: "Pages", "home-sections": "Homepage Sections", slider: "Banners & Sliders", navigation: "Navigation Menus", theme: "Theme & Appearance" };
+  $("#top-crumbs")?.insertAdjacentHTML("afterbegin", `<a class="ws-crumb-home" href="#dashboard" aria-label="Dashboard">${icon("home")}</a><span aria-hidden="true" class="ws-crumb-sep">›</span>`);
+  window.addEventListener("hashchange", () => setTimeout(() => { const t = TITLES[location.hash.slice(1)]; if (t) $("#crumb-page").textContent = t; }, 0));
+
+  // Header buttons exactly as in the reference; the rest move next to what they act on.
+  const builderTitle = $("#builder-pages-title");
+  if (builderTitle && $("#page-new")) { builderTitle.classList.add("ws-h2-row"); builderTitle.insertAdjacentElement("beforeend", $("#page-new")); }
+  $("#pages-view")?.setAttribute("hidden", "");
+
+  // ── Homepage Sections: a table, the original editor only for the open row ──
+  const hsPanel = $('[data-section="home-sections"]');
+  const hsList = $("#home-section-list");
+  const hsActions = $(".ws-actions", hsPanel);
+  hsActions?.insertAdjacentHTML("beforeend", `<button class="btn btn-primary" type="button" data-ws-go="builder" title="New sections are built in the Website Builder">${icon("plus")}Add Section</button>`);
+  const hsSave = $("#home-sections-save");
+  hsList?.insertAdjacentHTML("beforebegin", `<div class="card ws-table-card"><div class="ws-tabs-bar"><div class="ws-tabs" id="hs-tabs"></div><div class="ws-tools"><input type="search" id="hs-search" placeholder="Search section…" aria-label="Search sections"></div></div><div id="hs-table"></div></div>`);
+  if (hsSave) $("#hs-table").closest(".card").querySelector(".ws-tools").append(hsSave);
+  hsList?.classList.add("ws-editor-list");
+  const HS_TYPE = { hero: ["Hero", "green"], previews: ["Slider", "green"], how: ["Features", "sky"], promises: ["Features", "sky"], categories: ["Categories", "sky"], promo: ["Promotion", "sand"], shop: ["Products", "lilac"], reviews: ["Reviews", "peach"], care: ["Content", "green"], journal: ["Blog", "green"], help: ["Content", "green"], contact: ["Form", "sky"] };
+  const hs = { tab: "all", term: "", open: null };
+  function hsTable() {
+    const rows = $$(".section-row", hsList);
+    if (!rows.length) return;
+    const data = rows.map((r, i) => ({ el: r, key: r.dataset.key, name: $(".switch span", r)?.textContent.trim() || r.dataset.key, on: $("[data-section-toggle]", r)?.checked, note: $(".hint", r)?.textContent.trim() || "", i }));
+    const on = data.filter((d) => d.on).length;
+    $("#hs-tabs").innerHTML = [["all", `All Sections (${data.length})`], ["on", `Active (${on})`], ["off", `Hidden (${data.length - on})`], ["scheduled", "Scheduled (0)"]].map(([k, l]) => `<button type="button" class="${hs.tab === k ? "is-active" : ""}" data-hs-tab="${k}">${esc(l)}</button>`).join("");
+    const shown = data.filter((d) => (hs.tab === "all" || (hs.tab === "on" ? d.on : hs.tab === "off" ? !d.on : false)) && (!hs.term || d.name.toLowerCase().includes(hs.term)));
+    $("#hs-table").innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Section</th><th>Type</th><th>Status</th><th>Order</th><th>Actions</th></tr></thead><tbody>${shown.map((d) => {
+      const [type, tone] = HS_TYPE[d.key] || ["Section", "green"];
+      return `<tr data-hs="${esc(d.key)}"><td><span class="ws-ptitle"><span class="ws-thumb">${icon("layers")}</span><span><strong>${esc(d.name)}</strong><small class="cell-sub">${esc(d.note.slice(0, 60))}</small></span></span></td><td>${tag(type, tone)}</td><td>${d.on ? pill("Active", "ok") : pill("Hidden", "warn")}</td><td><span class="ws-order">${d.i + 1}</span></td>
+        <td class="row-actions"><button class="icon-btn sm" type="button" data-hs-act="edit" aria-label="Edit ${esc(d.name)}">${icon("pen")}</button><button class="icon-btn sm" type="button" data-hs-act="toggle" aria-label="${d.on ? "Hide" : "Show"} ${esc(d.name)}">${icon("eye")}</button><button class="icon-btn sm" type="button" data-hs-act="up" aria-label="Move up"${d.i === 0 ? " disabled" : ""}>${icon("arrowUp")}</button><button class="icon-btn sm" type="button" data-hs-act="down" aria-label="Move down"${d.i === rows.length - 1 ? " disabled" : ""}>${icon("arrowDown")}</button></td></tr>`;
+    }).join("") || '<tr><td colspan="5" class="empty">No sections here.</td></tr>'}</tbody></table></div>`;
+    rows.forEach((r) => r.classList.toggle("ws-open", r.dataset.key === hs.open));
+    hsList.classList.toggle("has-open", Boolean(hs.open));
+  }
+  if (hsList) new MutationObserver(() => hsTable()).observe(hsList, { childList: true });
+  hsList?.addEventListener("change", () => setTimeout(hsTable, 0));
+  $("#hs-search")?.addEventListener("input", (e) => { hs.term = e.target.value.trim().toLowerCase(); hsTable(); });
+
+  // ── Banners & Sliders: stats, tabs, table, banner details ──
+  const slPanel = $('[data-section="slider"]');
+  const slList = $("#slide-list");
+  $(".ws-actions", slPanel)?.insertAdjacentHTML("afterbegin", `<button class="btn" type="button" disabled title="Planned">${icon("chart")}Banner Analytics ${soonChip}</button><button class="btn" type="button" data-ws-scroll="#slider-settings">${icon("sliders")}Settings</button>`);
+  const slAdd = $("#slider-add"); if (slAdd) $(".ws-actions", slPanel).append(slAdd);
+  $("#slider-stats")?.classList.add("ws-hidden-stats");
+  $("#slider-stats")?.insertAdjacentHTML("afterend", '<div class="stat-grid ws-stats" id="sl-stats"></div>');
+  slList?.insertAdjacentHTML("beforebegin", `<div class="card ws-table-card"><div class="ws-tabs-bar"><div class="ws-tabs" id="sl-tabs"></div><div class="ws-tools"><input type="search" id="sl-search" placeholder="Search banner…" aria-label="Search banners"></div></div><div id="sl-table"></div></div>`);
+  slList?.classList.add("ws-editor-list");
+  const slPrev = $("#slider-preview"); if (slPrev) { slPrev.classList.add("btn-small"); $("#sl-table")?.closest(".card").querySelector(".ws-tools").append(slPrev); }
+  $("#sl-split .ws-side .card:last-child")?.remove();
+  $("#sl-split .ws-side")?.insertAdjacentHTML("beforeend", `<div class="card"><div class="card-head"><h2>Banner Details</h2><button class="btn-link" type="button" data-sl-detail-edit>${icon("pen")}Edit</button></div><div class="mini-list" id="sl-details"><p class="muted small">Choose a banner in the table.</p></div></div>`);
+  const sl = { term: "", sel: null };
+  function slTable() {
+    const rows = $$(".slide-row", slList);
+    const data = rows.map((r) => ({ el: r, id: r.dataset.id, img: $(".slide-thumb", r)?.getAttribute("src"), title: $(".slide-meta strong", r)?.textContent || "Slide", sub: $(".slide-meta em", r)?.textContent || "", active: !r.classList.contains("is-inactive"), state: $(".slide-status .badge:nth-of-type(2)", r)?.textContent || "", updated: ($(".slide-status small", r)?.textContent || "").replace(/^Updated /, "") }));
+    const active = data.filter((d) => d.active).length;
+    $("#sl-stats").innerHTML = kpi("image", data.length, "Total Banners", "green") + kpi("checkCircle", active, "Active", "green") + kpi("clock", 0, "Scheduled", "lilac") + kpi("eye", data.length - active, "Hidden / Inactive", "peach");
+    $("#sl-tabs").innerHTML = `<button type="button" class="is-active">All Banners (${data.length})</button><button type="button">Hero Sliders (${data.length})</button><button type="button" data-ws-go="promos">Promotional</button>${["Category", "Product", "Video"].map((t) => `<button type="button" disabled>${t} ${soonChip}</button>`).join("")}`;
+    const shown = data.filter((d) => !sl.term || `${d.title} ${d.sub}`.toLowerCase().includes(sl.term));
+    $("#sl-table").innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Banner Preview</th><th>Title</th><th>Type</th><th>Status</th><th>Schedule</th><th>Actions</th></tr></thead><tbody>${shown.map((d) => `<tr data-sl="${esc(d.id)}" class="${d.id === sl.sel ? "is-selected" : ""}"><td><img class="ws-banner-thumb" src="${esc(d.img || "")}" alt=""></td><td><strong>${esc(d.title)}</strong><small class="cell-sub">${esc(d.sub)}</small></td><td>${tag("Hero Slider", "green")}</td><td>${d.active ? pill("Active", "ok") : pill("Inactive", "warn")}${d.state && d.state !== "Live" ? `<small class="cell-sub">${esc(d.state)}</small>` : ""}</td><td>Always On</td>
+      <td class="row-actions"><button class="icon-btn sm" type="button" data-sl-act="edit" aria-label="Edit ${esc(d.title)}">${icon("pen")}</button><button class="icon-btn sm" type="button" data-sl-act="duplicate" aria-label="Duplicate ${esc(d.title)}">${icon("layers")}</button><button class="icon-btn sm" type="button" data-sl-act="preview" aria-label="Preview ${esc(d.title)}">${icon("eye")}</button><button class="icon-btn sm" type="button" data-sl-act="delete" aria-label="Delete ${esc(d.title)}">✕</button></td></tr>`).join("") || '<tr><td colspan="6" class="empty">No banners yet. Click Add Banner.</td></tr>'}</tbody></table></div><p class="muted small ws-foot">Showing ${shown.length} of ${data.length} banners. Drag order: use ↑ ↓ in the editor below.</p>`;
+    const d = data.find((x) => x.id === sl.sel) || data[0];
+    if (d) $("#sl-details").innerHTML = [["Title", esc(d.title)], ["Type", tag("Hero Slider", "green")], ["Status", d.active ? pill("Active", "ok") : pill("Inactive", "warn")], ["Schedule", "Always On"], ["Last Updated", esc(d.updated)]].map(([k, v]) => `<div class="mini-row"><span class="muted">${k}</span><span>${v}</span></div>`).join("");
+    if (!$("#sl-preview").src) $("#sl-preview").src = "../index.html";
+  }
+  if (slList) new MutationObserver(() => slTable()).observe(slList, { childList: true });
+  $("#sl-search")?.addEventListener("input", (e) => { sl.term = e.target.value.trim().toLowerCase(); slTable(); });
+
+  // ── Navigation Menus: main navigation table, menu preview, breadcrumbs ──
+  const navPanel = $('[data-section="navigation"]');
+  const navLayout = $(".globals-layout", navPanel);
+  if (navLayout) {
+    const state = $("#nav-state");
+    const actions = $(".ws-actions", navPanel);
+    const keepNav = [$("#nav-history"), $("#nav-save"), $("#nav-publish")];
+    keepNav.forEach((b) => b?.remove());
+    actions.innerHTML = `<button class="btn" type="button" data-ws-scroll="#nav-form">${icon("sliders")}Menu Settings</button><button class="btn" type="button" data-ws-scroll="#ws-breadcrumbs">${icon("layers")}Breadcrumbs</button><button class="btn btn-primary" type="button" data-nav-add>${icon("plus")}Add Menu</button>`;
+    const form = $("#nav-form");
+    const preview = $(".globals-preview", navLayout);
+    navLayout.insertAdjacentHTML("beforeend", `<div class="card ws-navmain"><div class="ws-navmain-head"><div><h2>Main Navigation (Header Menus)</h2><p class="muted small">Build and organize your main website menu.</p></div><div class="ws-navmain-state"></div></div>
+      <div class="ws-navmain-bar"><select aria-label="Menu"><option>Main Menu</option></select><button class="btn btn-small" type="button" data-nav-add>${icon("plus")}Add Item</button><button class="btn btn-small" type="button" disabled>Add Dropdown ${soonChip}</button><button class="btn btn-small" type="button" disabled>Add Mega Menu ${soonChip}</button><span class="bw-spacer"></span><span class="ws-navmain-save"></span></div>
+      <div class="ws-navmain-body"><div id="ws-menu-table"></div><div class="ws-menu-preview"><div class="card-head"><h2>Menu Preview</h2><span class="ws-menu-seg"></span></div></div></div></div>
+      <div class="card ws-navform"><h2>Link details</h2></div>`);
+    $(".ws-navmain-state", navLayout).append(state);
+    $(".ws-navmain-save", navLayout).append(...keepNav.filter(Boolean));
+    $("#nav-save").innerHTML = `${icon("check")}Save Changes`;
+    $(".ws-menu-seg", navLayout).append($(".globals-preview-bar .seg", preview));
+    $(".ws-menu-preview", navLayout).append($(".bw-canvas", preview));
+    preview.remove();
+    $(".ws-navform", navLayout).append(form);
+    navPanel.insertAdjacentHTML("beforeend", `<div class="ws-bc-row" id="ws-breadcrumbs"><div class="card"><div class="card-head"><div class="ws-title"><span class="ws-icon">${icon("layers")}</span><div><h2>Breadcrumbs</h2><p class="muted small">The trail above inner pages, e.g. Home › Shop › Indoor plants.</p></div></div><label class="ws-toggle-inline">Enable Breadcrumbs <input type="checkbox" checked disabled title="Always on"></label></div>
+      <h3 class="ws-h3">Breadcrumb Style</h3><div class="ws-bc-styles"><div class="ws-bc-style is-active"><span>Home › Category › Product</span><strong>Classic</strong></div>${["Filled / Pill", "Arrow", "Minimal", "Icon + Text", "Modern"].map((t) => `<div class="ws-bc-style is-soon"><span>${soonChip}</span><strong>${t}</strong></div>`).join("")}</div></div>
+      <div class="card"><h2>Breadcrumb Preview</h2><nav class="ws-bc-preview" aria-label="Example breadcrumb">${icon("home")}<span>Home</span>›<span>Shop</span>›<span>Indoor plants</span>›<strong>Snake Plant</strong></nav><h3 class="ws-h3">Settings</h3><div class="mini-row"><span>Show on pages</span><strong>All inner pages</strong></div></div></div>`);
+  }
+  const BUILT_IN = [["home", "Home", "/"], ["box", "Shop All", "#shop"], ["tag", "Categories", "dropdown"], ["layers", "Collections", "dropdown"], ["file", "Plant Care", "journal.html"], ["help", "Help", "#story"]];
+  function menuTable() {
+    const links = window.siteGlobals?.state.drafts.header.links || [];
+    $("#ws-menu-table").innerHTML = `<div class="ws-menu-list">${BUILT_IN.map(([ic, l, url]) => `<div class="ws-menu-item is-fixed"><span class="ws-grip">⋮⋮</span>${icon(ic)}<strong>${esc(l)}</strong><code>${esc(url)}</code>${url === "dropdown" ? icon("chevron") : ""}<span class="ws-lock" title="Part of the shop's menu">Built in</span></div>`).join("")}
+      ${links.map((l, i) => `<div class="ws-menu-item"><span class="ws-grip">⋮⋮</span>${icon("link")}<strong>${esc(l.label || "New link")}</strong><code>${esc(l.link || "")}</code><button class="icon-btn sm" type="button" data-menu-edit="${i}" aria-label="Edit ${esc(l.label)}">${icon("pen")}</button><button class="icon-btn sm" type="button" data-menu-del="${i}" aria-label="Delete ${esc(l.label)}">✕</button></div>`).join("")}</div>`;
+  }
+  $("#nav-form")?.addEventListener("input", () => setTimeout(menuTable, 0));
+  $("#nav-form")?.addEventListener("click", () => setTimeout(menuTable, 0));
+
+  // ── Theme & Appearance: reference arrangement ──
+  const thPanel = $('[data-section="theme"]');
+  const thTop = $(".ws-theme-top", thPanel);
+  if (thTop) {
+    const actions = $(".ws-actions", thPanel);
+    const keepTh = ["#theme-state", "#theme-history", "#theme-reset", "#theme-save", "#theme-publish"].map((id) => { const el = $(id); el?.remove(); return el; });
+    actions.innerHTML = `<button class="btn" type="button" disabled title="Planned">${icon("layers")}Theme Library ${soonChip}</button><button class="btn" type="button" data-ws="theme-backup">${icon("history")}Backup &amp; Restore</button>`;
+    keepTh[3].classList.add("btn-primary"); keepTh[3].classList.remove("btn-small");
+    actions.append(keepTh[3]);
+    const layout = $(".globals-layout", thPanel);
+    const preview = $(".globals-preview", layout);
+    thTop.insertAdjacentHTML("afterbegin", `<div class="card ws-livetheme"><div class="card-head"><span class="pill pill-ok">Live Theme</span><span class="ws-lt-seg"></span></div></div>`);
+    $(".ws-lt-seg", thTop).append($(".globals-preview-bar .seg", preview));
+    $(".ws-livetheme", thTop).append($(".bw-canvas", preview));
+    preview.remove();
+    const right = document.createElement("div");
+    right.className = "ws-theme-right";
+    [...thTop.children].slice(1).forEach((c) => right.append(c));
+    thTop.append(right);
+    const cur = $(".ws-current-actions", right);
+    cur.insertAdjacentHTML("afterbegin", `<span class="ws-th-state"></span>`);
+    $(".ws-th-state", cur).append(keepTh[0]);
+    cur.insertAdjacentHTML("beforeend", '<span class="ws-th-more"></span>');
+    $(".ws-th-more", cur).append(keepTh[1], keepTh[2], keepTh[4]);
+    const addl = $(".ws-addl", thPanel);
+    addl.insertAdjacentHTML("beforebegin", `<div class="ws-th-bottom"><div class="card ws-library"><div class="card-head"><div class="ws-title"><span class="ws-icon">${icon("palette")}</span><div><h2>Theme Library</h2><p class="muted small">Professional, plant-focused themes for your website.</p></div></div><span class="muted small">More themes ${soonChip}</span></div>
+      <div class="ws-themes"><div class="ws-theme-card is-current"><div class="ws-theme-shot"><iframe title="Current theme" tabindex="-1" loading="lazy" data-th-mini></iframe></div><strong>Disom Baha</strong><small>(Current)</small></div>${[1, 2, 3, 4].map(() => `<div class="ws-theme-card is-soon"><div class="ws-theme-shot ws-theme-empty">${soonChip}</div><strong>New theme</strong><small>Coming later</small></div>`).join("")}</div></div></div>`);
+    $(".ws-th-bottom", thPanel).append(addl);
+    layout.insertAdjacentHTML("beforebegin", '<details class="card ws-allsettings" id="ws-allsettings" open><summary><strong>All colours, fonts and dark mode</strong> <span class="muted small">every setting, with the readability check</span></summary></details>');
+    $("#ws-allsettings").append(layout);
+  }
+
+  // ── Events ──
+  document.addEventListener("click", (event) => {
+    const t = event.target;
+    const hsBtn = t.closest("[data-hs-act]");
+    if (hsBtn) {
+      const key = hsBtn.closest("[data-hs]").dataset.hs;
+      const row = $(`.section-row[data-key="${key}"]`, hsList);
+      const act = hsBtn.dataset.hsAct;
+      if (act === "edit") { hs.open = hs.open === key ? null : key; hsTable(); const d = $("details", row); if (d) d.open = true; row.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      if (act === "toggle") $("[data-section-toggle]", row)?.click();
+      if (act === "up" || act === "down") $(`[data-section-move="${act === "up" ? -1 : 1}"]`, row)?.click();
+      return;
+    }
+    const hsTab = t.closest("[data-hs-tab]"); if (hsTab) { hs.tab = hsTab.dataset.hsTab; hsTable(); return; }
+    const slBtn = t.closest("[data-sl-act]");
+    if (slBtn) { const id = slBtn.closest("[data-sl]").dataset.sl; $(`.slide-row[data-id="${id}"] [data-act="${slBtn.dataset.slAct}"]`, slList)?.click(); return; }
+    const slRow = t.closest("[data-sl]"); if (slRow) { sl.sel = slRow.dataset.sl; slTable(); return; }
+    if (t.closest("[data-sl-detail-edit]")) { const id = sl.sel || $(".slide-row", slList)?.dataset.id; if (id) $(`.slide-row[data-id="${id}"] [data-act="edit"]`, slList)?.click(); return; }
+    if (t.closest("[data-nav-add]")) { $('[data-add-link="header"]')?.click(); setTimeout(menuTable, 0); return; }
+    const me = t.closest("[data-menu-edit]"); if (me) { const input = $$('.nav-link-row[data-list="header"] [data-k="label"]')[Number(me.dataset.menuEdit)]; input?.scrollIntoView({ block: "center" }); input?.focus(); return; }
+    const md = t.closest("[data-menu-del]"); if (md) { $$('.nav-link-row[data-list="header"] [data-remove]')[Number(md.dataset.menuDel)]?.click(); setTimeout(menuTable, 0); return; }
+    if (t.closest('[data-ws-scroll="#theme-colours"], [data-ws-scroll="[name=\\"headingFont\\"]"], [data-ws-scroll="[name=\\"buttonCorners\\"]"]')) { const d = $("#ws-allsettings"); if (d) d.open = true; }
+  }, true);
+
+  const wrap = (name, after) => { const orig = sections[name]; if (orig) sections[name] = async () => { await orig(); await after(); }; };
+  wrap("navigation", async () => menuTable());
+  wrap("slider", async () => slTable());
+  wrap("home-sections", async () => hsTable());
+  wrap("theme", async () => { const f = $("[data-th-mini]"); if (f && !f.src) f.src = "../index.html"; });
+  const t = TITLES[location.hash.slice(1)];
+  if (t && !$("#app-view").hidden) { route(); setTimeout(() => { $("#crumb-page").textContent = t; }, 0); }
+})();
