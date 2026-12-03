@@ -529,6 +529,7 @@ function renderCatalog() {
   const demoWord = products.some(([, product]) => product.isDemo) ? "demo " : "";
   document.querySelector("#filter-result").textContent = `${products.length} ${demoWord}${products.length === 1 ? "plant" : "plants"}${selectedCategory ? ` in ${selectedCategory.replaceAll("-", " ")}` : ""}`;
   document.querySelector("#empty-results").hidden = products.length > 0;
+  document.querySelectorAll(".shop-chip").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.categoryFilter === selectedCategory));
 }
 
 // Puts the chosen category in the address (shareable, survives a reload) and
@@ -588,6 +589,7 @@ function setupCatalogFilters() {
   }));
   // The search icon jumps to the plant search box.
   document.querySelectorAll("[data-search-link]").forEach((link) => link.addEventListener("click", (event) => {
+    if (!document.querySelector("#shop")) return; // other pages: go to the shop page
     event.preventDefault();
     document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
     setTimeout(() => document.querySelector("#filter-search")?.focus({ preventScroll: true }), 450);

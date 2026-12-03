@@ -24,6 +24,7 @@ Disom Baha (https://disombaha.com) is an Indian online plant shop. The website i
 | `index.html` | Homepage. Text with `data-c="key"` can be overridden from admin (stored in `site_settings`). |
 | `product.html` | Product detail page (`product.html?product=snake`). |
 | `journal.html`, `policies.html`, `track.html` | Plant care journal, delivery & policies, order tracking. |
+| `shop.html`, `credits.html` | Shop all page (search, filters, category chips; `?category=<slug>`) and photo credits for Wikimedia Commons images. |
 | `styles.css` | All storefront styles. **Every colour is a token** in `:root`: brand roles `--color-*` (text, bg, surface, primary, accent, border, …) and palette shades `--palette-*`. Never add a hard-coded colour outside `:root` (the token test fails); reuse a role, or add a palette token. |
 | `script.js` | Storefront logic: catalogue loading from Supabase, filters, cart, checkout (`place_order`), settings-driven text, breadcrumbs. |
 | `homepage.js` | Homepage hero carousel and section order (from `hero_slides` + `site_settings`). |
@@ -48,7 +49,7 @@ Disom Baha (https://disombaha.com) is an Indian online plant shop. The website i
 | `supabase/schema.sql` | Full database setup, safe to re-run. `supabase/upgrade-*.sql` are the individual upgrades (already applied to production). |
 | `supabase/functions/shop/` | Edge Function (Deno/TypeScript): Razorpay create/verify/webhook, contact form, chat, order emails. Deployed separately to Supabase. |
 | `supabase/tests/` | SQL tests on a throwaway local Postgres (`run-local.sh`). |
-| `tests/browser/` | Browser tests run with Playwright against a local copy of the site, using `fake-supabase.js` instead of the real Supabase (`admin-mfa.test.js`, `admin-shell.test.js`, `storefront-tokens.test.js`, `catalog-admin.test.js`, `website-builder.test.js`, `builder-components.test.js`, `builder-workspace.test.js`, `visual-editor.test.js`, `media-library.test.js`, `site-globals.test.js`, `newsletter.test.js`, `dark-mode.test.js`; e.g. `node tests/browser/admin-shell.test.js http://localhost:8765`). |
+| `tests/browser/` | Browser tests run with Playwright against a local copy of the site, using `fake-supabase.js` instead of the real Supabase (`admin-mfa.test.js`, `admin-shell.test.js`, `storefront-tokens.test.js`, `catalog-admin.test.js`, `website-builder.test.js`, `builder-components.test.js`, `builder-workspace.test.js`, `visual-editor.test.js`, `media-library.test.js`, `site-globals.test.js`, `newsletter.test.js`, `dark-mode.test.js`, `shop-page.test.js`; e.g. `node tests/browser/admin-shell.test.js http://localhost:8765`). |
 | `docs/ai-handover-system/` | Handover protocol, project status, development rules, changelog. |
 | `docs/cms/README.md` | CMS content model, publishing and public API. |
 | `.github/workflows/pages.yml` | Publishes the site to GitHub Pages on every push to `main`. |

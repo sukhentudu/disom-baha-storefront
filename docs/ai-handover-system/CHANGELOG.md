@@ -4,6 +4,11 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-03
 
+### Plant catalogue and Shop all page
+- New `shop.html`: every listed product with search (name or botanical name), the light/water/size/price filters, and category chips (Indoor, Flowering, Succulents & Cacti, Herbs & Medicinal, Outdoor & Garden). "Shop All", the header search icon, the category menu, homepage category cards and footer "Shop" now open it (`shop.html?category=<slug>` preselects a category).
+- 29 new plants with photos in `assets/products/` (Wikimedia Commons, credited on the new `credits.html`, linked from every footer). Four new categories; existing Snake Plant, Monstera, ZZ and Money Plant (Golden Pothos) added to Indoor. New products are marked demo: prices and stock are placeholders to set in Admin → Products.
+- Test: `tests/browser/shop-page.test.js`.
+
 ### Website screens matched more closely to the reference
 - Homepage Sections and Banners & Sliders are now tables (type tags, status, order, actions; tabs and search), with the original editor opening for the chosen row. Banner Details panel. Navigation: Main Navigation table with Add Item, Save Changes, Menu Preview, Link details, and a Breadcrumbs panel. Theme: Live Theme preview beside Current Theme and Quick Customization, settings tiles, Theme Library and Additional Settings side by side, all settings below. Header buttons as in the reference; breadcrumb with home icon and full screen titles.
 
