@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-03
 
+### Website screens in the owner's layout
+- `admin/website-screens.js`: page headers with icon, title, subtitle and actions on Website Building Editor, Pages, Homepage Sections, Banners & Sliders, Navigation Menus and Theme & Appearance. Builder hub (hero with live homepage, Website Status, Website Management cards, Quick Actions, Recent Changes from the audit log, 7-day performance from real page views and orders); Pages table with stats, tabs, search, preview and quick actions; Homepage Sections stats and preview; slider preview; navigation menu list; Current Theme, Quick Customization colours, settings tiles, theme export, dark-mode toggle. All numbers are real; unbuilt parts show "Soon". Left menu unchanged.
+
 ### Admin menu regrouped
 - Sidebar follows the owner's production menu: Dashboard, Website, Products, Sales & Orders, Customers, Marketing, Content & Blog, Customer Support, Analytics & Reports, SEO, Integrations & API, Users & Permissions, Publish Manager, System Settings. Existing screens moved into these groups; items not built yet show "Soon" and open the roadmap (no fake screens). The menu scrolls when groups are open.
 

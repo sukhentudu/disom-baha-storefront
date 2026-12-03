@@ -60,7 +60,7 @@ async function openSignedIn(context) {
   check(await page.$$eval("#dash-chart svg path", (els) => els.length) >= 3, "sales and visitors chart is drawn");
   await page.selectOption("#chart-range", "7");
   check((await page.textContent("#dash-chart .chart-sum")).includes("7 days"), "chart period can be changed");
-  check(await page.$$eval(".quick-actions .qa", (els) => els.length) === 8, "eight quick actions");
+  check(await page.$$eval("[data-section=\"dashboard\"] .quick-actions .qa", (els) => els.length) === 8, "eight quick actions");
   check((await page.textContent("#dash-content")).includes("Banners & Sliders"), "content status card");
   check((await page.textContent("#dash-inventory")).length > 0 && (await page.textContent("#dash-activity")).length > 0, "inventory alerts and activity show honest empty states");
   check(await page.isVisible("#top-welcome") && !(await page.isVisible("#top-crumbs")), "dashboard shows the welcome header");
