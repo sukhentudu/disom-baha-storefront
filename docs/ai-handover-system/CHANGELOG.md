@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-03
 
+### Hero buttons open the shop and collections pages
+- New hero slides default to "Shop Plants" → `shop.html` and "Explore Collections" → `collections.html` (were `#shop` / `#categories`, which only scrolled the home page). The three live slides were updated in `hero_slides` (draft and published).
+
 ### Glass effect
 - Admin → Theme Settings → Glass effect: Off, or frosted glass at 20%, 30%, 50% or 100% opacity on the sticky header, menus, product tags, favourite buttons and hero badge. Saved in the theme (`cms_globals.theme.glass`), previewed live, goes live on Publish. `shared/theme-mode.js` sets `<html data-glass>`; styles use tokens only. Checks added to `tests/browser/site-globals.test.js`.
 
