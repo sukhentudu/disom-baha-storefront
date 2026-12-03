@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-03
 
+### Categories page
+- New `categories.html` with the five category cards (same owner-editable titles and photos as the home page); each opens the shop page for that category. The top menu's Categories item is now a plain link to it (no drop-down) on every page.
+
 ### Collections menu item is a plain link
 - The top menu's Collections item no longer has a drop-down; on every page it opens `collections.html`.
 
