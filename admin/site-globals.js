@@ -66,6 +66,7 @@
     form.bodyFont.value = t.bodyFont || "sans";
     form.buttonCorners.value = t.buttonCorners || "square";
     form.darkMode.value = t.darkMode || "off";
+    if (form.glass) form.glass.value = t.glass || "off";
     $("#theme-dark-colours").hidden = !t.darkMode || t.darkMode === "off";
     $("#theme-dark-colours").innerHTML = DARK_ROLES.map(([role, label]) => {
       const value = HEX.test(t.darkTokens?.[role] || "") ? t.darkTokens[role] : g.darkDefaults[role] || "#000000";
@@ -196,8 +197,8 @@
         if (!Object.keys(t.darkTokens).length) delete t.darkTokens;
         event.target.closest(".theme-row").querySelector("code").textContent = event.target.value;
       }
-      if (["headingFont", "bodyFont", "buttonCorners", "darkMode"].includes(event.target.name)) {
-        const def = { headingFont: "serif", bodyFont: "sans", buttonCorners: "square", darkMode: "off" }[event.target.name];
+      if (["headingFont", "bodyFont", "buttonCorners", "darkMode", "glass"].includes(event.target.name)) {
+        const def = { headingFont: "serif", bodyFont: "sans", buttonCorners: "square", darkMode: "off", glass: "off" }[event.target.name];
         if (event.target.value === def) delete t[event.target.name]; else t[event.target.name] = event.target.value;
       }
       changed("theme", "theme");

@@ -71,12 +71,16 @@ async function fakeRest(context) {
   await page.$eval('#theme-colours input[data-role="on-primary"]', (el) => { el.value = "#fffdf5"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.selectOption("#theme-form [name=headingFont]", "sans");
   await page.selectOption("#theme-form [name=buttonCorners]", "pill");
+  await page.evaluate(() => document.querySelector("#theme-form [name=glass]").closest("details")?.setAttribute("open", ""));
+  await page.selectOption("#theme-form [name=glass]", "30");
+  await pframe().waitForFunction(() => document.documentElement.dataset.glass === "30");
+  check(await pframe().evaluate(() => /blur/.test(getComputedStyle(document.querySelector(".site-header")).backdropFilter)), "turning on the glass effect (30%) shows frosted glass in the preview");
   await pframe().waitForFunction(() => /DM Sans/.test(getComputedStyle(document.documentElement).getPropertyValue("--serif")));
   check(await pframe().evaluate(() => getComputedStyle(document.querySelector(".button")).borderRadius) === "999px", "fonts and button corners change in the preview");
   await page.click("#theme-save");
   await page.waitForFunction(() => /Draft saved/.test(document.querySelector("#theme-state").textContent));
   const td = (await glob("theme")).draft;
-  check(td.tokens.primary === "#5a2d82" && !("on-primary" in td.tokens) && td.headingFont === "sans" && td.buttonCorners === "pill", "the draft stores only what differs from the original design");
+  check(td.tokens.primary === "#5a2d82" && !("on-primary" in td.tokens) && td.headingFont === "sans" && td.buttonCorners === "pill" && td.glass === "30", "the draft stores only what differs from the original design");
   check(!(await glob("theme")).published, "a draft is not live");
   if (shots) await page.screenshot({ path: `${shots}/theme.png` });
   await page.click("#theme-publish");
@@ -118,6 +122,7 @@ async function fakeRest(context) {
     await v.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--color-primary").trim() === "#5a2d82");
   }
   check(true, "visitors get the published theme on every page, including builder pages");
+  check(await v.evaluate(() => document.documentElement.dataset.glass === "30" && /blur/.test(getComputedStyle(document.querySelector(".site-header")).backdropFilter)), "visitors get the published glass effect");
   await v.goto(`${base}/index.html`);
   await v.waitForSelector(".primary-nav a[data-cms-nav]");
   check((await v.textContent(".announcement")).includes("Free delivery this week"), "visitors see the announcement");

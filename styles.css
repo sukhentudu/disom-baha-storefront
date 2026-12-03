@@ -1308,3 +1308,22 @@ body.drawer-open { overflow: hidden; }
 .collections-all { margin-top: 2rem; text-align: center; }
 @media (max-width: 900px) { .collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .collection-grid .collection-card { min-height: 52vw; } }
 .catalog-filters[hidden], .filter-result[hidden] { display: none; }
+
+/* Glass effect (Admin → Theme Settings → Glass effect). theme-mode.js sets
+   <html data-glass="20|30|50|100">; the number is how solid the glass is. */
+:root[data-glass="20"] { --glass-fill: 20%; }
+:root[data-glass="30"] { --glass-fill: 30%; }
+:root[data-glass="50"] { --glass-fill: 50%; }
+:root[data-glass="100"] { --glass-fill: 100%; }
+:root[data-glass] .site-header,
+:root[data-glass] .nav-dropdown,
+:root[data-glass] .product-tag,
+:root[data-glass] .favorite-button,
+:root[data-glass] .hero-stamp {
+  background: color-mix(in srgb, var(--color-bg) var(--glass-fill), transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid color-mix(in srgb, var(--color-surface) 55%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-surface) 70%, transparent), 0 8px 24px color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+:root[data-glass] .site-header { border-width: 0 0 1px; }
