@@ -5,6 +5,8 @@
 //   "off"     always light (the default), no switch shown
 //   "toggle"  a sun/moon button in the header; starts light
 //   "system"  the same button; starts from the visitor's device setting
+// Glass effect (cms_globals.theme.glass: "20", "30", "50" or "100") sets
+// <html data-glass="..."> for the frosted-glass styles; "off" or unset: none.
 // A visitor's own choice is remembered in this browser (localStorage).
 // Inside the admin's editors the page always shows light, unless the Theme
 // Settings preview asks for dark.
@@ -19,6 +21,11 @@
   let theme = preview ? json("disom-cms-globals-preview")?.theme || {} : json("disom-globals")?.theme || {};
   let previewMode = preview ? json("disom-cms-globals-preview")?._previewMode || null : null;
 
+  function glass() {
+    if (["20", "30", "50", "100"].includes(String(theme?.glass))) root.dataset.glass = String(theme.glass);
+    else delete root.dataset.glass;
+  }
+  glass();
   const enabled = () => theme?.darkMode === "toggle" || theme?.darkMode === "system";
   function decide() {
     if (previewMode === "dark" || previewMode === "light") return previewMode;
@@ -71,6 +78,7 @@
   // Called by shared/site-overlay.js when the published (or previewed) theme arrives.
   function apply(nextTheme, nextPreviewMode) {
     theme = nextTheme || {};
+    glass();
     if (nextPreviewMode !== undefined) previewMode = nextPreviewMode;
     set(decide());
   }

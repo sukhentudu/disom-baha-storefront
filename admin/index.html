@@ -275,6 +275,10 @@
               <label>Body text<select name="bodyFont"><option value="sans">DM Sans (clean)</option><option value="serif">Playfair Display (elegant serif)</option></select></label>
               <label>Button corners<select name="buttonCorners"><option value="square">Square</option><option value="rounded">Rounded</option><option value="pill">Pill</option></select></label>
             </fieldset>
+            <fieldset class="insp-group"><legend>Glass effect</legend>
+              <label>Frosted glass (header, menus, badges)<select name="glass"><option value="off">Off</option><option value="20">On: 20% opacity (clearest)</option><option value="30">On: 30% opacity</option><option value="50">On: 50% opacity</option><option value="100">On: 100% opacity (solid, frosted edge)</option></select></label>
+              <small class="muted">Lower opacity shows more of the page behind, blurred like glass.</small>
+            </fieldset>
             <fieldset class="insp-group"><legend>Dark mode</legend>
               <label>Dark mode for visitors<select name="darkMode"><option value="off">Off: the website is always light</option><option value="toggle">On: visitors get a sun/moon button (starts light)</option><option value="system">On: follows each visitor's phone or computer setting (they can still switch)</option></select></label>
               <div class="seg" role="group" aria-label="Preview in"><button type="button" data-preview-mode="light" class="is-active">Preview light</button><button type="button" data-preview-mode="dark">Preview dark</button></div>

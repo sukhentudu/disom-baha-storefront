@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-03
 
+### Glass effect
+- Admin → Theme Settings → Glass effect: Off, or frosted glass at 20%, 30%, 50% or 100% opacity on the sticky header, menus, product tags, favourite buttons and hero badge. Saved in the theme (`cms_globals.theme.glass`), previewed live, goes live on Publish. `shared/theme-mode.js` sets `<html data-glass>`; styles use tokens only. Checks added to `tests/browser/site-globals.test.js`.
+
 ### Home bestsellers show only featured plants
 - The home page bestsellers grid now lists only plants ticked as featured in the admin (in featured order; first eight if none are ticked). Its filters are hidden there; the full catalogue, search and filters are on `shop.html`. Checks added to `tests/browser/shop-page.test.js`.
 
