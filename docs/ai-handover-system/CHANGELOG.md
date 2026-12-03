@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-03
 
+### Home bestsellers show only featured plants
+- The home page bestsellers grid now lists only plants ticked as featured in the admin (in featured order; first eight if none are ticked). Its filters are hidden there; the full catalogue, search and filters are on `shop.html`. Checks added to `tests/browser/shop-page.test.js`.
+
 ### Collections page
 - New `collections.html` with the four collections (Low-light corners, Bright windowsills, Easy-water plants, Gifts under ₹500). Each card and the Collections menu open the shop page filtered to that collection, titled with its name; the menu's last item is now "All collections". Checks added to `tests/browser/shop-page.test.js`.
 

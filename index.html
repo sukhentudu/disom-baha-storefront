@@ -162,7 +162,7 @@
           <a class="text-link" href="shop.html">Shop all plants <span aria-hidden="true">→</span></a>
         </div>
         <p class="catalog-note">Demo catalog: sample photos, prices, sizes, stock, and reviews are for layout only.</p>
-        <form class="catalog-filters" id="catalog-filters" aria-label="Filter plants">
+        <form class="catalog-filters" id="catalog-filters" aria-label="Filter plants" hidden>
           <label class="search-filter">Search plants<input id="filter-search" type="search" placeholder="Name or botanical name"></label>
           <label>Light<select id="filter-light"><option value="">Any light</option><option value="low">Low</option><option value="medium">Medium</option><option value="bright">Bright</option></select></label>
           <label>Watering<select id="filter-water"><option value="">Any frequency</option><option value="infrequent">Less often</option><option value="medium">Moderate</option><option value="frequent">More often</option></select></label>
@@ -170,7 +170,7 @@
           <label>Price<select id="filter-price"><option value="">Any price</option><option value="under-500">Under ₹500</option><option value="500-749">₹500–₹749</option><option value="750-999">₹750–₹999</option><option value="1000-up">₹1,000+</option></select></label>
           <button class="clear-filters" type="reset">Clear filters</button>
         </form>
-        <p class="filter-result" id="filter-result" aria-live="polite"></p>
+        <p class="filter-result" id="filter-result" aria-live="polite" hidden></p>
         <div class="product-grid" id="product-grid"></div>
         <p class="empty-results" id="empty-results" hidden>No plants match those filters yet. Try another selection or ask our concierge.</p>
       </div>

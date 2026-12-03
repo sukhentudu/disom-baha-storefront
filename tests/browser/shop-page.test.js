@@ -69,6 +69,16 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   const easy = rows.filter((r) => r.water_filter === "infrequent").length;
   check((await page.textContent("#shop-title")) === "Easy-water plants" && await cards() === easy, `Easy-water collection opens its own titled view with the ${easy} matching plants`);
 
+  const featuredRows = rows.slice(0, 3).map((r, i) => ({ ...r, is_featured: true, featured_order: 3 - i }));
+  const homeRows = [...featuredRows, ...rows.slice(3)];
+  await page.unroute("**/rest/v1/**");
+  await page.route("**/rest/v1/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(route.request().url().includes("/products?") ? homeRows : []) }));
+  await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(800);
+  const homeIds = await page.$$eval("#product-grid > [data-product]", (els) => els.map((e) => e.dataset.product));
+  check(homeIds.join() === featuredRows.map((r) => r.id).reverse().join(), "home bestsellers show only the featured plants, in featured order");
+  check(await page.$eval("#catalog-filters", (f) => getComputedStyle(f).display === "none"), "home page hides the full-catalogue filters");
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "collections page fits a phone without sideways scrolling");
