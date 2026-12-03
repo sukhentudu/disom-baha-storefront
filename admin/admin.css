@@ -891,3 +891,6 @@ body { background: var(--color-cream-50); font-family: var(--font-body); color: 
 @media (max-width: 1100px) { .globals-layout { grid-template-columns: minmax(0, 1fr); } .globals-preview { position: static; } }
 .appearance { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .appearance .seg button[aria-pressed="true"] { background: var(--color-white); color: var(--color-forest-700); box-shadow: var(--shadow-card); }
+/* Grouped menu: long groups scroll inside the sidebar; "Soon" chips sit on the right. */
+.sidebar-nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.nav-sub a.nav-soon { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

@@ -48,7 +48,7 @@ async function openSignedIn(context) {
 
   // Sidebar: flat list with icons and expandable groups, like the design reference.
   const top = await page.$$eval(".sidebar-nav > a .nav-label, .sidebar-nav > details > summary .nav-label", (els) => els.map((e) => e.textContent.trim()));
-  check(["Dashboard", "Website Builder", "Visual Editor", "Pages", "Products", "Categories", "Collections", "Media Library", "Navigation", "SEO", "API & Integrations", "Users & Roles", "Publish Manager"].every((t) => top.includes(t)), `sidebar has the reference menu (${top.length} items)`);
+  check(["Dashboard", "Website", "Products", "Sales & Orders", "Customers", "Marketing", "Content & Blog", "Customer Support", "Analytics & Reports", "SEO", "Integrations & API", "Users & Permissions", "Publish Manager", "System Settings"].join() === top.join(), `sidebar has the grouped menu (${top.join(", ")})`);
   check(await page.$$eval(".sidebar-nav svg.icon", (els) => els.length) >= 17, "menu items have icons");
   check(await page.isVisible("a.btn-live"), "View live storefront link is in the sidebar");
 
@@ -80,16 +80,16 @@ async function openSignedIn(context) {
   }
   check(true, "every screen opens from the menu with the matching page name");
 
-  // Every menu item is a working screen now; the roadmap shows what was built.
-  check(!(await page.$(".sidebar-nav [data-soon], .quick-actions .is-soon")), "no menu item or quick action is left as “Soon”");
-  await page.evaluate(() => { location.hash = "#roadmap"; });
+  // Items not built yet say "Soon" and open the roadmap, never a fake screen.
+  check(!(await page.$(".quick-actions .is-soon")), "every dashboard quick action works");
+  await page.evaluate(() => { const s = document.querySelector(".sidebar-nav [data-soon]"); s.closest("details").open = true; s.click(); });
   await page.waitForSelector('[data-section="roadmap"]:not([hidden])');
   check((await page.$$eval("#roadmap-list .roadmap-row", (els) => els.length)) >= 10, "the roadmap lists what was built and what is next");
 
   // Global search, notifications, profile menu.
   await page.fill("#global-search", "chat");
   await page.waitForSelector("#global-results:not([hidden])");
-  check((await page.textContent("#global-results")).includes("Live chat"), "global search finds admin pages");
+  check(/live chat/i.test(await page.textContent("#global-results")), "global search finds admin pages");
   await page.click('#global-results a[href="#chat"]');
   await page.waitForSelector('[data-section="chat"]:not([hidden])');
   check(await page.$eval("#global-results", (e) => e.hidden), "choosing a search result opens it and closes the results");

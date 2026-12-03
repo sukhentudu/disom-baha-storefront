@@ -53,7 +53,7 @@ function check(cond, what) {
   const db = () => page.evaluate(() => window.__fakeSupabase.tables);
 
   // ── Categories ──
-  await page.click('.sidebar-nav a[data-nav="categories"]');
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "categories");
   await page.waitForSelector("#category-list table");
   check((await page.$$eval("#category-list tbody tr", (r) => r.length)) === 2, "Categories screen lists the categories");
   check((await page.textContent("#category-list")).includes("Indoor plants"), "category names are shown with their product counts");
@@ -79,7 +79,7 @@ function check(cond, what) {
   check((await db()).products.find((p) => p.id === "snake").categories.includes("shade-lovers"), "changing a category's address updates the products in it");
 
   // ── Collections ──
-  await page.click('.sidebar-nav a[data-nav="collections"]');
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "collections");
   await page.waitForSelector('[data-section="collections"]:not([hidden])');
   check((await page.textContent("#collection-list")).includes("No collections yet"), "empty Collections screen explains what to do");
   await page.click("#collection-add");
@@ -117,7 +117,7 @@ function check(cond, what) {
 
   // ── Product editor: new fields and photos ──
   await page.click('details.nav-grp:has(a[data-nav="products"]) > summary');
-  await page.click('.sidebar-nav a[data-nav="products"]');
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "products");
   await page.waitForSelector('[data-section="products"]:not([hidden])');
   await page.evaluate(() => openProduct("snake"));
   await page.waitForSelector("#product-dialog[open]");

@@ -103,7 +103,7 @@ const contrastOf = (p, sel) => p.$eval(sel, (el) => {
   await page.fill("#login-form [name=password]", "correct horse battery");
   await page.click("#login-form button[type=submit]");
   await page.waitForSelector("#app-view:not([hidden])");
-  await page.click('.sidebar-nav a[data-nav="theme"]');
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "theme");
   await page.waitForSelector("#theme-form [name=darkMode]");
   check((await page.inputValue("#theme-form [name=darkMode]")) === "off", "Theme Settings shows dark mode as off by default");
   await page.selectOption("#theme-form [name=darkMode]", "toggle");

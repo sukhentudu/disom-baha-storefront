@@ -67,7 +67,7 @@ async function fakeRest(context) {
   const tab = (name) => page.click(`${ws} [data-bw-tab="${name}"]`);
 
   // ── Opening the real homepage ──
-  await page.click('.sidebar-nav a[data-nav="visual-editor"]');
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "visual-editor");
   const ve = page.frameLocator("#ve-frame");
   const vframe = () => page.frame({ url: /visual-edit=1/ });
   await ve.locator("html.ve-editing").waitFor();

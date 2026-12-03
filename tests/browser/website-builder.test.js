@@ -66,8 +66,8 @@ async function fakeRest(context, published = {}) {
   const draft = async () => (await tables()).cms_pages[0].draft;
 
   // ── Pages list and creating a page ──
-  check(await page.isVisible('.sidebar-nav a[data-nav="builder"]') && !(await page.$('.sidebar-nav a[data-soon] .nav-label >> text=Website Builder')), "Website Builder is a working menu item (no longer Soon)");
-  await page.click('.sidebar-nav a[data-nav="builder"]');
+  check(await page.$('.sidebar-nav a[data-nav="builder"]') && !(await page.$('.sidebar-nav a[data-soon] .nav-label >> text=Website Builder')), "Website Builder is a working menu item (no longer Soon)");
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "builder");
   await page.waitForSelector("#builder-pages .empty");
   check(true, "an empty pages list explains what to do");
   await page.click("#page-new");

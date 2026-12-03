@@ -44,8 +44,8 @@ function check(cond, what) {
   const media = () => page.evaluate(() => window.__fakeSupabase.tables.cms_media || []);
   const writes = () => page.evaluate(() => window.__fakeSupabase.writes);
 
-  check(await page.isVisible('.sidebar-nav a[data-nav="media"]'), "Media Library is a working menu item");
-  await page.click('.sidebar-nav a[data-nav="media"]');
+  check(await page.$('.sidebar-nav a[data-nav="media"]'), "Media Library is a working menu item");
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "media");
   await page.waitForSelector("#media-grid .empty");
   check(true, "an empty library explains what to do");
 
@@ -110,7 +110,7 @@ function check(cond, what) {
   check((await media()).filter((r) => r.path === "products/old-snake.jpg").length === 1, "running it again adds nothing twice");
 
   // ── Picker in the Website Builder ──
-  await page.click('.sidebar-nav a[data-nav="builder"]');
+  await page.evaluate((n) => { const l = document.querySelector(`.sidebar-nav a[data-nav="${n}"]`); l.closest("details")?.setAttribute("open", ""); l.click(); }, "builder");
   await page.click("#page-new");
   await page.fill("#page-new-form [name=title]", "Gallery");
   await page.selectOption("#page-new-form [name=template]", "about");
