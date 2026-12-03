@@ -19,7 +19,7 @@ function check(cond, what) {
 
 check(rows.every((r) => fs.existsSync(path.join(root, r.image))), `all ${rows.length} catalogue photos exist in assets/products`);
 const html = (f) => fs.readFileSync(path.join(root, f), "utf8");
-check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html", "collections.html", "categories.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
+check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html", "collections.html", "categories.html", "help.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
 check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp;"))), "credits page lists every catalogue photo");
 
 (async () => {
@@ -83,6 +83,15 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   const catLinks = await page.$$eval(".category-card", (a) => a.map((x) => x.getAttribute("href")));
   check(catLinks.length === 5 && catLinks.every((h) => /^shop\.html\?category=[a-z-]+#shop$/.test(h)), "categories page has 5 category cards linking to the shop page");
   check(!(await page.$("#nav-categories")) && await page.$eval('.primary-nav a[href="categories.html"]', (a) => a.textContent.trim()) === "Categories", "Categories in the top menu is a plain link to the categories page");
+
+  check(!(await page.$("#contact-form")), "home page no longer has the message form");
+  await page.goto(`${base}/help.html`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(500);
+  check(await page.$$eval(".faq-item", (d) => d.length) >= 6, "help page lists frequently asked questions");
+  await page.click(".faq-item summary >> nth=0");
+  check(await page.$eval(".faq-item", (d) => d.open), "a question opens to show its answer");
+  check(await page.$eval("#contact-form", (f) => f.closest("section").hidden === false), "help page shows the Send us a message form");
+  check(await page.$eval('.primary-nav a[href="help.html"]', (a) => a.textContent.trim()) === "Help", "Help in the top menu opens the help page");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });

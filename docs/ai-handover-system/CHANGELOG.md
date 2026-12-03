@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-03
 
+### Help page
+- New `help.html`: frequently asked questions (ordering, delivery, payment, replacement, tracking, care, choosing a plant; drawn from the delivery & plant promise terms) and the "Send us a message" form, moved from the home page. The top menu's Help item opens it on every page. The home page section list in the admin no longer lists the contact form; its texts are still edited under the same keys.
+
 ### Categories page
 - New `categories.html` with the five category cards (same owner-editable titles and photos as the home page); each opens the shop page for that category. The top menu's Categories item is now a plain link to it (no drop-down) on every page.
 
