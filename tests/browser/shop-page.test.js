@@ -62,7 +62,7 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });
   const collectionLinks = await page.$$eval(".collection-card", (a) => a.map((x) => x.getAttribute("href")));
   check(collectionLinks.length === 4 && collectionLinks.every((h) => h.startsWith("shop.html?")), "collections page has 4 collection cards linking to the shop page");
-  check(await page.$eval('#nav-collections .nav-dropdown-all', (a) => a.getAttribute("href")) === "collections.html", "Collections menu links to the collections page");
+  check(!(await page.$("#nav-collections")) && await page.$eval('.primary-nav a[href="collections.html"]', (a) => a.textContent.trim()) === "Collections", "Collections in the top menu is a plain link to the collections page (no drop-down)");
   await page.click('.collection-card[href^="shop.html?water=infrequent"]');
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(800);

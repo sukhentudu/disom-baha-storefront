@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-03
 
+### Collections menu item is a plain link
+- The top menu's Collections item no longer has a drop-down; on every page it opens `collections.html`.
+
 ### Hero buttons open the shop and collections pages
 - New hero slides default to "Shop Plants" → `shop.html` and "Explore Collections" → `collections.html` (were `#shop` / `#categories`, which only scrolled the home page). The three live slides were updated in `hero_slides` (draft and published).
 
