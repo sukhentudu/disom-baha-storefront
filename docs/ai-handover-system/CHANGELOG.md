@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-03
 
+### Collections page
+- New `collections.html` with the four collections (Low-light corners, Bright windowsills, Easy-water plants, Gifts under ₹500). Each card and the Collections menu open the shop page filtered to that collection, titled with its name; the menu's last item is now "All collections". Checks added to `tests/browser/shop-page.test.js`.
+
 ### Plant catalogue and Shop all page
 - New `shop.html`: every listed product with search (name or botanical name), the light/water/size/price filters, and category chips (Indoor, Flowering, Succulents & Cacti, Herbs & Medicinal, Outdoor & Garden). "Shop All", the header search icon, the category menu, homepage category cards and footer "Shop" now open it (`shop.html?category=<slug>` preselects a category).
 - 29 new plants with photos in `assets/products/` (Wikimedia Commons, credited on the new `credits.html`, linked from every footer). Four new categories; existing Snake Plant, Monstera, ZZ and Money Plant (Golden Pothos) added to Indoor. New products are marked demo: prices and stock are placeholders to set in Admin → Products.
