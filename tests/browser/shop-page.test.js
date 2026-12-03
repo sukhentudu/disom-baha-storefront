@@ -19,7 +19,7 @@ function check(cond, what) {
 
 check(rows.every((r) => fs.existsSync(path.join(root, r.image))), `all ${rows.length} catalogue photos exist in assets/products`);
 const html = (f) => fs.readFileSync(path.join(root, f), "utf8");
-check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html", "collections.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
+check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html", "collections.html", "categories.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
 check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp;"))), "credits page lists every catalogue photo");
 
 (async () => {
@@ -78,6 +78,11 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   const homeIds = await page.$$eval("#product-grid > [data-product]", (els) => els.map((e) => e.dataset.product));
   check(homeIds.join() === featuredRows.map((r) => r.id).reverse().join(), "home bestsellers show only the featured plants, in featured order");
   check(await page.$eval("#catalog-filters", (f) => getComputedStyle(f).display === "none"), "home page hides the full-catalogue filters");
+
+  await page.goto(`${base}/categories.html`, { waitUntil: "networkidle" });
+  const catLinks = await page.$$eval(".category-card", (a) => a.map((x) => x.getAttribute("href")));
+  check(catLinks.length === 5 && catLinks.every((h) => /^shop\.html\?category=[a-z-]+#shop$/.test(h)), "categories page has 5 category cards linking to the shop page");
+  check(!(await page.$("#nav-categories")) && await page.$eval('.primary-nav a[href="categories.html"]', (a) => a.textContent.trim()) === "Categories", "Categories in the top menu is a plain link to the categories page");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });
