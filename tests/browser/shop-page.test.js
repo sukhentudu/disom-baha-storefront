@@ -1,0 +1,67 @@
+// Shop all page: every product is listed, search works, category chips and
+// the ?category= link filter the grid, and every product photo exists.
+//
+//   python3 -m http.server 8765 &        # from the repository root
+//   node tests/browser/shop-page.test.js http://localhost:8765
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+
+const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
+const root = path.join(__dirname, "..", "..");
+const rows = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "plant-catalogue.json"), "utf8"));
+let passed = 0;
+function check(cond, what) {
+  if (!cond) throw new Error(`FAILED: ${what}`);
+  passed += 1;
+  console.log(`  ok - ${what}`);
+}
+
+check(rows.every((r) => fs.existsSync(path.join(root, r.image))), `all ${rows.length} catalogue photos exist in assets/products`);
+const html = (f) => fs.readFileSync(path.join(root, f), "utf8");
+check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
+check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp;"))), "credits page lists every catalogue photo");
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/rest/v1/**", (route) => {
+    const url = route.request().url();
+    const body = url.includes("/products?") ? rows : [];
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
+  const cards = () => page.$$eval("#product-grid > *", (els) => els.filter((e) => e.offsetParent !== null).length);
+
+  await page.goto(`${base}/shop.html`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(800);
+  check(await cards() === rows.length, `shop page lists all ${rows.length} products`);
+  check(await page.$eval('.shop-chip[data-category-filter=""]', (e) => e.classList.contains("is-active")), "All plants chip starts active");
+
+  await page.fill("#filter-search", "tulsi");
+  await page.waitForTimeout(400);
+  check(await cards() === 1 && (await page.textContent("#product-grid")).includes("Tulsi"), "search for tulsi finds only Tulsi");
+  await page.fill("#filter-search", "aloe barbadensis");
+  await page.waitForTimeout(400);
+  check(await cards() >= 1 && (await page.textContent("#product-grid")).includes("Aloe"), "search by botanical name works");
+  await page.fill("#filter-search", "");
+  await page.waitForTimeout(400);
+
+  await page.click('.shop-chip[data-category-filter="succulents-cacti"]');
+  await page.waitForTimeout(400);
+  const succ = rows.filter((r) => r.categories.includes("succulents-cacti")).length;
+  check(await cards() === succ, `Succulents chip shows the ${succ} succulents`);
+  check(await page.$eval('.shop-chip[data-category-filter="succulents-cacti"]', (e) => e.classList.contains("is-active")), "clicked chip is marked active");
+
+  await page.goto(`${base}/shop.html?category=herbs-medicinal#shop`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(800);
+  const herbs = rows.filter((r) => r.categories.includes("herbs-medicinal")).length;
+  check(await cards() === herbs, `?category=herbs-medicinal opens with the ${herbs} herbs`);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "shop page fits a phone without sideways scrolling");
+  check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
+  await browser.close();
+  console.log(`ALL ${passed} SHOP PAGE CHECKS PASSED`);
+})().catch((e) => { console.error(e.message); process.exit(1); });

@@ -1287,3 +1287,15 @@ body.drawer-open { overflow: hidden; }
 .ve-toolbar-name { padding: 0 8px; color: var(--color-sage-light); font-weight: 700; }
 .ve-toolbar button { padding: 6px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--color-on-primary); font: inherit; cursor: pointer; }
 .ve-toolbar button:hover, .ve-toolbar button:focus-visible { background: color-mix(in srgb, var(--color-on-primary) 18%, transparent); outline: none; }
+
+/* Shop all page (shop.html) */
+.shop-page .bestsellers-section { padding-top: 24px; }
+.shop-page h1 { margin: 10px 0 0; font-family: var(--serif); font-size: clamp(34px, 4vw, 52px); font-weight: 500; line-height: 1.1; letter-spacing: -.04em; }
+.shop-categories { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 6px; }
+.shop-chip { padding: 9px 16px; border: 1px solid var(--color-border-strong); border-radius: 999px; background: var(--color-surface); color: var(--ink); font-size: 13px; font-weight: 600; }
+.shop-chip:hover { border-color: var(--color-primary); }
+.shop-chip.is-active { background: var(--color-strong); border-color: var(--color-strong); color: var(--color-on-primary); }
+
+/* Photo credits page */
+.credits-list { display: grid; gap: 0.5rem; margin: 2rem 0 0; padding-left: 1.2rem; }
+.credits-list a { overflow-wrap: anywhere; }
