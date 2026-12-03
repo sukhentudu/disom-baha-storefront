@@ -38,7 +38,7 @@
     plant_name: "", botanical_name: "", common_name: "", image: "", image_mobile: "", image_alt: "",
     headline: "Bring a little\n*green* into your life.", emphasis: "green-italic",
     description: "Thoughtfully grown plants for slower mornings, brighter corners, and happier homes.",
-    shop_text: "Shop Plants", shop_url: "#shop", explore_text: "Explore Collections", explore_url: "#categories",
+    shop_text: "Shop Plants", shop_url: "shop.html", explore_text: "Explore Collections", explore_url: "collections.html",
     x: 70, y: 50, width: 45, scale: 100, rotation: 0, m_x: 50, m_y: 50, m_width: 100, m_scale: 100,
     foreground: true, fade: false, duration: null, order: 1, active: true
   });
