@@ -26,8 +26,7 @@
     { key: "reviews", name: "Customer reviews", note: "Appears once you approve a 4 or 5 star review." },
     { key: "care", name: "Plant care" },
     { key: "journal", name: "Plant care journal" },
-    { key: "help", name: "Help band (WhatsApp)" },
-    { key: "contact", name: "Contact form" }
+    { key: "help", name: "Help band (WhatsApp)" }
   ];
   const DEFAULT_SECTIONS = SECTION_INFO.map((s) => ({ key: s.key, on: s.key !== "promo" }));
   const DEFAULT_ANNOUNCEMENT = "Free delivery across India|Orders & payments coordinated by our WhatsApp concierge";

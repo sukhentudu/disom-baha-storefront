@@ -1329,3 +1329,11 @@ body.drawer-open { overflow: hidden; }
 :root[data-glass] .site-header { border-width: 0 0 1px; }
 .categories-page .category-card { min-height: 340px; }
 @media (max-width: 900px) { .categories-page .category-card { min-height: 52vw; } }
+
+/* Help page */
+.faq-list { display: grid; gap: 10px; margin-top: 1.5rem; }
+.faq-item { border: 1px solid var(--line); background: var(--paper); padding: 0 18px; }
+.faq-item summary { cursor: pointer; padding: 16px 0; font-family: var(--serif); font-size: 1.15rem; list-style-position: outside; }
+.faq-item p { margin: 0 0 16px; line-height: 1.7; }
+.faq-item a { text-decoration: underline; }
+.help-page .contact-section { border-top: 1px solid var(--line); }
