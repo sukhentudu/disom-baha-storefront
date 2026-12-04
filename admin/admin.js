@@ -383,10 +383,10 @@ async function loadDashboard() {
   const postRows = posts.data || [];
   const row = (ic, title, sub, ok, href) => `<a class="cs-row" href="${href}"><span class="cs-icon">${icon(ic)}</span><span class="grow"><strong>${title}</strong><small>${sub}</small></span><span class="cs-state ${ok ? "ok" : "warn"}">${icon(ok ? "check" : "alert")}</span></a>`;
   $("#dash-content").innerHTML = [
-    row("file", "Pages", `5 built-in · ${pages.filter((p) => p.status === "published").length} CMS published · ${pages.filter((p) => p.status === "draft").length} drafts`, true, "#pages"),
+    row("file", "Pages", `12 built-in · ${pages.filter((p) => p.status === "published").length} CMS published · ${pages.filter((p) => p.status === "draft").length} drafts`, true, "#pages"),
     row("pen", "Blog posts", `${postRows.filter((p) => p.is_published).length} published · ${postRows.filter((p) => !p.is_published).length} drafts`, true, "#content"),
     row("image", "Banners & Sliders", `${liveSlides} live · ${pendingSlides} with unpublished changes`, !pendingSlides, "#slider"),
-    row("layers", "Collections", "Not set up yet (coming with categories)", true, "#roadmap")
+    row("layers", "Collections", "4 built-in collections live · your own collections are next on the roadmap", true, "#roadmap")
   ].join("");
 
   // Needs attention (unchanged rules).
@@ -1811,20 +1811,43 @@ function setupApi() {
 // ─── Platform roadmap (what the "Soon" menu items will become) ──────────────
 
 const ROADMAP = [
+  // Built
   ["Done", "CMS database core", "Pages, site-wide content, reusable sections, versions, audit log, publish and restore, public content API."],
   ["Done", "Two-step login and Security & Profile", "Authenticator-app codes enforced by the database."],
   ["Done", "Admin redesign", "Green sidebar with icons, global search, notifications, real-data dashboard with charts, inventory, orders, content status and performance."],
-  ["Done", "Design tokens", "Every storefront and admin colour on shared tokens, with no visible change: the base for the theme editor."],
-  ["Done", "Website Builder", "Create pages, drag-and-drop sections from a component library, property panel, desktop/tablet/mobile styles, undo/redo, templates, saved sections, preview, publish and version history."],
+  ["Done", "Design tokens, dark mode and glass effect", "Every colour on shared tokens; dark mode for visitors (off, toggle or follow the device); frosted glass at 20/30/50/100% opacity, switched in Theme Settings."],
+  ["Done", "Website Builder", "Create pages from drag-and-drop sections and blocks, Content/Design/Layout panel, canvas toolbar (duplicate, hide, lock, move, delete), desktop/tablet/mobile styles, undo/redo, templates, saved sections, preview, publish and version history."],
   ["Done", "Live visual editor", "Open the real storefront, click any text, photo or button link and edit it with instant preview, undo/redo and Publish changes."],
-  ["Next", "Categories & collections, product images", "Database and admin screens done: Categories (nested), Collections (hand-picked or by rule), product status, SKU, was-price, tags, SEO and extra photos. Next: show them on the storefront."],
   ["Done", "Media library", "Upload (drag and drop), folders, alt text, sizes, “where it's used” check before delete, automatic resize and WebP before upload, picker in both editors."],
-  ["Done", "Navigation, header, footer, theme", "Announcement strip, extra menu links, footer links and copyright; site-wide colours, fonts and button corners with a readability check; live preview, drafts, publish and history."],
-  ["Planned", "Publishing, versions, scheduling", "Preview, broken-link and missing-image checks, version history with restore, scheduled publishing, clean page addresses."],
-  ["Planned", "Headless content models", "Structured content types (FAQs, testimonials, plant care guides) with drafts and versions, exposed through the content API."],
+  ["Done", "Navigation, header, footer, theme, breadcrumbs", "Announcement strip, menu and footer links, copyright, colours, fonts and button corners with a readability check; breadcrumbs on/off with six styles; live preview, drafts, publish and history."],
+  ["Done", "Banners & sliders", "Hero slider with drafts and scheduling settings, plus category, product and video banners shown on the shop, product and home pages."],
+  ["Done", "Plant catalogue and categories on the website", "33 plants in five categories (Indoor, Flowering, Succulents & Cacti, Herbs & Medicinal, Outdoor & Garden) with photos and credits; featured plants on the home page."],
+  ["Done", "Storefront pages", "Shop all (search and filters), Categories, Collections, Help & FAQs, About us, Favourites, Photo credits and Plant care journal guides; breadcrumbs on every inner page."],
+  ["Done", "Phone app layout", "Bottom tab bar (Home, Categories, Search, Bag, Help), favourites heart in the header, add-to-home-screen app, and fresh files after every update."],
+  ["Done", "Admin on phones", "Every admin screen fits a phone; editors open phone-size; changes can be published from the phone."],
   ["Done", "Newsletter sign-ups", "Newsletter section for builder pages, consent recorded, flood protection, list with CSV export, unsubscribe and remove."],
-  ["Later", "Discounts, shipping zones, GST, sending newsletters", "Business features that touch checkout or need an email service. Each needs its own design and approval."],
-  ["Not planned", "GraphQL, API keys with rate limits, staging environments", "Not needed for one shop; staging and per-key limits need paid Supabase plans. The REST content API covers the website and a future app."]
+  // Up next
+  ["Next", "Admin collections on the website", "Collections made under Products → Collections (hand-picked or by rule) get their own pages and appear on the Collections page next to the built-in ones."],
+  ["Next", "Banner analytics", "How many visitors see and click each banner and slide."],
+  // Planned: each is built as a tested update you approve
+  ["Planned", "Orders workflow", "Pending, Processing, Shipped and Delivered order lists, Returns & Refunds, and Payments records."],
+  ["Planned", "Catalogue tools", "Product variants (sizes, pots), Inventory, Stock adjustments, Suppliers and Inventory reports."],
+  ["Planned", "Customers", "Customer groups, Customer activity, Customer inquiries and Contact form submissions in one place."],
+  ["Planned", "Content", "Blog categories, Plant care guides and FAQs as editable content types with drafts and versions; Support tickets."],
+  ["Planned", "Reports", "Sales analytics, Revenue reports, Product performance, Customer analytics and Conversion reports from real orders and visits."],
+  ["Planned", "SEO tools", "Meta titles & descriptions per page and product, Sitemap, Redirects, Structured data and Search Console connection."],
+  ["Planned", "Publishing", "Publishing status across the site, Drafts list, Scheduled publishing and Rollback, with broken-link and missing-image checks."],
+  ["Planned", "Settings & security", "General settings, Store information, Notifications, Backup & restore, Activity logs, Roles & permissions and Login history."],
+  ["Planned", "Menus & themes", "Dropdown and mega menus in Navigation, and a theme library with more ready-made themes."],
+  // Later: need outside services, payment or tax decisions, or extra cost
+  ["Later", "Checkout and money", "Discounts & coupons, Gift cards, Referral programme, Currency & tax (GST), Payment gateways and Abandoned carts. Each touches checkout and needs its own design and approval."],
+  ["Later", "Shipping", "Shipping & delivery zones and Shipping integrations with courier companies."],
+  ["Later", "Email marketing", "Campaigns and sending newsletters. Needs an email sending service."],
+  ["Later", "Integrations", "API keys, Webhooks and Third-party apps, if a separate app or service needs them."],
+  ["Later", "AI image", "Create plant images with AI in the Website Builder. Needs a paid image service."],
+  ["Later", "Offline app", "An installable app that also works without internet, with an install prompt on Android."],
+  // Not planned
+  ["Not planned", "GraphQL, per-key rate limits, staging environments", "Not needed for one shop; staging and per-key limits need paid Supabase plans. The REST content API covers the website and a future app."]
 ];
 
 async function loadRoadmap() {
