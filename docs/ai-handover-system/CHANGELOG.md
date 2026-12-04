@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Phone: favourites heart in the top bar, Help back in the tab bar
+- On phones the favourites heart (with count) shows in the top bar to the right of the logo; the bottom tab bar is Home, Categories, Search, Bag, Help (Help bottom right). The Saved tab is removed.
+
 ### Favourites
 - Hearts on plant cards are now saved in the browser (`disom-favourites` in localStorage) and listed on the new `favourites.html`. A heart icon with a count in the header (every page) and a "Saved" tab in the phone tab bar open it; Help moved from the phone tab bar to the top menu only. Bag count badge now targets the bag button explicitly. Checks in `shop-page.test.js` and `mobile-app.test.js`.
 

@@ -788,7 +788,7 @@ document.querySelector(".cart-items")?.addEventListener("click", (event) => {
     ["categories.html", "Categories", icon('<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>'), ["categories.html", "collections.html"]],
     ["shop.html", "Search", icon('<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>'), ["shop.html", "product.html"]],
     ["#cart", "Bag", icon('<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>'), []],
-    ["favourites.html", "Saved", icon('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>'), ["favourites.html"]]
+    ["help.html", "Help", icon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01"/>'), ["help.html", "about.html", "track.html", "policies.html"]]
   ];
   const bar = document.createElement("nav");
   bar.className = "app-tabbar";
