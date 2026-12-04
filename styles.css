@@ -1409,3 +1409,4 @@ body.drawer-open { overflow: hidden; }
 .page-banner-video .page-banner-copy p { color: var(--color-on-primary); opacity: .9; }
 .page-banner-video .button { background: var(--color-on-primary); color: var(--color-primary-deep); }
 @media (max-width: 720px) { .page-banner { grid-template-columns: minmax(0, 1fr); } .page-banner-media { max-height: 220px; } .page-banner-copy { padding: 20px; } .page-banner-product { width: auto; margin: 24px 16px; } .page-banner-video .page-banner-copy { padding: 48px 20px; } }
+.collection-intro { max-width: 62ch; margin: -6px 0 18px; color: var(--color-text-muted); line-height: 1.7; }

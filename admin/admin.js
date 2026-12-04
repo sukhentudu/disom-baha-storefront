@@ -386,7 +386,7 @@ async function loadDashboard() {
     row("file", "Pages", `12 built-in · ${pages.filter((p) => p.status === "published").length} CMS published · ${pages.filter((p) => p.status === "draft").length} drafts`, true, "#pages"),
     row("pen", "Blog posts", `${postRows.filter((p) => p.is_published).length} published · ${postRows.filter((p) => !p.is_published).length} drafts`, true, "#content"),
     row("image", "Banners & Sliders", `${liveSlides} live · ${pendingSlides} with unpublished changes`, !pendingSlides, "#slider"),
-    row("layers", "Collections", "4 built-in collections live · your own collections are next on the roadmap", true, "#roadmap")
+    row("layers", "Collections", "4 built-in collections plus your visible ones are live on the Collections page", true, "#collections")
   ].join("");
 
   // Needs attention (unchanged rules).
@@ -1825,9 +1825,9 @@ const ROADMAP = [
   ["Done", "Storefront pages", "Shop all (search and filters), Categories, Collections, Help & FAQs, About us, Favourites, Photo credits and Plant care journal guides; breadcrumbs on every inner page."],
   ["Done", "Phone app layout", "Bottom tab bar (Home, Categories, Search, Bag, Help), favourites heart in the header, add-to-home-screen app, and fresh files after every update."],
   ["Done", "Admin on phones", "Every admin screen fits a phone; editors open phone-size; changes can be published from the phone."],
+  ["Done", "Your collections on the website", "Visible collections made under Products → Collections (hand-picked or by rule) appear on the Collections page and open their own page with their plants in order, name, text and breadcrumb."],
   ["Done", "Newsletter sign-ups", "Newsletter section for builder pages, consent recorded, flood protection, list with CSV export, unsubscribe and remove."],
   // Up next
-  ["Next", "Admin collections on the website", "Collections made under Products → Collections (hand-picked or by rule) get their own pages and appear on the Collections page next to the built-in ones."],
   ["Next", "Banner analytics", "How many visitors see and click each banner and slide."],
   // Planned: each is built as a tested update you approve
   ["Planned", "Orders workflow", "Pending, Processing, Shipped and Delivered order lists, Returns & Refunds, and Payments records."],

@@ -29,7 +29,10 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/rest/v1/**", (route) => {
     const url = route.request().url();
-    const body = url.includes("/products?") ? rows : [];
+    const body = url.includes("/products?") ? rows
+      : url.includes("/collections?") ? [{ slug: "gift-picks", name: "Gift picks", description: "Easy plants to give.", image: "assets/products/jade-plant.webp" }]
+      : url.includes("rpc/collection_product_ids") ? [{ product_id: "tulsi", pos: 1 }, { product_id: "jade-plant", pos: 2 }, { product_id: "not-a-plant", pos: 3 }]
+      : [];
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
   const cards = () => page.$$eval("#product-grid > *", (els) => els.filter((e) => e.offsetParent !== null).length);
@@ -60,9 +63,21 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   check(await cards() === herbs, `?category=herbs-medicinal opens with the ${herbs} herbs`);
 
   await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });
-  const collectionLinks = await page.$$eval(".collection-card", (a) => a.map((x) => x.getAttribute("href")));
-  check(collectionLinks.length === 4 && collectionLinks.every((h) => h.startsWith("shop.html?")), "collections page has 4 collection cards linking to the shop page");
+  const collectionLinks = await page.$$eval(".collection-card:not([data-collection-slug])", (a) => a.map((x) => x.getAttribute("href")));
+  check(collectionLinks.length === 4 && collectionLinks.every((h) => h.startsWith("shop.html?")), "collections page has the 4 built-in collection cards linking to the shop page");
   check(!(await page.$("#nav-collections")) && await page.$eval('.primary-nav a[href="collections.html"]', (a) => a.textContent.trim()) === "Collections", "Collections in the top menu is a plain link to the collections page (no drop-down)");
+  const own = await page.$eval('.collection-card[data-collection-slug="gift-picks"]', (a) => ({ href: a.getAttribute("href"), text: a.textContent, total: document.querySelectorAll(".collection-card").length, num: a.querySelector(".category-number").textContent }));
+  check(own.href === "shop.html?collection=gift-picks#shop" && own.text.includes("Gift picks") && own.total === 5 && own.num === "05 / 05", "collections made in the admin appear on the Collections page after the built-in ones");
+  await page.goto(`${base}/shop.html?collection=gift-picks#shop`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(600);
+  const giftIds = await page.$$eval("#product-grid > [data-product]", (e) => e.map((x) => x.dataset.product));
+  check(giftIds.join() === "tulsi,jade-plant" && (await page.textContent("#shop-title")) === "Gift picks" && (await page.textContent(".collection-intro")).includes("Easy plants"), "a collection page shows its plants in the chosen order, with its name and text");
+  check((await page.$eval("[data-breadcrumbs]", (n) => [...n.querySelectorAll("li")].map((l) => l.textContent).join(" / "))) === "Home / Collections / Gift picks", "collection breadcrumb");
+  await page.click('.shop-chip[data-category-filter=""]');
+  await page.waitForTimeout(300);
+  check(await cards() === rows.length && !(await page.$(".collection-intro")) && !page.url().includes("collection="), "choosing All plants leaves the collection");
+  await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(400);
   await page.click('.collection-card[href^="shop.html?water=infrequent"]');
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(800);
