@@ -19,7 +19,7 @@ function check(cond, what) {
 
 check(rows.every((r) => fs.existsSync(path.join(root, r.image))), `all ${rows.length} catalogue photos exist in assets/products`);
 const html = (f) => fs.readFileSync(path.join(root, f), "utf8");
-check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html", "collections.html", "categories.html", "help.html", "about.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
+check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html", "collections.html", "categories.html", "help.html", "about.html", "favourites.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
 check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp;"))), "credits page lists every catalogue photo");
 
 (async () => {
@@ -103,6 +103,27 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   check(await crumbs("shop.html?light=low#shop") === "Home / Collections / Low-light corners", "collection view breadcrumb");
   check(await crumbs("categories.html") === "Home / Categories" && await crumbs("collections.html") === "Home / Collections" && await crumbs("help.html") === "Home / Help" && await crumbs("journal.html") === "Home / Plant care journal", "Categories, Collections, Help and Plant care breadcrumbs");
   check(await page.$$eval("[data-breadcrumbs]", (n) => n.length) === 1, "one breadcrumb per page");
+
+  await page.goto(`${base}/favourites.html`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(500);
+  check(await page.$eval("#empty-results", (e) => !e.hidden) && await cards() === 0, "favourites page starts empty with a hint");
+  await page.goto(`${base}/shop.html`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(500);
+  await page.click('[data-product="tulsi"] .favorite-button');
+  await page.click('[data-product="rose"] .favorite-button');
+  check(await page.$eval(".site-header .favourites-count", (b) => !b.hidden && b.textContent === "2"), "hearting two plants shows 2 on the header heart");
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForTimeout(500);
+  check(await page.$eval('[data-product="tulsi"] .favorite-button', (b) => b.getAttribute("aria-pressed") === "true"), "hearts are remembered after a reload");
+  await page.click(".site-header .favourites-link");
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(500);
+  const favIds = await page.$$eval("#product-grid > [data-product]", (e) => e.map((x) => x.dataset.product).sort());
+  check(favIds.join() === "rose,tulsi", "header heart opens the favourites page with the saved plants");
+  await page.click('[data-product="rose"] .favorite-button');
+  await page.waitForTimeout(300);
+  check(await cards() === 1 && await page.$eval(".site-header .favourites-count", (b) => b.textContent === "1"), "un-hearting removes it from favourites");
+  check(await page.$eval("[data-breadcrumbs]", (n) => n.textContent.includes("Your favourites")), "favourites breadcrumb");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });

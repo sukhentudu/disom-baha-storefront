@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f0">
+  <meta name="description" content="Your saved Disom Baha plants: tap the heart on any plant to keep it here.">
+  <title>Your favourites — Disom Baha</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Disom Baha">
+  <meta property="og:title" content="Your favourites — Disom Baha">
+  <meta property="og:description" content="Your saved Disom Baha plants: tap the heart on any plant to keep it here.">
+  <meta property="og:image" content="https://disombaha.com/assets/brand/share-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="assets/brand/favicon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Disom Baha">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="shared/theme-mode.js"></script>
+  <script src="catalog.js" defer></script>
+  <script src="site-config.js" defer></script>
+  <script src="script.js" defer></script>
+  <script src="shared/site-overlay.js" defer></script>
+  <script src="chat.js" defer></script>
+</head>
+<body>
+  <div class="announcement"><span>Free delivery across India</span><span class="announcement-dot">✳</span><span>Orders & payments coordinated by our WhatsApp concierge</span></div>
+  <header class="site-header">
+    <div class="brand-wrap">
+      <a class="brand" href="index.html" aria-label="Disom Baha home"><img class="brand-logo" data-c-src="logo_image" src="assets/brand/disom-baha-logo.png" alt="Disom Baha"></a>
+      <span class="header-tagline"><span class="eyebrow-line" aria-hidden="true"></span><span data-c="header_tagline">A little closer to nature</span></span>
+    </div>
+
+    <button class="mobile-menu-toggle icon-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+
+    <nav class="primary-nav" id="primary-nav" aria-label="Main navigation">
+      <a href="shop.html">Shop All</a>
+      <a href="categories.html">Categories</a>
+      <a href="collections.html">Collections</a>
+      <a href="journal.html">Plant Care</a>
+      <a href="help.html">Help</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="icon-button search-button" href="shop.html" aria-label="Search plants" data-search-link>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+      </a>
+      <a class="icon-button favourites-link" href="favourites.html" aria-label="Your favourites">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg><span class="cart-count favourites-count" hidden>0</span>
+      </a>
+      <a class="icon-button account-button" href="track.html" aria-label="Your orders">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.9"/><path d="M4.6 20.2c.9-3.9 3.8-6 7.4-6s6.5 2.1 7.4 6"/></svg>
+      </a>
+    </div>
+  </header>
+  <nav class="breadcrumbs" aria-label="Breadcrumb" data-breadcrumbs></nav>
+
+  <main class="shop-page favourites-page" id="favourites-page">
+    <section class="bestsellers-section" id="shop" aria-labelledby="shop-title">
+      <div class="section bestsellers-inner">
+        <div class="section-heading">
+          <div><span class="eyebrow">Saved on this device</span><h1 id="shop-title">Your <em>favourites.</em></h1></div>
+        </div>
+        <form class="catalog-filters" id="catalog-filters" aria-label="Filter plants" hidden>
+          <label class="search-filter">Search plants<input id="filter-search" type="search" placeholder="Name or botanical name, e.g. tulsi or aloe"></label>
+          <label>Light<select id="filter-light"><option value="">Any light</option><option value="low">Low</option><option value="medium">Medium</option><option value="bright">Bright</option></select></label>
+          <label>Watering<select id="filter-water"><option value="">Any frequency</option><option value="infrequent">Less often</option><option value="medium">Moderate</option><option value="frequent">More often</option></select></label>
+          <label>Plant size<select id="filter-size"><option value="">Any size</option><option value="4">4 inch</option><option value="6">6 inch</option></select></label>
+          <label>Price<select id="filter-price"><option value="">Any price</option><option value="under-500">Under ₹500</option><option value="500-749">₹500–₹749</option><option value="750-999">₹750–₹999</option><option value="1000-up">₹1,000+</option></select></label>
+          <button class="clear-filters" type="reset">Clear filters</button>
+        </form>
+        <p class="filter-result" id="filter-result" aria-live="polite"></p>
+        <div class="product-grid" id="product-grid"></div>
+        <p class="empty-results" id="empty-results" hidden>No favourites yet. Tap the ♡ on any plant to save it here. <a href="shop.html">Browse all plants</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><a class="brand footer-brand" href="index.html"><img class="brand-logo" data-c-src="logo_footer_image" src="assets/brand/disom-baha-logo-light.png" alt="Disom Baha"></a><p data-c="footer_tagline">Bring nature home, one leaf at a time.</p><p class="footer-contact" data-footer-contact><a data-whatsapp="concierge" href="#" target="_blank" rel="noopener noreferrer" data-whatsapp-label>WhatsApp +91 83489 38263</a></p><div class="footer-links"><a href="about.html">About us</a><a href="shop.html">Shop</a><a href="journal.html">Plant care journal</a><a href="track.html">Track your order</a><a href="policies.html">Delivery & plant promise</a><a href="credits.html">Photo credits</a><a data-whatsapp="concierge" href="#" target="_blank" rel="noopener noreferrer">WhatsApp concierge</a></div><small>© 2026 Disom Baha. Made for growing.</small></footer>
+  <a class="whatsapp-fab" data-whatsapp="concierge" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chat with Disom Baha on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8.4 8.4 0 0 1-12.5 7.3L4 20l1.2-3.3A8.4 8.4 0 1 1 20 11.5Z"/><path d="M9 8.5c.4 2.3 2.2 4.1 4.5 4.5l1-1 2 1c-.2 1.1-1.1 1.8-2.2 1.8-3.8-.1-7.4-3.7-7.5-7.5 0-1.1.7-2 1.8-2.2l1 2-1 1.4Z"/></svg></a>
+  <div class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

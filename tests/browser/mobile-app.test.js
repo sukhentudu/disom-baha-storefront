@@ -27,7 +27,7 @@ check(pages.every((f) => fs.readFileSync(path.join(root, f), "utf8").includes('r
   const page = await phone.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  for (const [file, active] of [["index.html", "Home"], ["categories.html", "Categories"], ["shop.html", "Search"], ["help.html", "Help"], ["about.html", "Help"], ["journal.html", null]]) {
+  for (const [file, active] of [["index.html", "Home"], ["categories.html", "Categories"], ["shop.html", "Search"], ["favourites.html", "Saved"], ["help.html", null], ["journal.html", null]]) {
     await page.goto(`${base}/${file}`, { waitUntil: "networkidle" });
     const bar = await page.$eval(".app-tabbar", (b) => { const r = b.getBoundingClientRect(); return { shown: getComputedStyle(b).display !== "none", bottom: Math.round(r.bottom) === innerHeight, tabs: b.querySelectorAll(".app-tab").length }; });
     const on = await page.$$eval(".app-tab.is-active span", (s) => s.map((x) => x.textContent));
