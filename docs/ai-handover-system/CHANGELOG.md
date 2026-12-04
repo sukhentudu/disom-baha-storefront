@@ -2,6 +2,11 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-04
+
+### About us page
+- New `about.html` (who we are, what we grow, four promises drawn from the existing delivery and plant promise terms, concierge link), linked as "About us" first in every footer. No invented history or numbers.
+
 ## 2026-12-03
 
 ### Help page

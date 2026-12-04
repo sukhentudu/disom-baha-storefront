@@ -1337,3 +1337,4 @@ body.drawer-open { overflow: hidden; }
 .faq-item p { margin: 0 0 16px; line-height: 1.7; }
 .faq-item a { text-decoration: underline; }
 .help-page .contact-section { border-top: 1px solid var(--line); }
+.about-links { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
