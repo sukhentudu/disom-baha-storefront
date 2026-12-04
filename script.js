@@ -1293,7 +1293,9 @@ async function loadHomeReviews() {
 const CATEGORY_LABELS = {
   "indoor": "Indoor plants", "pet-friendly": "Pet friendly", "low-maintenance": "Low maintenance",
   "air-purifying": "Air purifying", "pots-planters": "Pots & planters", "low-light": "Low light",
-  "medium-light": "Medium light", "bright-light": "Bright light"
+  "medium-light": "Medium light", "bright-light": "Bright light",
+  "indoor-plants": "Indoor plants", "flowering-plants": "Flowering plants", "succulents-cacti": "Succulents & cacti",
+  "herbs-medicinal": "Herbs & medicinal", "outdoor-garden": "Outdoor & garden"
 };
 const categoryLabel = (key) => CATEGORY_LABELS[key] || String(key).replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
 let breadcrumbPageTitle = "";
@@ -1304,9 +1306,9 @@ function breadcrumbTrail() {
   switch (currentPageFile()) {
     case "product.html": {
       const product = catalog[params.get("product") || "snake"];
-      const trail = [home, { label: "Shop", href: "index.html#shop" }];
+      const trail = [home, { label: "Shop all", href: "shop.html" }];
       const category = product?.categories?.[0];
-      if (category) trail.push({ label: categoryLabel(category), href: `index.html?category=${encodeURIComponent(category)}#shop` });
+      if (category) trail.push({ label: categoryLabel(category), href: `shop.html?category=${encodeURIComponent(category)}#shop` });
       trail.push({ label: product ? product.name : "Plant not found" });
       return trail;
     }
@@ -1314,6 +1316,17 @@ function breadcrumbTrail() {
       return breadcrumbPageTitle
         ? [home, { label: "Plant care journal", href: "journal.html" }, { label: breadcrumbPageTitle }]
         : [home, { label: "Plant care journal" }];
+    case "shop.html": {
+      const collection = COLLECTIONS.find(([key, value]) => params.get(key) === value);
+      if (selectedCategory) return [home, { label: "Shop all", href: "shop.html" }, { label: categoryLabel(selectedCategory) }];
+      if (collection) return [home, { label: "Collections", href: "collections.html" }, { label: collection[2] }];
+      return [home, { label: "Shop all" }];
+    }
+    case "categories.html": return [home, { label: "Categories" }];
+    case "collections.html": return [home, { label: "Collections" }];
+    case "help.html": return [home, { label: "Help" }];
+    case "about.html": return [home, { label: "About us" }];
+    case "credits.html": return [home, { label: "Photo credits" }];
     case "policies.html": return [home, { label: "Delivery & plant promise" }];
     case "track.html": return [home, { label: "Track your order" }];
     // The shop filtered to one category (a category tile or index.html?category=…).

@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Breadcrumbs on the new pages
+- Breadcrumbs on Shop all (with category or collection views), Categories, Collections, Help, About us and Photo credits; Plant care already had one. Product pages' trail now goes through Shop all. Proper names for the five plant categories. Duplicate hidden breadcrumb slots removed. Checks in `tests/browser/shop-page.test.js`.
+
 ### Phones always get the latest version
 - The Pages deploy stamps every local script and stylesheet link with `?v=<commit>` so phones and browsers stop reusing old copies after a deploy (the phone tab bar was live but cached phones kept the old files).
 
