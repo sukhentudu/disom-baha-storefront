@@ -334,6 +334,7 @@ async function loadSiteContent() {
     // A preview carries the complete intended settings (including removed ones).
     if (HOMEPAGE_PREVIEW?.content) siteSettings = { ...HOMEPAGE_PREVIEW.content };
     applyPageContent(siteSettings);
+    renderPageBanners();
     if (seo?.[0]?.title) document.title = seo[0].title;
     setMetaDescription(seo?.[0]?.description);
   } catch { return; }
@@ -556,6 +557,7 @@ function renderCatalog() {
   document.querySelector("#filter-result").textContent = `${products.length} ${demoWord}${products.length === 1 ? "plant" : "plants"}${selectedCategory ? ` in ${selectedCategory.replaceAll("-", " ")}` : ""}`;
   document.querySelector("#empty-results").hidden = products.length > 0;
   document.querySelectorAll(".shop-chip").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.categoryFilter === selectedCategory));
+  renderPageBanners();
 }
 
 // Puts the chosen category in the address (shareable, survives a reload) and
@@ -647,6 +649,44 @@ function markPhotoFallback(image) {
     image.hidden = true;
     image.closest(".detail-image-wrap")?.classList.add("photo-missing");
   }, { once: true });
+}
+
+// Category, product and video banners (Admin → Banners & Sliders), stored as
+// JSON in site_settings.page_banners. Text is escaped; images, videos and
+// links must be safe addresses.
+function pageBanners() {
+  try { const list = JSON.parse(siteSettings.page_banners || "[]"); return Array.isArray(list) ? list.filter((b) => b && b.active !== false) : []; }
+  catch { return []; }
+}
+function safeVideoUrl(value) {
+  const url = safeImageUrl(value);
+  return /\.(mp4|webm)(\?[^\s"'<>]*)?$/i.test(url) ? url : "";
+}
+function pageBannerMarkup(banner, kind) {
+  const image = safeImageUrl(banner.image);
+  const link = safeLinkUrl(banner.link);
+  const video = kind === "video" ? safeVideoUrl(banner.video) : "";
+  if (kind === "video" && !video) return "";
+  const media = video
+    ? `<video class="page-banner-media" src="${escapeHtml(video)}"${image ? ` poster="${escapeHtml(image)}"` : ""} autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>`
+    : image ? `<img class="page-banner-media" src="${escapeHtml(image)}" alt="" loading="lazy">` : "";
+  return `<aside class="page-banner page-banner-${kind}${media ? "" : " no-media"}" data-page-banner="${kind}" aria-label="${escapeHtml(banner.title || "Offer")}">${media}<div class="page-banner-copy"><h2>${escapeHtml(banner.title || "")}</h2>${banner.text ? `<p>${escapeHtml(banner.text)}</p>` : ""}${banner.button && link ? `<a class="button button-dark" href="${escapeHtml(link)}">${escapeHtml(banner.button)} <span aria-hidden="true">→</span></a>` : ""}</div></aside>`;
+}
+function renderPageBanners() {
+  const list = pageBanners();
+  const page = currentPageFile();
+  const place = (kind, banner, anchor, where) => {
+    document.querySelectorAll(`[data-page-banner="${kind}"]`).forEach((el) => el.remove());
+    if (!banner || !anchor) return;
+    const html = pageBannerMarkup(banner, kind);
+    if (html) anchor.insertAdjacentHTML(where, html);
+  };
+  if (page === "shop.html") place("category", selectedCategory && list.find((b) => b.type === "category" && b.target === selectedCategory), document.querySelector("#shop .shop-categories"), "afterend");
+  if (page === "product.html") {
+    const id = new URLSearchParams(location.search).get("product");
+    place("product", list.find((b) => b.type === "product" && b.target === id) || list.find((b) => b.type === "product" && b.target === "*"), document.querySelector("main > section:first-of-type") || document.querySelector("main"), "afterend");
+  }
+  if (page === "index.html") place("video", list.find((b) => b.type === "video"), document.querySelector("#home"), "afterend");
 }
 
 function renderProductDetail() {
@@ -1422,6 +1462,7 @@ async function startStorefront() {
   renderCatalog();
   renderFavouriteCount();
   renderProductDetail();
+  renderPageBanners();
   updateCart();
 }
 
