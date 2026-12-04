@@ -97,6 +97,13 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   check((await page.textContent("h1")).includes("closer to") && await page.$$eval(".about-page .policy-card", (c) => c.length) === 4, "about page shows the story and four promises");
   check(await page.$eval('.footer-links a[href="about.html"]', (a) => a.textContent.trim()) === "About us", "footer links to About us");
 
+  const crumbs = async (url) => { await page.goto(`${base}/${url}`, { waitUntil: "networkidle" }); await page.waitForTimeout(500); return page.$eval("[data-breadcrumbs]", (n) => n.hidden ? "" : [...n.querySelectorAll("li")].map((l) => l.textContent).join(" / ")); };
+  check(await crumbs("shop.html") === "Home / Shop all", "Shop all breadcrumb");
+  check(await crumbs("shop.html?category=herbs-medicinal#shop") === "Home / Shop all / Herbs & medicinal", "category view breadcrumb");
+  check(await crumbs("shop.html?light=low#shop") === "Home / Collections / Low-light corners", "collection view breadcrumb");
+  check(await crumbs("categories.html") === "Home / Categories" && await crumbs("collections.html") === "Home / Collections" && await crumbs("help.html") === "Home / Help" && await crumbs("journal.html") === "Home / Plant care journal", "Categories, Collections, Help and Plant care breadcrumbs");
+  check(await page.$$eval("[data-breadcrumbs]", (n) => n.length) === 1, "one breadcrumb per page");
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "collections page fits a phone without sideways scrolling");
