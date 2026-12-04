@@ -202,6 +202,25 @@
     pauseButton.setAttribute("aria-label", userPaused ? "Play the slideshow" : "Pause the slideshow");
   }
 
+  // Banner analytics: a slide counts as seen once per visit when it is shown
+  // while the slider is on screen; a click on its buttons counts as a click.
+  // Counts only (no personal data). Not in previews or the admin's editors.
+  const tracked = new Set();
+  let onScreen = false;
+  const canTrack = () => SB_URL && SB_KEY && !preview && window.parent === window;
+  function trackBanner(slide, kind) {
+    if (!canTrack() || !slide?.id || !/^[0-9a-f-]{36}$/.test(String(slide.id))) return;
+    const key = `${kind}:${slide.id}`;
+    if (kind === "view" && tracked.has(key)) return;
+    tracked.add(key);
+    fetch(`${SB_URL}/rest/v1/rpc/track_banner`, { method: "POST", keepalive: true, headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_banner: `slide:${slide.id}`, p_kind: kind }) }).catch(() => {});
+  }
+  if ("IntersectionObserver" in window) new IntersectionObserver((entries) => {
+    onScreen = entries.some((e) => e.isIntersecting);
+    if (onScreen) trackBanner(slides[index], "view");
+  }, { threshold: 0.5 }).observe(root);
+  root.addEventListener("click", (event) => { if (event.target.closest(".hc-slide a[href]")) trackBanner(slides[index], "click"); });
+
   function go(target, { user = false, instant = false } = {}) {
     const count = slides.length;
     if (!count) return;
@@ -229,6 +248,7 @@
     }
     if (user && previous !== index) status.textContent = `${labelFor(slides[index]).name}, ${index + 1} of ${count}`;
     preload(index + 1);
+    if (onScreen) trackBanner(slides[index], "view");
     if (user) hold();
     schedule();
   }

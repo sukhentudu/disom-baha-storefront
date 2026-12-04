@@ -29,9 +29,12 @@ const banners = [
 (async () => {
   const browser = await chromium.launch();
   const site = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const tracked = [];
   await site.route("**/rest/v1/**", (route) => {
     const url = route.request().url();
-    const body = url.includes("/products?") ? rows : url.includes("/site_settings?") ? [{ key: "page_banners", value: JSON.stringify(banners) }] : [];
+    if (url.includes("rpc/track_banner")) tracked.push(JSON.parse(route.request().postData() || "{}"));
+    const body = url.includes("/products?") ? rows : url.includes("/site_settings?") ? [{ key: "page_banners", value: JSON.stringify(banners) }]
+      : url.includes("rpc/get_hero_slides") ? [{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", plant_name: "Monstera", image: "assets/products/monstera.webp", headline: "Grow", shop_text: "Shop plants", shop_url: "shop.html", active: true }] : [];
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
   const page = await site.newPage();
@@ -43,6 +46,11 @@ const banners = [
   await page.waitForTimeout(600);
   const cat = await bannerText("category");
   check(cat.length === 1 && cat[0].includes("Grow your own herbs") && await page.$eval('[data-page-banner="category"] a', (a) => a.getAttribute("href")) === "shop.html?category=herbs-medicinal", "category banner shows on its category with its button");
+  await page.waitForTimeout(300);
+  check(tracked.filter((t) => t.p_banner === "banner:a" && t.p_kind === "view").length === 1, "a banner on screen is counted as one view");
+  await page.evaluate(() => { const a = document.querySelector('[data-page-banner="category"] a'); a.addEventListener("click", (e) => e.preventDefault(), { once: true }); a.click(); });
+  await page.waitForTimeout(200);
+  check(tracked.some((t) => t.p_banner === "banner:a" && t.p_kind === "click"), "a click on its button is counted");
   await page.click('.shop-chip[data-category-filter="succulents-cacti"]');
   await page.waitForTimeout(300);
   check((await bannerText("category")).length === 0, "a hidden banner is not shown, and switching category removes the old one");
@@ -61,6 +69,12 @@ const banners = [
   await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
   await page.waitForTimeout(600);
   const video = await page.$eval('[data-page-banner="video"] video', (v) => ({ src: v.getAttribute("src"), muted: v.muted, after: v.closest("aside").previousElementSibling?.id }));
+  await page.waitForFunction(() => document.querySelector(".hero-carousel .hc-slide"));
+  await page.waitForTimeout(400);
+  check(tracked.filter((t) => t.p_banner === "slide:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" && t.p_kind === "view").length === 1, "the hero slide on screen is counted as one view");
+  await page.evaluate(() => { const a = document.querySelector(".hc-slide.is-active a[href]"); a.addEventListener("click", (e) => e.preventDefault(), { once: true }); a.click(); });
+  await page.waitForTimeout(200);
+  check(tracked.some((t) => t.p_banner === "slide:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" && t.p_kind === "click"), "a click on the slide's button is counted");
   check(video.src === "assets/brand/nursery.mp4" && video.muted && video.after === "home", "video banner plays muted right under the home hero");
   check(errors.length === 0, `no script errors on the website${errors.length ? `: ${errors.join("; ")}` : ""}`);
 
@@ -97,6 +111,16 @@ const banners = [
   check(saved.length === 1 && saved[0].type === "category" && saved[0].target === "herbs-medicinal" && saved[0].title === "Herb week", "saving stores the banner for the website");
   if (process.env.SHOT) { await a.click('[data-pb-edit="0"]'); await a.waitForTimeout(300); await a.locator('[data-section="slider"] .ws-table-card').screenshot({ path: process.env.SHOT }); await a.click("[data-pb-cancel]"); }
   check(await a.$$eval("#sl-table tbody tr", (r) => r.length) === 1 && (await a.textContent("#sl-tabs")).includes("Category (1)"), "the Category tab lists it with a count");
+  await a.evaluate(() => {
+    const t = window.__fakeSupabase.tables;
+    const id = JSON.parse(t.site_settings.find((r) => r.key === "page_banners").value)[0].id;
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    t.banner_stats_daily = [{ day: today, banner: `banner:${id}`, kind: "view", count: 40 }, { day: today, banner: `banner:${id}`, kind: "click", count: 6 }, { day: "2000-01-01", banner: `banner:${id}`, kind: "view", count: 999 }];
+  });
+  await a.click("[data-sl-analytics]");
+  await a.waitForFunction(() => /Click rate/.test(document.querySelector("#sl-analytics-body")?.textContent || ""));
+  const row = await a.$eval("#sl-analytics tbody tr", (r) => [...r.cells].map((c) => c.textContent.trim()));
+  check(row[0] === "Herb week" && row[2] === "40" && row[3] === "6" && row[4] === "15.0%", "Banner Analytics shows views, clicks and click rate for the period (older days left out)");
   check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   await browser.close();
   console.log(`ALL ${passed} PAGE BANNER CHECKS PASSED`);

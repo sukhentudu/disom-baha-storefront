@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Banner analytics
+- New `supabase/upgrade-2026-12-banner-analytics.sql` (applied): `banner_stats_daily` (daily view and click counts per banner, admins read only) and `track_banner()`, which only counts hero slides and page banners that exist; `track_page_view` now also counts the shop, categories, collections, help, about, favourites, credits and track pages. Website: a banner counts one view per visit when half of it is on screen and a click on its button; never in previews or editors. Admin → Banners & Sliders → Banner Analytics: views, clicks and click rate per banner for 7, 30 or 90 days. Roadmap item Done. Tests: `supabase/tests/banner_analytics_test.sql`, `page-banners.test.js` (17); the browser fake now models `gte`.
+
 ### Your collections on the website
 - Visible collections from Admin → Products → Collections appear on `collections.html` after the four built-in ones and open `shop.html?collection=<slug>` with their plants in order (hand-picked order or rule, via `collection_product_ids()`), name, description, breadcrumb and page title. Choosing a category chip leaves the collection. The builder's Collections block links there too. Roadmap item moved to Done. Checks in `shop-page.test.js`.
 
