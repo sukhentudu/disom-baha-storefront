@@ -329,9 +329,35 @@
     $(".ws-menu-preview", navLayout).append($(".bw-canvas", preview));
     preview.remove();
     $(".ws-navform", navLayout).append(form);
-    navPanel.insertAdjacentHTML("beforeend", `<div class="ws-bc-row" id="ws-breadcrumbs"><div class="card"><div class="card-head"><div class="ws-title"><span class="ws-icon">${icon("layers")}</span><div><h2>Breadcrumbs</h2><p class="muted small">The trail above inner pages, e.g. Home › Shop › Indoor plants.</p></div></div><label class="ws-toggle-inline">Enable Breadcrumbs <input type="checkbox" checked disabled title="Always on"></label></div>
-      <h3 class="ws-h3">Breadcrumb Style</h3><div class="ws-bc-styles"><div class="ws-bc-style is-active"><span>Home › Category › Product</span><strong>Classic</strong></div>${["Filled / Pill", "Arrow", "Minimal", "Icon + Text", "Modern"].map((t) => `<div class="ws-bc-style is-soon"><span>${soonChip}</span><strong>${t}</strong></div>`).join("")}</div></div>
-      <div class="card"><h2>Breadcrumb Preview</h2><nav class="ws-bc-preview" aria-label="Example breadcrumb">${icon("home")}<span>Home</span>›<span>Shop</span>›<span>Indoor plants</span>›<strong>Snake Plant</strong></nav><h3 class="ws-h3">Settings</h3><div class="mini-row"><span>Show on pages</span><strong>All inner pages</strong></div></div></div>`);
+    const BC_STYLES = [["classic", "Classic", "Home / Shop / Plant"], ["pill", "Filled / Pill", "Rounded chips"], ["arrow", "Arrow", "Home → Shop → Plant"], ["minimal", "Minimal", "Home · Shop · Plant"], ["icon", "Icon + Text", "⌂ Home › Shop"], ["modern", "Modern", "Card with › arrows"]];
+    navPanel.insertAdjacentHTML("beforeend", `<div class="ws-bc-row" id="ws-breadcrumbs"><div class="card"><div class="card-head"><div class="ws-title"><span class="ws-icon">${icon("layers")}</span><div><h2>Breadcrumbs</h2><p class="muted small">The trail above inner pages, e.g. Home › Shop › Indoor plants. Publish to make a change live.</p></div></div><label class="ws-toggle-inline">Enable Breadcrumbs <input type="checkbox" id="ws-bc-enabled"></label></div>
+      <h3 class="ws-h3">Breadcrumb Style</h3><div class="ws-bc-styles" role="radiogroup" aria-label="Breadcrumb style">${BC_STYLES.map(([key, label, hint]) => `<button type="button" class="ws-bc-style" role="radio" data-bc-style="${key}"><span>${esc(hint)}</span><strong>${esc(label)}</strong></button>`).join("")}</div></div>
+      <div class="card"><h2>Breadcrumb Preview</h2><nav class="ws-bc-preview" id="ws-bc-preview" aria-label="Example breadcrumb"><ol><li><span>Home</span></li><li><span>Shop</span></li><li><span>Indoor plants</span></li><li><strong>Snake Plant</strong></li></ol></nav><h3 class="ws-h3">Settings</h3><div class="mini-row"><span>Show on pages</span><strong id="ws-bc-where">All inner pages</strong></div></div></div>`);
+    const bcState = () => window.siteGlobals?.state.drafts.header.breadcrumbs || {};
+    const renderBc = () => {
+      const bc = bcState();
+      const style = bc.style || "classic";
+      const on = bc.enabled !== false;
+      $("#ws-bc-enabled").checked = on;
+      $$("[data-bc-style]").forEach((b) => { const active = b.dataset.bcStyle === style; b.classList.toggle("is-active", active); b.setAttribute("aria-checked", String(active)); });
+      $("#ws-bc-preview").dataset.style = style;
+      $("#ws-bc-preview").classList.toggle("is-off", !on);
+      $("#ws-bc-where").textContent = on ? "All inner pages" : "Hidden on every page";
+    };
+    const setBc = (patch) => {
+      const st = window.siteGlobals?.state;
+      if (!st) return;
+      const next = { ...bcState(), ...patch };
+      if (next.style === "classic") delete next.style;
+      if (next.enabled !== false) delete next.enabled;
+      if (Object.keys(next).length) st.drafts.header.breadcrumbs = next; else delete st.drafts.header.breadcrumbs;
+      window.siteGlobals.changed("header", "navigation");
+      renderBc();
+    };
+    $("#ws-breadcrumbs").addEventListener("click", (e) => { const b = e.target.closest("[data-bc-style]"); if (b) setBc({ style: b.dataset.bcStyle }); });
+    $("#ws-bc-enabled").addEventListener("change", (e) => setBc({ enabled: e.target.checked }));
+    renderBc();
+    document.addEventListener("click", (e) => { if (e.target.closest('[data-nav="navigation"]')) setTimeout(renderBc, 300); });
   }
   const BUILT_IN = [["home", "Home", "/"], ["box", "Shop All", "#shop"], ["tag", "Categories", "dropdown"], ["layers", "Collections", "dropdown"], ["file", "Plant Care", "journal.html"], ["help", "Help", "#story"]];
   function menuTable() {

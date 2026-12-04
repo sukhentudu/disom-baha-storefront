@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Breadcrumb styles
+- Admin → Navigation → Breadcrumbs: Enable on/off and six styles (Classic, Filled / Pill, Arrow, Minimal, Icon + Text, Modern) with a preview. Saved in the header settings (`cms_globals.header.breadcrumbs`), live on Publish; `shared/site-overlay.js` sets `<html data-crumbs>` / `data-crumbs-off`, styles use tokens only. Checks in `site-globals.test.js`.
+
 ### Phone: favourites heart in the top bar, Help back in the tab bar
 - On phones the favourites heart (with count) shows in the top bar to the right of the logo; the bottom tab bar is Home, Categories, Search, Bag, Help (Help bottom right). The Saved tab is removed.
 

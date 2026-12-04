@@ -105,9 +105,14 @@ async function fakeRest(context) {
   check(!(await glob("footer")).published, "an unsafe link stops publishing");
   await page.fill('.nav-link-row[data-list="footer"] [data-k="link"]', "page.html?p=about");
   await page.fill("#nav-form [name=copyright]", "© 2026 Disom Baha.");
+  await page.click('[data-bc-style="pill"]');
+  await page.uncheck("#ws-bc-enabled");
+  check((await page.$eval("#ws-bc-preview", (n) => n.dataset.style + (n.classList.contains("is-off") ? ":off" : ""))) === "pill:off", "breadcrumb style and on/off show in the admin preview");
+  await page.check("#ws-bc-enabled");
   await page.click("#nav-publish");
   await page.waitForFunction(() => /Published/.test(document.querySelector("#nav-state").textContent), null, { timeout: 8000 }).catch(async () => { throw new Error(`publish: ${await page.textContent("#nav-state")} / ${await page.evaluate(() => [...document.querySelectorAll(".toast")].map((t) => t.textContent).join(" | "))}`); });
   check((await glob("header")).published.links[0].label === "Gift guide" && (await glob("footer")).published.links[0].link === "page.html?p=about", "Publish makes the menu and footer live");
+  check(JSON.stringify((await glob("header")).published.breadcrumbs) === '{"style":"pill"}', "Publish makes the breadcrumb style live");
 
   // ── Visitors ──
   const all = await tables();
@@ -129,6 +134,9 @@ async function fakeRest(context) {
   const footer = await v.$$eval(".footer-links a", (l) => l.map((a) => a.textContent));
   check(footer[0] === "About us" && footer.some((t) => /WhatsApp/.test(t)), "custom footer links replace the old ones and the WhatsApp link stays");
   check((await v.textContent(".site-footer > small")) === "© 2026 Disom Baha.", "the copyright line changes");
+  await v.goto(`${base}/journal.html`);
+  await v.waitForFunction(() => document.documentElement.dataset.crumbs === "pill" && !document.querySelector("[data-breadcrumbs]").hidden);
+  check(await v.$eval('[data-breadcrumbs] [aria-current="page"]', (e) => getComputedStyle(e).borderRadius === "999px"), "visitors see the Filled / Pill breadcrumbs");
   await visitor.close();
 
   // ── History ──

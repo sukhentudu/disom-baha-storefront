@@ -290,7 +290,7 @@
   }
 
   Object.assign(sections, { theme: loadTheme, navigation: loadNavigation });
-  window.siteGlobals = { state: g };
+  window.siteGlobals = { state: g, changed };
   setup();
   if (["#theme", "#navigation"].includes(window.location.hash) && !$("#app-view").hidden) route();
 })();
