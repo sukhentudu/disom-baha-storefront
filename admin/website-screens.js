@@ -145,7 +145,7 @@
     slides.insertAdjacentHTML("beforebegin", '<div class="ws-split" id="sl-split"><div class="ws-main-col"></div></div>');
     $("#sl-split .ws-main-col").append(slides);
     $("#sl-split").insertAdjacentHTML("beforeend", `<aside class="ws-side"><div class="card"><div class="card-head"><h2>Slider Preview (Hero Section)</h2><a class="icon-btn sm" href="../index.html" target="_blank" rel="noopener" aria-label="Open the homepage">${icon("external")}</a></div><div class="ws-preview ws-preview-short"><iframe id="sl-preview" title="Slider preview" tabindex="-1" loading="lazy"></iframe></div></div>
-      <div class="card"><div class="card-head"><h2>Banner types</h2></div><div class="mini-list ws-links"><button type="button" class="mini-row" data-ws-go="slider"><span>${icon("image")}Hero sliders</span><strong>here</strong></button><button type="button" class="mini-row" data-ws-go="promos"><span>${icon("tag")}Promotional banners</span>${icon("chevron")}</button><div class="mini-row">${soon("Category & video banners")}</div><div class="mini-row">${soon("Banner analytics")}</div></div></div></aside>`);
+      <div class="card"><div class="card-head"><h2>Banner types</h2></div><div class="mini-list ws-links"><button type="button" class="mini-row" data-ws-go="slider"><span>${icon("image")}Hero sliders</span><strong>here</strong></button><button type="button" class="mini-row" data-ws-go="promos"><span>${icon("tag")}Promotional banners</span>${icon("chevron")}</button><button type="button" class="mini-row" data-ws-go="slider"><span>${icon("play")}Category, product & video banners</span><strong>Banners & Sliders</strong></button><div class="mini-row">${soon("Banner analytics")}</div></div></div></aside>`);
   }
 
   // ─── Navigation Menus: the menu of menus on the left ───────────────────────
@@ -290,16 +290,102 @@
   const slPrev = $("#slider-preview"); if (slPrev) { slPrev.classList.add("btn-small"); $("#sl-table")?.closest(".card").querySelector(".ws-tools").append(slPrev); }
   $("#sl-split .ws-side .card:last-child")?.remove();
   $("#sl-split .ws-side")?.insertAdjacentHTML("beforeend", `<div class="card"><div class="card-head"><h2>Banner Details</h2><button class="btn-link" type="button" data-sl-detail-edit>${icon("pen")}Edit</button></div><div class="mini-list" id="sl-details"><p class="muted small">Choose a banner in the table.</p></div></div>`);
-  const sl = { term: "", sel: null };
+  const sl = { term: "", sel: null, tab: "all" };
+  // Category, product and video banners: one list in site_settings.page_banners
+  // (live as soon as it is saved). The storefront shows category banners on the
+  // shop page for that category, product banners on product pages and video
+  // banners under the home page hero.
+  const PB_TYPES = [["category", "Category"], ["product", "Product"], ["video", "Video"]];
+  const pb = { list: [], loaded: false, cats: [], products: [], edit: null };
+  async function pbLoad() {
+    const [rows, cats, products] = await Promise.all([
+      run(db.from("site_settings").select("value").eq("key", "page_banners")),
+      run(db.from("categories").select("slug,name").order("sort_order")).catch(() => []),
+      run(db.from("products").select("id,name").order("name")).catch(() => [])
+    ]);
+    try { const parsed = JSON.parse(rows?.[0]?.value || "[]"); pb.list = Array.isArray(parsed) ? parsed : []; } catch { pb.list = []; }
+    pb.cats = cats || []; pb.products = products || []; pb.loaded = true;
+    slTable();
+  }
+  async function pbSave(message) {
+    await run(db.from("site_settings").upsert([{ key: "page_banners", value: JSON.stringify(pb.list) }]));
+    toast(message);
+    slTable();
+  }
+  const pbWhere = (b) => b.type === "category" ? (pb.cats.find((c) => c.slug === b.target)?.name || b.target || "—") : b.type === "product" ? (b.target === "*" ? "Every product page" : pb.products.find((p) => p.id === b.target)?.name || b.target || "—") : "Home page, under the hero";
+  function pbTable(type) {
+    const label = PB_TYPES.find(([t]) => t === type)[1];
+    const list = pb.list.map((b, i) => ({ ...b, i })).filter((b) => b.type === type && (!sl.term || `${b.title} ${b.text}`.toLowerCase().includes(sl.term)));
+    $("#sl-table").innerHTML = `<div class="ws-pb-head"><p class="muted small">${type === "category" ? "Shown at the top of the shop page when visitors open that category." : type === "product" ? "Shown under the plant details on product pages." : "A video band on the home page, right under the hero slider."} Changes are live as soon as you save.</p><button class="btn btn-primary btn-small" type="button" data-pb-add="${type}">${icon("plus")}Add ${label.toLowerCase()} banner</button></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Banner Preview</th><th>Title</th><th>Shown on</th><th>Status</th><th>Actions</th></tr></thead><tbody>${list.map((b) => `<tr><td>${b.image ? `<img class="ws-banner-thumb" src="${esc(b.image)}" alt="">` : `<span class="ws-banner-thumb ws-banner-empty">${icon(type === "video" ? "play" : "image")}</span>`}</td><td><strong>${esc(b.title || "Untitled")}</strong><small class="cell-sub">${esc(b.text || "")}</small></td><td>${esc(pbWhere(b))}</td><td>${b.active !== false ? pill("Active", "ok") : pill("Hidden", "warn")}</td>
+      <td class="row-actions"><button class="icon-btn sm" type="button" data-pb-edit="${b.i}" aria-label="Edit ${esc(b.title)}">${icon("pen")}</button><button class="icon-btn sm" type="button" data-pb-toggle="${b.i}" aria-label="${b.active !== false ? "Hide" : "Show"} ${esc(b.title)}">${icon("eye")}</button><button class="icon-btn sm" type="button" data-pb-del="${b.i}" aria-label="Delete ${esc(b.title)}">✕</button></td></tr>`).join("") || `<tr><td colspan="5" class="empty">No ${label.toLowerCase()} banners yet. Click “Add ${label.toLowerCase()} banner”.</td></tr>`}</tbody></table></div>`;
+    if (pb.edit) pbForm();
+  }
+  function pbForm() {
+    const b = pb.edit;
+    const opts = b.type === "category" ? pb.cats.map((c) => [c.slug, c.name]) : b.type === "product" ? [["*", "Every product page"], ...pb.products.map((p) => [p.id, p.name])] : [];
+    $("#pb-editor")?.remove();
+    $("#sl-table").insertAdjacentHTML("beforeend", `<form class="ws-pb-form" id="pb-editor"><h3>${b.i == null ? "New" : "Edit"} ${b.type} banner</h3>
+      <div class="form-grid">${opts.length ? `<label>${b.type === "category" ? "Category" : "Product"}<select name="target" required>${opts.map(([v, l]) => `<option value="${esc(v)}"${v === b.target ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>` : ""}
+      <label>Title<input name="title" maxlength="80" required value="${esc(b.title || "")}"></label>
+      <label class="form-wide">Text<textarea name="text" rows="2" maxlength="240">${esc(b.text || "")}</textarea></label>
+      ${b.type === "video" ? `<label class="form-wide">Video address (MP4 or WebM, https://… or assets/…)<input name="video" maxlength="500" required placeholder="https://…/plants.mp4" value="${esc(b.video || "")}"></label>` : ""}
+      <label class="form-wide">${b.type === "video" ? "Cover image (shown before the video plays)" : "Image"}<span class="ws-pb-img"><input name="image" maxlength="500" placeholder="https://… or assets/…" value="${esc(b.image || "")}"><button class="btn btn-small" type="button" data-pb-pick>Media library</button></span></label>
+      <label>Button text<input name="button" maxlength="40" placeholder="Shop now" value="${esc(b.button || "")}"></label>
+      <label>Button link<input name="link" maxlength="300" placeholder="shop.html or https://…" value="${esc(b.link || "")}"></label>
+      <label class="check"><input type="checkbox" name="active"${b.active !== false ? " checked" : ""}> Show on the website</label></div>
+      <div class="ws-pb-actions"><button class="btn btn-primary" type="submit">Save banner</button><button class="btn" type="button" data-pb-cancel>Cancel</button></div></form>`);
+    $("#pb-editor").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  const PB_URL = /^(https:\/\/[^\s"'()<>]+|assets\/[\w./-]+)$/;
+  const PB_LINK = /^(https:\/\/[^\s"'<>]+|#[A-Za-z0-9_-]*|[a-z0-9-]+\.html([?#][^\s"'<>]*)?)$/;
+  slPanel?.addEventListener("click", async (e) => {
+    const t = e.target.closest("[data-sl-tab]");
+    if (t) { sl.tab = t.dataset.slTab; pb.edit = null; if (!pb.loaded && sl.tab !== "all" && sl.tab !== "hero") await pbLoad().catch(() => {}); slTable(); return; }
+    const add = e.target.closest("[data-pb-add]");
+    if (add) { pb.edit = { type: add.dataset.pbAdd, active: true, i: null }; pbForm(); return; }
+    const ed = e.target.closest("[data-pb-edit]");
+    if (ed) { pb.edit = { ...pb.list[Number(ed.dataset.pbEdit)], i: Number(ed.dataset.pbEdit) }; pbForm(); return; }
+    const tg = e.target.closest("[data-pb-toggle]");
+    if (tg) { const b = pb.list[Number(tg.dataset.pbToggle)]; b.active = b.active === false; await pbSave(b.active ? "Banner shown on the website." : "Banner hidden from the website."); return; }
+    const del = e.target.closest("[data-pb-del]");
+    if (del && window.confirm("Delete this banner? It disappears from the website straight away.")) { pb.list.splice(Number(del.dataset.pbDel), 1); pb.edit = null; await pbSave("Banner deleted."); return; }
+    if (e.target.closest("[data-pb-cancel]")) { pb.edit = null; $("#pb-editor")?.remove(); return; }
+    if (e.target.closest("[data-pb-pick]")) { const url = await window.DisomMedia?.pick(); if (url) $("#pb-editor [name=image]").value = url; }
+  });
+  slPanel?.addEventListener("submit", async (e) => {
+    if (e.target.id !== "pb-editor") return;
+    e.preventDefault();
+    const f = e.target;
+    const v = (n) => (f[n] ? f[n].value.trim() : "");
+    const item = { id: pb.edit.id || `pb-${Date.now().toString(36)}`, type: pb.edit.type, title: v("title"), text: v("text"), image: v("image"), button: v("button"), link: v("link"), active: f.active.checked };
+    if (f.target) item.target = v("target");
+    if (pb.edit.type === "video") item.video = v("video");
+    if (item.image && !PB_URL.test(item.image)) { toast("The image needs an address starting with https:// or assets/.", true); return; }
+    if (item.type === "video" && !(PB_URL.test(item.video) && /\.(mp4|webm)(\?.*)?$/i.test(item.video))) { toast("The video needs an https:// or assets/ address ending in .mp4 or .webm.", true); return; }
+    if (item.link && !PB_LINK.test(item.link)) { toast("The button link should look like shop.html, page.html?p=… or https://…", true); return; }
+    if (item.button && !item.link) { toast("Add a button link, or leave the button text empty.", true); return; }
+    Object.keys(item).forEach((k) => { if (item[k] === "") delete item[k]; });
+    if (pb.edit.i == null) pb.list.push(item); else pb.list[pb.edit.i] = item;
+    pb.edit = null;
+    await pbSave("Banner saved. It is live on the website now.");
+  });
   function slTable() {
     const rows = $$(".slide-row", slList);
     const data = rows.map((r) => ({ el: r, id: r.dataset.id, img: $(".slide-thumb", r)?.getAttribute("src"), title: $(".slide-meta strong", r)?.textContent || "Slide", sub: $(".slide-meta em", r)?.textContent || "", active: !r.classList.contains("is-inactive"), state: $(".slide-status .badge:nth-of-type(2)", r)?.textContent || "", updated: ($(".slide-status small", r)?.textContent || "").replace(/^Updated /, "") }));
     const active = data.filter((d) => d.active).length;
     $("#sl-stats").innerHTML = kpi("image", data.length, "Total Banners", "green") + kpi("checkCircle", active, "Active", "green") + kpi("clock", 0, "Scheduled", "lilac") + kpi("eye", data.length - active, "Hidden / Inactive", "peach");
-    $("#sl-tabs").innerHTML = `<button type="button" class="is-active">All Banners (${data.length})</button><button type="button">Hero Sliders (${data.length})</button><button type="button" data-ws-go="promos">Promotional</button>${["Category", "Product", "Video"].map((t) => `<button type="button" disabled>${t} ${soonChip}</button>`).join("")}`;
+    if (!pb.loaded && !pb.loading) { pb.loading = true; pbLoad().catch(() => {}).finally(() => { pb.loading = false; }); }
+    const pbCount = (t) => pb.list.filter((x) => x.type === t).length;
+    $("#sl-tabs").innerHTML = `<button type="button" data-sl-tab="all"${sl.tab === "all" ? ' class="is-active"' : ""}>All Banners (${data.length + pb.list.length})</button><button type="button" data-sl-tab="hero"${sl.tab === "hero" ? ' class="is-active"' : ""}>Hero Sliders (${data.length})</button><button type="button" data-ws-go="promos">Promotional</button>${PB_TYPES.map(([t, l]) => `<button type="button" data-sl-tab="${t}"${sl.tab === t ? ' class="is-active"' : ""}>${l} (${pbCount(t)})</button>`).join("")}`;
+    const pbActive = pb.list.filter((x) => x.active !== false).length;
+    $("#sl-stats").innerHTML = kpi("image", data.length + pb.list.length, "Total Banners", "green") + kpi("checkCircle", active + pbActive, "Active", "green") + kpi("clock", 0, "Scheduled", "lilac") + kpi("eye", data.length - active + pb.list.length - pbActive, "Hidden / Inactive", "peach");
+    if (PB_TYPES.some(([t]) => t === sl.tab)) { pbTable(sl.tab); return; }
+    $("#pb-editor")?.remove();
     const shown = data.filter((d) => !sl.term || `${d.title} ${d.sub}`.toLowerCase().includes(sl.term));
     $("#sl-table").innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Banner Preview</th><th>Title</th><th>Type</th><th>Status</th><th>Schedule</th><th>Actions</th></tr></thead><tbody>${shown.map((d) => `<tr data-sl="${esc(d.id)}" class="${d.id === sl.sel ? "is-selected" : ""}"><td><img class="ws-banner-thumb" src="${esc(d.img || "")}" alt=""></td><td><strong>${esc(d.title)}</strong><small class="cell-sub">${esc(d.sub)}</small></td><td>${tag("Hero Slider", "green")}</td><td>${d.active ? pill("Active", "ok") : pill("Inactive", "warn")}${d.state && d.state !== "Live" ? `<small class="cell-sub">${esc(d.state)}</small>` : ""}</td><td>Always On</td>
       <td class="row-actions"><button class="icon-btn sm" type="button" data-sl-act="edit" aria-label="Edit ${esc(d.title)}">${icon("pen")}</button><button class="icon-btn sm" type="button" data-sl-act="duplicate" aria-label="Duplicate ${esc(d.title)}">${icon("layers")}</button><button class="icon-btn sm" type="button" data-sl-act="preview" aria-label="Preview ${esc(d.title)}">${icon("eye")}</button><button class="icon-btn sm" type="button" data-sl-act="delete" aria-label="Delete ${esc(d.title)}">✕</button></td></tr>`).join("") || '<tr><td colspan="6" class="empty">No banners yet. Click Add Banner.</td></tr>'}</tbody></table></div><p class="muted small ws-foot">Showing ${shown.length} of ${data.length} banners. Drag order: use ↑ ↓ in the editor below.</p>`;
+    if (sl.tab === "all" && pb.list.length) $("#sl-table").insertAdjacentHTML("beforeend", `<h3 class="ws-h3 ws-pb-other">Category, product and video banners</h3><div class="table-wrap"><table class="data-table"><tbody>${pb.list.map((b) => `<tr><td>${b.image ? `<img class="ws-banner-thumb" src="${esc(b.image)}" alt="">` : ""}</td><td><strong>${esc(b.title || "Untitled")}</strong><small class="cell-sub">${esc(pbWhere(b))}</small></td><td>${tag(PB_TYPES.find(([t]) => t === b.type)?.[1] || b.type, "green")}</td><td>${b.active !== false ? pill("Active", "ok") : pill("Hidden", "warn")}</td><td><button class="btn btn-small" type="button" data-sl-tab="${esc(b.type)}">Manage</button></td></tr>`).join("")}</tbody></table></div>`);
     const d = data.find((x) => x.id === sl.sel) || data[0];
     if (d) $("#sl-details").innerHTML = [["Title", esc(d.title)], ["Type", tag("Hero Slider", "green")], ["Status", d.active ? pill("Active", "ok") : pill("Inactive", "warn")], ["Schedule", "Always On"], ["Last Updated", esc(d.updated)]].map(([k, v]) => `<div class="mini-row"><span class="muted">${k}</span><span>${v}</span></div>`).join("");
     if (!$("#sl-preview").src) $("#sl-preview").src = "../index.html";
