@@ -148,7 +148,7 @@
         add.dataset.insertAt = String(i + 1);
         add.title = "Add a section here";
         add.setAttribute("aria-label", "Add a section here");
-        add.textContent = "+";
+        add.innerHTML = '<span aria-hidden="true">+</span> Add section';
         el.append(add);
       });
       markSelected();
@@ -193,7 +193,7 @@
 
   function markSelected() {
     root.querySelectorAll(".cms-node").forEach((el) => el.classList.toggle("is-selected", el.dataset.node === selected));
-    if (direct) placeToolbar();
+    placeToolbar();
   }
 
   // Floating toolbar on the selected section (direct mode).
@@ -220,6 +220,24 @@
     const label = node?.name || CMS.COMPONENTS[node?.type]?.label || "Section";
     const canEdit = Boolean(el.querySelector("[data-edit]"));
     bar.setAttribute("aria-label", `${label} tools`);
+    if (!direct) {
+      // Website Builder: icon tools at the top right of the selected section.
+      const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+      bar.classList.add("is-builder");
+      bar.innerHTML = [
+        ["duplicate", "Duplicate", ic('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>')],
+        ["hide", node?.hidden ? "Show on the page" : "Hide from visitors", ic(node?.hidden ? '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' : '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>')],
+        ["lock", node?.locked ? "Unlock" : "Lock in place", ic(node?.locked ? '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>' : '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>')],
+        ["up", "Move up", ic('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>')],
+        ["down", "Move down", ic('<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>')],
+        ["delete", "Delete", ic('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>')]
+      ].map(([act, title, svg]) => `<button type="button" data-ve-act="${act}" title="${title}" aria-label="${title}"${act === "delete" ? ' class="is-danger"' : ""}${node?.locked && act === "lock" ? ' aria-pressed="true"' : ""}>${svg}</button>`).join("");
+      bar.setAttribute("aria-label", `${label} tools`);
+      const box = el.getBoundingClientRect();
+      bar.style.top = `${Math.max(window.scrollY + 4, box.top + window.scrollY + 10)}px`;
+      bar.style.left = `${Math.max(8, box.right + window.scrollX - bar.offsetWidth - 12)}px`;
+      return;
+    }
     bar.innerHTML = `<span class="ve-toolbar-name"></span>${canEdit ? '<button type="button" data-ve-act="edit">Edit text</button>' : ""}<button type="button" data-ve-act="style">Style</button><button type="button" data-ve-act="up" aria-label="Move up">↑</button><button type="button" data-ve-act="down" aria-label="Move down">↓</button><button type="button" data-ve-act="duplicate">Duplicate</button><button type="button" data-ve-act="delete">Delete</button>`;
     bar.querySelector(".ve-toolbar-name").textContent = label;
     const r = el.getBoundingClientRect();
@@ -319,7 +337,7 @@
       }
     });
     // Links don't navigate inside the builder.
-    if (direct) { window.addEventListener("scroll", placeToolbar, { passive: true }); window.addEventListener("resize", placeToolbar); }
+    if (builder) { window.addEventListener("scroll", placeToolbar, { passive: true }); window.addEventListener("resize", placeToolbar); }
     root.addEventListener("click", (event) => {
       const addHere = event.target.closest("[data-insert-at]");
       if (addHere) { event.preventDefault(); event.stopPropagation(); post({ type: "insert-at", index: Number(addHere.dataset.insertAt) }); return; }
