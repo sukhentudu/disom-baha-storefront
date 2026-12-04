@@ -19,7 +19,7 @@ function check(cond, what) {
 
 check(rows.every((r) => fs.existsSync(path.join(root, r.image))), `all ${rows.length} catalogue photos exist in assets/products`);
 const html = (f) => fs.readFileSync(path.join(root, f), "utf8");
-check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html", "collections.html", "categories.html", "help.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
+check(["index.html", "product.html", "journal.html", "policies.html", "track.html", "page.html", "shop.html", "credits.html", "collections.html", "categories.html", "help.html", "about.html"].every((f) => html(f).includes('href="shop.html"') && html(f).includes('href="credits.html"')), "every page links Shop all to shop.html and the footer to photo credits");
 check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp;"))), "credits page lists every catalogue photo");
 
 (async () => {
@@ -92,6 +92,10 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   check(await page.$eval(".faq-item", (d) => d.open), "a question opens to show its answer");
   check(await page.$eval("#contact-form", (f) => f.closest("section").hidden === false), "help page shows the Send us a message form");
   check(await page.$eval('.primary-nav a[href="help.html"]', (a) => a.textContent.trim()) === "Help", "Help in the top menu opens the help page");
+
+  await page.goto(`${base}/about.html`, { waitUntil: "networkidle" });
+  check((await page.textContent("h1")).includes("closer to") && await page.$$eval(".about-page .policy-card", (c) => c.length) === 4, "about page shows the story and four promises");
+  check(await page.$eval('.footer-links a[href="about.html"]', (a) => a.textContent.trim()) === "About us", "footer links to About us");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/collections.html`, { waitUntil: "networkidle" });
