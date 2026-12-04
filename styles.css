@@ -1319,7 +1319,8 @@ body.drawer-open { overflow: hidden; }
 :root[data-glass] .nav-dropdown,
 :root[data-glass] .product-tag,
 :root[data-glass] .favorite-button,
-:root[data-glass] .hero-stamp {
+:root[data-glass] .hero-stamp,
+:root[data-glass] .app-tabbar {
   background: color-mix(in srgb, var(--color-bg) var(--glass-fill), transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   backdrop-filter: blur(18px) saturate(1.6);
@@ -1338,3 +1339,22 @@ body.drawer-open { overflow: hidden; }
 .faq-item a { text-decoration: underline; }
 .help-page .contact-section { border-top: 1px solid var(--line); }
 .about-links { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+
+/* Phone app layout: bottom tab bar like shopping apps (script.js adds it). */
+.app-tabbar { display: none; }
+@media (max-width: 720px) {
+  .app-tabbar { position: fixed; z-index: 18; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--color-bg); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px color-mix(in srgb, var(--color-text) 8%, transparent); }
+  .app-tab { position: relative; display: grid; justify-items: center; gap: 3px; padding: 6px 0 4px; border: 0; background: none; color: var(--color-text-muted); font: inherit; font-size: 11px; letter-spacing: .02em; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .app-tab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .app-tab.is-active { color: var(--color-primary); font-weight: 600; }
+  .app-tab.is-active::before { content: ""; position: absolute; top: -6px; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--color-primary); }
+  .app-tab:active { transform: scale(.94); }
+  .app-tab-count { position: absolute; top: 0; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; background: var(--color-accent); color: var(--color-on-primary); font-size: 10px; font-weight: 700; }
+  .app-tab-count[hidden] { display: none; }
+  body.has-app-tabbar { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  body.has-app-tabbar .whatsapp-fab { bottom: calc(80px + env(safe-area-inset-bottom)); right: 14px; }
+  body.has-app-tabbar .chat-launcher { bottom: calc(138px + env(safe-area-inset-bottom)); right: 14px; }
+  body.has-app-tabbar .chat-panel { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  body.has-app-tabbar .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body.has-app-tabbar .site-header .cart-trigger, body.has-app-tabbar .site-header [data-search-link] { display: none; }
+}

@@ -107,6 +107,7 @@ function cartTotals() {
 function updateCart() {
   const { count, subtotal } = cartTotals();
   const badge = document.querySelector(".cart-count");
+  document.querySelectorAll(".app-tab-count").forEach((node) => { node.textContent = count; node.hidden = !count; });
   const drawerCount = document.querySelector(".drawer-count");
   const subtotalNode = document.querySelector(".cart-subtotal strong");
   const continueButton = document.querySelector(".checkout-button");
@@ -752,6 +753,35 @@ document.querySelector(".cart-items")?.addEventListener("click", (event) => {
   else cart.set(key, { ...line, quantity: nextQuantity });
   updateCart();
 });
+
+// Phone app bar: a bottom tab bar like shopping apps (shown by CSS on small
+// screens only). Not inside the admin's editors.
+(function setupAppBar() {
+  if (document.querySelector(".app-tabbar") || /[?&](visual-edit|builder)=1/.test(location.search) || !document.querySelector(".site-header")) return;
+  const page = currentPageFile();
+  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const tabs = [
+    ["index.html", "Home", icon('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>'), ["index.html", ""]],
+    ["categories.html", "Categories", icon('<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>'), ["categories.html", "collections.html"]],
+    ["shop.html", "Search", icon('<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>'), ["shop.html", "product.html"]],
+    ["#cart", "Bag", icon('<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>'), []],
+    ["help.html", "Help", icon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01"/>'), ["help.html", "about.html", "track.html", "policies.html"]]
+  ];
+  const bar = document.createElement("nav");
+  bar.className = "app-tabbar";
+  bar.setAttribute("aria-label", "App navigation");
+  // Pages without the bag drawer send the Bag tab to the home page, which opens it.
+  const hasDrawer = Boolean(cartDrawer);
+  bar.innerHTML = tabs.map(([href, label, svg, pages]) => href === "#cart"
+    ? (hasDrawer
+      ? `<button type="button" class="app-tab cart-trigger" aria-label="Open shopping bag">${svg}<span>${label}</span><b class="app-tab-count" hidden>0</b></button>`
+      : `<a class="app-tab" href="index.html#bag" aria-label="Open shopping bag">${svg}<span>${label}</span><b class="app-tab-count" hidden>0</b></a>`)
+    : `<a class="app-tab${pages.includes(page) ? " is-active" : ""}" href="${href}"${pages.includes(page) ? ' aria-current="page"' : ""}>${svg}<span>${label}</span></a>`).join("");
+  document.body.append(bar);
+  document.body.classList.add("has-app-tabbar");
+  try { const { count } = cartTotals(); bar.querySelectorAll(".app-tab-count").forEach((node) => { node.textContent = count; node.hidden = !count; }); } catch { /* Bag not ready. */ }
+  if (location.hash === "#bag" && hasDrawer) setTimeout(openCart, 300);
+})();
 
 document.querySelectorAll(".cart-trigger").forEach((button) => button.addEventListener("click", openCart));
 document.querySelectorAll(".drawer-close").forEach((button) => button.addEventListener("click", closeCart));
