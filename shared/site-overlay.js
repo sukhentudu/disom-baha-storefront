@@ -144,6 +144,11 @@
     window.DisomThemeMode?.apply(globals?.theme, globals?._previewMode ?? null);
     const header = globals?.header || {};
     const footer = globals?.footer || {};
+    // Breadcrumbs (Admin → Navigation → Breadcrumbs): on/off and style.
+    const crumbs = header.breadcrumbs || {};
+    const html = root.documentElement;
+    if (["pill", "arrow", "minimal", "icon", "modern"].includes(crumbs.style)) html.dataset.crumbs = crumbs.style; else delete html.dataset.crumbs;
+    if (crumbs.enabled === false) html.dataset.crumbsOff = ""; else delete html.dataset.crumbsOff;
     root.querySelectorAll(".announcement:not(.cms-preview-bar)").forEach((bar) => {
       const original = keep(bar);
       const lines = (header.announcement || []).map((t) => String(t || "").trim()).filter(Boolean).slice(0, 3);
