@@ -85,7 +85,7 @@
     $("#bw-title").value = b.page.title || "";
     $("#bw-page-switch").innerHTML = b.pages.map((p) => `<option value="${esc(p.id)}"${p.id === id ? " selected" : ""}>${esc(p.title || p.slug)}</option>`).join("") || `<option value="${esc(id)}">${esc(b.page.title)}</option>`;
     setInsertAt(null);
-    setDevice("desktop");
+    setDevice(window.matchMedia?.("(max-width: 760px)").matches ? "mobile" : "desktop");
     renderLibrary();
     loadSaved();
     loadTemplates();

@@ -1094,3 +1094,11 @@ button.ws-bc-style:hover { border-color: var(--color-forest-700); }
 .ws-bc-preview[data-style="icon"] li:first-child::before { content: "⌂"; margin-right: 6px; }
 .ws-bc-preview[data-style="modern"] ol { padding: 8px 14px; border: 1px solid var(--color-line); border-radius: 12px; box-shadow: 0 3px 10px color-mix(in srgb, var(--color-forest-700) 10%, transparent); }
 .ws-bc-preview.is-off { opacity: .35; text-decoration: line-through; }
+/* Phones: Navigation Menus stacks into one column like the other screens. */
+@media (max-width: 760px) {
+  .ws-nav-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  .ws-nav-layout > * { grid-column: auto !important; min-width: 0; }
+  .ws-navmain-head, .ws-navmain-save { flex-wrap: wrap; gap: 8px; }
+  .ws-navmain-bar select { min-width: 0; width: 100%; }
+  .ws-bc-styles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
