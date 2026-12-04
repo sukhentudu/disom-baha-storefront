@@ -1,0 +1,51 @@
+// Phone app layout: a bottom tab bar on every storefront page (phones only),
+// active tab, bag opens from any page, and the web app manifest.
+//
+//   python3 -m http.server 8765 &        # from the repository root
+//   node tests/browser/mobile-app.test.js http://localhost:8765
+const { chromium, devices } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+
+const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
+const root = path.join(__dirname, "..", "..");
+let passed = 0;
+function check(cond, what) {
+  if (!cond) throw new Error(`FAILED: ${what}`);
+  passed += 1;
+  console.log(`  ok - ${what}`);
+}
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
+check(manifest.display === "standalone" && manifest.icons.some((i) => i.sizes === "512x512" && fs.existsSync(path.join(root, i.src))), "manifest opens as a standalone app with a 512px icon");
+const pages = fs.readdirSync(root).filter((f) => f.endsWith(".html"));
+check(pages.every((f) => fs.readFileSync(path.join(root, f), "utf8").includes('rel="manifest"')), "every page links the app manifest");
+
+(async () => {
+  const browser = await chromium.launch();
+  const phone = await browser.newContext({ ...devices["iPhone 13"] });
+  await phone.route("**/rest/v1/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+  const page = await phone.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  for (const [file, active] of [["index.html", "Home"], ["categories.html", "Categories"], ["shop.html", "Search"], ["help.html", "Help"], ["about.html", "Help"], ["journal.html", null]]) {
+    await page.goto(`${base}/${file}`, { waitUntil: "networkidle" });
+    const bar = await page.$eval(".app-tabbar", (b) => { const r = b.getBoundingClientRect(); return { shown: getComputedStyle(b).display !== "none", bottom: Math.round(r.bottom) === innerHeight, tabs: b.querySelectorAll(".app-tab").length }; });
+    const on = await page.$$eval(".app-tab.is-active span", (s) => s.map((x) => x.textContent));
+    check(bar.shown && bar.bottom && bar.tabs === 5 && (active ? on.join() === active : on.length === 0), `${file}: 5-tab bar at the bottom${active ? `, ${active} active` : ""}`);
+  }
+  await page.goto(`${base}/about.html`, { waitUntil: "networkidle" });
+  await page.click('.app-tab[href="index.html#bag"]');
+  await page.waitForFunction(() => document.querySelector(".cart-drawer")?.classList.contains("is-open"));
+  check(true, "Bag tab on a page without the bag opens the bag on the home page");
+  await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
+  await page.click(".app-tabbar .cart-trigger");
+  await page.waitForFunction(() => document.querySelector(".cart-drawer").classList.contains("is-open"));
+  check(true, "Bag tab opens the bag drawer on the home page");
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "no sideways scrolling on a phone");
+  const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await desktop.goto(`${base}/index.html`, { waitUntil: "networkidle" });
+  check(await desktop.$eval(".app-tabbar", (b) => getComputedStyle(b).display === "none"), "no tab bar on desktop");
+  check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
+  await browser.close();
+  console.log(`ALL ${passed} MOBILE APP CHECKS PASSED`);
+})().catch((e) => { console.error(e.message); process.exit(1); });

@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Phone app layout
+- On phones every storefront page gets an app-style bottom tab bar (Home, Categories, Search, Bag with count, Help); the header's bag and search icons hide on phones. Pages without the bag drawer send Bag to `index.html#bag`, which opens it. `manifest.webmanifest` (standalone, 512px icon) lets visitors add the site to their home screen and open it like an app. Test: `tests/browser/mobile-app.test.js`.
+
 ### About us page
 - New `about.html` (who we are, what we grow, four promises drawn from the existing delivery and plant promise terms, concierge link), linked as "About us" first in every footer. No invented history or numbers.
 
