@@ -1356,5 +1356,7 @@ body.drawer-open { overflow: hidden; }
   body.has-app-tabbar .chat-launcher { bottom: calc(138px + env(safe-area-inset-bottom)); right: 14px; }
   body.has-app-tabbar .chat-panel { bottom: calc(80px + env(safe-area-inset-bottom)); }
   body.has-app-tabbar .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
-  body.has-app-tabbar .site-header .cart-trigger, body.has-app-tabbar .site-header [data-search-link] { display: none; }
+  body.has-app-tabbar .site-header .cart-trigger, body.has-app-tabbar .site-header [data-search-link], body.has-app-tabbar .site-header .favourites-link { display: none; }
 }
+.favourites-count[hidden] { display: none; }
+.favourites-link { position: relative; }

@@ -106,7 +106,7 @@ function cartTotals() {
 
 function updateCart() {
   const { count, subtotal } = cartTotals();
-  const badge = document.querySelector(".cart-count");
+  const badge = document.querySelector(".site-header .cart-trigger .cart-count") || document.querySelector(".cart-count:not(.favourites-count)");
   document.querySelectorAll(".app-tab-count").forEach((node) => { node.textContent = count; node.hidden = !count; });
   const drawerCount = document.querySelector(".drawer-count");
   const subtotalNode = document.querySelector(".cart-subtotal strong");
@@ -497,6 +497,22 @@ function productImageMarkup(product, productId) {
   </a>`;
 }
 
+// Favourites: hearts are saved in this browser (localStorage) and listed on
+// favourites.html. The header heart and the phone tab show the count.
+const FAVOURITES_KEY = "disom-favourites";
+function readFavourites() {
+  try { const list = JSON.parse(localStorage.getItem(FAVOURITES_KEY) || "[]"); return new Set(Array.isArray(list) ? list.filter((id) => typeof id === "string") : []); }
+  catch { return new Set(); }
+}
+function writeFavourites(set) {
+  try { localStorage.setItem(FAVOURITES_KEY, JSON.stringify([...set])); } catch { /* Not available. */ }
+  renderFavouriteCount();
+}
+function renderFavouriteCount() {
+  const count = [...readFavourites()].filter((id) => catalog[id]).length;
+  document.querySelectorAll(".favourites-count").forEach((node) => { node.textContent = count; node.hidden = !count; });
+}
+
 function renderCatalog() {
   const grid = document.querySelector("#product-grid");
   if (!grid) return;
@@ -521,11 +537,13 @@ function renderCatalog() {
     const featured = products.filter(([, product]) => product.isFeatured);
     products.splice(0, products.length, ...(featured.length ? featured : products.slice(0, 8)));
   }
+  const favourites = readFavourites();
+  if (document.querySelector("#favourites-page")) products.splice(0, products.length, ...products.filter(([id]) => favourites.has(id)));
   // Featured plants (Admin → Homepage Management → Featured Plants) come first.
   products.sort(([, a], [, b]) => (Number(b.isFeatured) - Number(a.isFeatured)) || (a.isFeatured && b.isFeatured ? a.featuredOrder - b.featuredOrder : 0));
   grid.innerHTML = products.map(([id, product]) => `<article class="product-card" data-product="${escapeHtml(id)}">
     ${productImageMarkup(product, id)}
-    <button class="favorite-button" type="button" aria-label="Save ${escapeHtml(product.name)} to favourites" aria-pressed="false">♡</button>
+    <button class="favorite-button" type="button" aria-label="Save ${escapeHtml(product.name)} to favourites" aria-pressed="${favourites.has(id)}">${favourites.has(id) ? "♥" : "♡"}</button>
     <div class="product-info"><div><span class="product-category">${escapeHtml(product.botanical)}</span><h3><a href="product.html?product=${encodeURIComponent(id)}">${escapeHtml(product.name)}</a></h3></div><span class="product-price">${formatPrice(product.price)}${product.isDemo ? "<small>demo</small>" : ""}</span></div>
     <p class="product-stock">${product.isDemo ? "Demo stock" : "Current stock"}: ${escapeHtml(product.stock ?? "confirm with concierge")}</p>
     <div class="product-bottom"><span class="care-note"><span aria-hidden="true">☼</span> ${escapeHtml(product.light)}</span><a class="add-button" href="product.html?product=${encodeURIComponent(id)}">View plant <span aria-hidden="true">↗</span></a></div>
@@ -614,8 +632,13 @@ function setupCatalogFilters() {
     const favorite = event.target.closest(".favorite-button");
     if (!favorite) return;
     const saved = favorite.getAttribute("aria-pressed") === "true";
+    const id = favorite.closest("[data-product]")?.dataset.product;
+    const list = readFavourites();
+    if (id) { if (saved) list.delete(id); else list.add(id); writeFavourites(list); }
     favorite.setAttribute("aria-pressed", String(!saved));
+    favorite.textContent = saved ? "♡" : "♥";
     announce(saved ? "Removed from your favourites" : "Saved to your favourites");
+    if (saved && document.querySelector("#favourites-page")) renderCatalog();
   });
 }
 
@@ -765,7 +788,7 @@ document.querySelector(".cart-items")?.addEventListener("click", (event) => {
     ["categories.html", "Categories", icon('<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>'), ["categories.html", "collections.html"]],
     ["shop.html", "Search", icon('<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>'), ["shop.html", "product.html"]],
     ["#cart", "Bag", icon('<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>'), []],
-    ["help.html", "Help", icon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01"/>'), ["help.html", "about.html", "track.html", "policies.html"]]
+    ["favourites.html", "Saved", icon('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>'), ["favourites.html"]]
   ];
   const bar = document.createElement("nav");
   bar.className = "app-tabbar";
@@ -776,7 +799,7 @@ document.querySelector(".cart-items")?.addEventListener("click", (event) => {
     ? (hasDrawer
       ? `<button type="button" class="app-tab cart-trigger" aria-label="Open shopping bag">${svg}<span>${label}</span><b class="app-tab-count" hidden>0</b></button>`
       : `<a class="app-tab" href="index.html#bag" aria-label="Open shopping bag">${svg}<span>${label}</span><b class="app-tab-count" hidden>0</b></a>`)
-    : `<a class="app-tab${pages.includes(page) ? " is-active" : ""}" href="${href}"${pages.includes(page) ? ' aria-current="page"' : ""}>${svg}<span>${label}</span></a>`).join("");
+    : `<a class="app-tab${pages.includes(page) ? " is-active" : ""}" href="${href}"${pages.includes(page) ? ' aria-current="page"' : ""}>${svg}<span>${label}</span>${href === "favourites.html" ? '<b class="app-tab-count favourites-count" hidden>0</b>' : ""}</a>`).join("");
   document.body.append(bar);
   document.body.classList.add("has-app-tabbar");
   try { const { count } = cartTotals(); bar.querySelectorAll(".app-tab-count").forEach((node) => { node.textContent = count; node.hidden = !count; }); } catch { /* Bag not ready. */ }
@@ -1325,6 +1348,7 @@ function breadcrumbTrail() {
     case "categories.html": return [home, { label: "Categories" }];
     case "collections.html": return [home, { label: "Collections" }];
     case "help.html": return [home, { label: "Help" }];
+    case "favourites.html": return [home, { label: "Your favourites" }];
     case "about.html": return [home, { label: "About us" }];
     case "credits.html": return [home, { label: "Photo credits" }];
     case "policies.html": return [home, { label: "Delivery & plant promise" }];
@@ -1396,6 +1420,7 @@ async function startStorefront() {
   setupCatalogFilters();
   renderBreadcrumbs(); // a linked category (index.html?category=…) is known only now
   renderCatalog();
+  renderFavouriteCount();
   renderProductDetail();
   updateCart();
 }

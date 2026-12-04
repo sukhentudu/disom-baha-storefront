@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Favourites
+- Hearts on plant cards are now saved in the browser (`disom-favourites` in localStorage) and listed on the new `favourites.html`. A heart icon with a count in the header (every page) and a "Saved" tab in the phone tab bar open it; Help moved from the phone tab bar to the top menu only. Bag count badge now targets the bag button explicitly. Checks in `shop-page.test.js` and `mobile-app.test.js`.
+
 ### Breadcrumbs on the new pages
 - Breadcrumbs on Shop all (with category or collection views), Categories, Collections, Help, About us and Photo credits; Plant care already had one. Product pages' trail now goes through Shop all. Proper names for the five plant categories. Duplicate hidden breadcrumb slots removed. Checks in `tests/browser/shop-page.test.js`.
 
