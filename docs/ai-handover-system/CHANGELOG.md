@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Phones always get the latest version
+- The Pages deploy stamps every local script and stylesheet link with `?v=<commit>` so phones and browsers stop reusing old copies after a deploy (the phone tab bar was live but cached phones kept the old files).
+
 ### Phone app layout
 - On phones every storefront page gets an app-style bottom tab bar (Home, Categories, Search, Bag with count, Help); the header's bag and search icons hide on phones. Pages without the bag drawer send Bag to `index.html#bag`, which opens it. `manifest.webmanifest` (standalone, 512px icon) lets visitors add the site to their home screen and open it like an app. Test: `tests/browser/mobile-app.test.js`.
 
