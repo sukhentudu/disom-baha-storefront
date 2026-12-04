@@ -1826,9 +1826,9 @@ const ROADMAP = [
   ["Done", "Phone app layout", "Bottom tab bar (Home, Categories, Search, Bag, Help), favourites heart in the header, add-to-home-screen app, and fresh files after every update."],
   ["Done", "Admin on phones", "Every admin screen fits a phone; editors open phone-size; changes can be published from the phone."],
   ["Done", "Your collections on the website", "Visible collections made under Products → Collections (hand-picked or by rule) appear on the Collections page and open their own page with their plants in order, name, text and breadcrumb."],
+  ["Done", "Banner analytics", "Views and button clicks for every hero slide and category, product and video banner, with click rate, for the last 7, 30 or 90 days. Counts only, no personal data."],
   ["Done", "Newsletter sign-ups", "Newsletter section for builder pages, consent recorded, flood protection, list with CSV export, unsubscribe and remove."],
   // Up next
-  ["Next", "Banner analytics", "How many visitors see and click each banner and slide."],
   // Planned: each is built as a tested update you approve
   ["Planned", "Orders workflow", "Pending, Processing, Shipped and Delivered order lists, Returns & Refunds, and Payments records."],
   ["Planned", "Catalogue tools", "Product variants (sizes, pots), Inventory, Stock adjustments, Suppliers and Inventory reports."],

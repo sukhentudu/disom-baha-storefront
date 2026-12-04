@@ -723,8 +723,26 @@ function pageBannerMarkup(banner, kind) {
   const media = video
     ? `<video class="page-banner-media" src="${escapeHtml(video)}"${image ? ` poster="${escapeHtml(image)}"` : ""} autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>`
     : image ? `<img class="page-banner-media" src="${escapeHtml(image)}" alt="" loading="lazy">` : "";
-  return `<aside class="page-banner page-banner-${kind}${media ? "" : " no-media"}" data-page-banner="${kind}" aria-label="${escapeHtml(banner.title || "Offer")}">${media}<div class="page-banner-copy"><h2>${escapeHtml(banner.title || "")}</h2>${banner.text ? `<p>${escapeHtml(banner.text)}</p>` : ""}${banner.button && link ? `<a class="button button-dark" href="${escapeHtml(link)}">${escapeHtml(banner.button)} <span aria-hidden="true">→</span></a>` : ""}</div></aside>`;
+  const trackId = /^[A-Za-z0-9_-]{1,64}$/.test(String(banner.id || "")) ? ` data-banner-id="${escapeHtml(banner.id)}"` : "";
+  return `<aside class="page-banner page-banner-${kind}${media ? "" : " no-media"}" data-page-banner="${kind}"${trackId} aria-label="${escapeHtml(banner.title || "Offer")}">${media}<div class="page-banner-copy"><h2>${escapeHtml(banner.title || "")}</h2>${banner.text ? `<p>${escapeHtml(banner.text)}</p>` : ""}${banner.button && link ? `<a class="button button-dark" href="${escapeHtml(link)}">${escapeHtml(banner.button)} <span aria-hidden="true">→</span></a>` : ""}</div></aside>`;
 }
+// Banner analytics: one "view" per banner per visit once half of it is on
+// screen, and a "click" on its button. Counts only; not in previews or editors.
+const trackedBanners = new Set();
+function trackPageBanner(id, kind) {
+  if (!supabaseReady || window.parent !== window || HOMEPAGE_PREVIEW || !/^[A-Za-z0-9_-]{1,64}$/.test(id || "")) return;
+  if (kind === "view" && trackedBanners.has(id)) return;
+  trackedBanners.add(id);
+  supabaseRpc("track_banner", { p_banner: `banner:${id}`, p_kind: kind }).catch(() => {});
+}
+const bannerWatcher = "IntersectionObserver" in window ? new IntersectionObserver((entries) => entries.forEach((entry) => {
+  if (entry.isIntersecting) { trackPageBanner(entry.target.dataset.bannerId, "view"); bannerWatcher.unobserve(entry.target); }
+}), { threshold: 0.5 }) : null;
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("[data-banner-id] a[href]");
+  if (link) trackPageBanner(link.closest("[data-banner-id]").dataset.bannerId, "click");
+});
+
 function renderPageBanners() {
   const list = pageBanners();
   const page = currentPageFile();
@@ -732,7 +750,9 @@ function renderPageBanners() {
     document.querySelectorAll(`[data-page-banner="${kind}"]`).forEach((el) => el.remove());
     if (!banner || !anchor) return;
     const html = pageBannerMarkup(banner, kind);
-    if (html) anchor.insertAdjacentHTML(where, html);
+    if (!html) return;
+    anchor.insertAdjacentHTML(where, html);
+    document.querySelectorAll(`[data-page-banner="${kind}"][data-banner-id]`).forEach((el) => bannerWatcher?.observe(el));
   };
   if (page === "shop.html") place("category", selectedCategory && list.find((b) => b.type === "category" && b.target === selectedCategory), document.querySelector("#shop .shop-categories"), "afterend");
   if (page === "product.html") {

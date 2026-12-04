@@ -145,7 +145,7 @@
     slides.insertAdjacentHTML("beforebegin", '<div class="ws-split" id="sl-split"><div class="ws-main-col"></div></div>');
     $("#sl-split .ws-main-col").append(slides);
     $("#sl-split").insertAdjacentHTML("beforeend", `<aside class="ws-side"><div class="card"><div class="card-head"><h2>Slider Preview (Hero Section)</h2><a class="icon-btn sm" href="../index.html" target="_blank" rel="noopener" aria-label="Open the homepage">${icon("external")}</a></div><div class="ws-preview ws-preview-short"><iframe id="sl-preview" title="Slider preview" tabindex="-1" loading="lazy"></iframe></div></div>
-      <div class="card"><div class="card-head"><h2>Banner types</h2></div><div class="mini-list ws-links"><button type="button" class="mini-row" data-ws-go="slider"><span>${icon("image")}Hero sliders</span><strong>here</strong></button><button type="button" class="mini-row" data-ws-go="promos"><span>${icon("tag")}Promotional banners</span>${icon("chevron")}</button><button type="button" class="mini-row" data-ws-go="slider"><span>${icon("play")}Category, product & video banners</span><strong>Banners & Sliders</strong></button><div class="mini-row">${soon("Banner analytics")}</div></div></div></aside>`);
+      <div class="card"><div class="card-head"><h2>Banner types</h2></div><div class="mini-list ws-links"><button type="button" class="mini-row" data-ws-go="slider"><span>${icon("image")}Hero sliders</span><strong>here</strong></button><button type="button" class="mini-row" data-ws-go="promos"><span>${icon("tag")}Promotional banners</span>${icon("chevron")}</button><button type="button" class="mini-row" data-ws-go="slider"><span>${icon("play")}Category, product & video banners</span><strong>Banners & Sliders</strong></button><button type="button" class="mini-row" data-ws-go="slider"><span>${icon("chart")}Banner analytics</span><strong>Banners & Sliders</strong></button></div></div></aside>`);
   }
 
   // ─── Navigation Menus: the menu of menus on the left ───────────────────────
@@ -281,7 +281,7 @@
   // ── Banners & Sliders: stats, tabs, table, banner details ──
   const slPanel = $('[data-section="slider"]');
   const slList = $("#slide-list");
-  $(".ws-actions", slPanel)?.insertAdjacentHTML("afterbegin", `<button class="btn" type="button" disabled title="Planned">${icon("chart")}Banner Analytics ${soonChip}</button><button class="btn" type="button" data-ws-scroll="#slider-settings">${icon("sliders")}Settings</button>`);
+  $(".ws-actions", slPanel)?.insertAdjacentHTML("afterbegin", `<button class="btn" type="button" data-sl-analytics aria-expanded="false">${icon("chart")}Banner Analytics</button><button class="btn" type="button" data-ws-scroll="#slider-settings">${icon("sliders")}Settings</button>`);
   const slAdd = $("#slider-add"); if (slAdd) $(".ws-actions", slPanel).append(slAdd);
   $("#slider-stats")?.classList.add("ws-hidden-stats");
   $("#slider-stats")?.insertAdjacentHTML("afterend", '<div class="stat-grid ws-stats" id="sl-stats"></div>');
@@ -352,6 +352,41 @@
     if (del && window.confirm("Delete this banner? It disappears from the website straight away.")) { pb.list.splice(Number(del.dataset.pbDel), 1); pb.edit = null; await pbSave("Banner deleted."); return; }
     if (e.target.closest("[data-pb-cancel]")) { pb.edit = null; $("#pb-editor")?.remove(); return; }
     if (e.target.closest("[data-pb-pick]")) { const url = await window.DisomMedia?.pick(); if (url) $("#pb-editor [name=image]").value = url; }
+  });
+  // Banner Analytics: views and clicks per banner from banner_stats_daily
+  // (daily counts only, no personal data).
+  const ba = { days: 30, open: false };
+  async function baRender() {
+    const card = $("#sl-analytics");
+    if (!card) return;
+    if (!pb.loaded) await pbLoad().catch(() => {});
+    const since = new Date(Date.now() - (ba.days - 1) * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    let rows = [];
+    try { rows = await run(db.from("banner_stats_daily").select("banner,kind,count").gte("day", since)) || []; } catch { $("#sl-analytics-body").innerHTML = '<p class="muted">Banner numbers could not be loaded. The database update for banner analytics may not be applied yet.</p>'; return; }
+    const names = new Map();
+    $$(".slide-row", slList).forEach((r) => names.set(`slide:${r.dataset.id}`, { name: $(".slide-meta strong", r)?.textContent || "Slide", type: "Hero Slider" }));
+    pb.list.forEach((b) => names.set(`banner:${b.id}`, { name: b.title || "Untitled", type: PB_TYPES.find(([t]) => t === b.type)?.[1] || b.type }));
+    const totals = new Map([...names.keys()].map((k) => [k, { view: 0, click: 0 }]));
+    rows.forEach((r) => { const t = totals.get(r.banner) || totals.set(r.banner, { view: 0, click: 0 }).get(r.banner); t[r.kind] = (t[r.kind] || 0) + Number(r.count || 0); });
+    const list = [...totals.entries()].map(([k, t]) => ({ k, ...t, ...(names.get(k) || { name: "Deleted banner", type: k.startsWith("slide:") ? "Hero Slider" : "Banner" }) })).sort((a, b) => b.view - a.view || b.click - a.click);
+    const sum = list.reduce((a, r) => ({ view: a.view + r.view, click: a.click + r.click }), { view: 0, click: 0 });
+    const rate = (c, v) => (v ? `${((c / v) * 100).toFixed(1)}%` : "—");
+    $("#sl-analytics-body").innerHTML = `<div class="stat-grid ws-stats">${kpi("eye", sum.view, "Banner views", "green")}${kpi("cursor", sum.click, "Button clicks", "lilac")}${kpi("chart", rate(sum.click, sum.view), "Click rate", "peach")}</div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Banner</th><th>Type</th><th>Views</th><th>Clicks</th><th>Click rate</th></tr></thead><tbody>${list.map((r) => `<tr><td><strong>${esc(r.name)}</strong></td><td>${tag(r.type, "green")}</td><td>${r.view}</td><td>${r.click}</td><td>${rate(r.click, r.view)}</td></tr>`).join("") || '<tr><td colspan="5" class="empty">No banners yet.</td></tr>'}</tbody></table></div>
+      <p class="muted small ws-foot">A view is counted once per visit when at least half of the banner is on screen; a click is a tap on its button. Counting started when this feature went live, so earlier days show nothing.</p>`;
+  }
+  slPanel?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-sl-analytics]");
+    if (btn) {
+      ba.open = !ba.open;
+      btn.setAttribute("aria-expanded", String(ba.open));
+      if (!ba.open) { $("#sl-analytics")?.remove(); return; }
+      $("#sl-stats").insertAdjacentHTML("afterend", `<div class="card" id="sl-analytics"><div class="card-head"><h2>${icon("chart")} Banner Analytics</h2><select id="sl-analytics-days" aria-label="Period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></div><div id="sl-analytics-body"><p class="muted">Loading…</p></div></div>`);
+      $("#sl-analytics-days").value = String(ba.days);
+      $("#sl-analytics-days").addEventListener("change", (ev) => { ba.days = Number(ev.target.value); baRender(); });
+      $("#sl-analytics").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      baRender();
+    }
   });
   slPanel?.addEventListener("submit", async (e) => {
     if (e.target.id !== "pb-editor") return;

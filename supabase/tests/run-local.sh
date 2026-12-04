@@ -49,7 +49,15 @@ run -f upgrade-2026-12-media.sql
 run -f upgrade-2026-12-media.sql
 run -f upgrade-2026-12-newsletter.sql
 run -f upgrade-2026-12-newsletter.sql
-for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql; do
+# Daily page views, as in schema.sql (the banner analytics upgrade also widens track_page_view).
+{ sed -n '/^create table if not exists public.page_views_daily (/,/^);/p' schema.sql
+  echo "alter table public.page_views_daily enable row level security;"
+  echo "create policy \"Admins read analytics\" on public.page_views_daily for select to authenticated using (public.is_admin());"
+  echo "grant select on public.page_views_daily to authenticated;"
+} | run
+run -f upgrade-2026-12-banner-analytics.sql
+run -f upgrade-2026-12-banner-analytics.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done
 # Every page the Website Builder can make passes the database's checks.
