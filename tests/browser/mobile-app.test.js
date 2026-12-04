@@ -27,7 +27,7 @@ check(pages.every((f) => fs.readFileSync(path.join(root, f), "utf8").includes('r
   const page = await phone.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  for (const [file, active] of [["index.html", "Home"], ["categories.html", "Categories"], ["shop.html", "Search"], ["favourites.html", "Saved"], ["help.html", null], ["journal.html", null]]) {
+  for (const [file, active] of [["index.html", "Home"], ["categories.html", "Categories"], ["shop.html", "Search"], ["help.html", "Help"], ["about.html", "Help"], ["favourites.html", null], ["journal.html", null]]) {
     await page.goto(`${base}/${file}`, { waitUntil: "networkidle" });
     const bar = await page.$eval(".app-tabbar", (b) => { const r = b.getBoundingClientRect(); return { shown: getComputedStyle(b).display !== "none", bottom: Math.round(r.bottom) === innerHeight, tabs: b.querySelectorAll(".app-tab").length }; });
     const on = await page.$$eval(".app-tab.is-active span", (s) => s.map((x) => x.textContent));
@@ -45,6 +45,10 @@ check(pages.every((f) => fs.readFileSync(path.join(root, f), "utf8").includes('r
   const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await desktop.goto(`${base}/index.html`, { waitUntil: "networkidle" });
   check(await desktop.$eval(".app-tabbar", (b) => getComputedStyle(b).display === "none"), "no tab bar on desktop");
+  await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
+  const heart = await page.$eval(".site-header .favourites-link", (a) => { const r = a.getBoundingClientRect(), logo = document.querySelector(".site-header .brand").getBoundingClientRect(); return getComputedStyle(a).display !== "none" && r.width > 0 && r.left > logo.right - 2 && r.right <= innerWidth; });
+  check(heart, "phone header shows the favourites heart on the right of the logo");
+  check(await page.$eval(".app-tab:last-child span", (s) => s.textContent) === "Help", "Help is the last tab (bottom right)");
   check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   await browser.close();
   console.log(`ALL ${passed} MOBILE APP CHECKS PASSED`);
