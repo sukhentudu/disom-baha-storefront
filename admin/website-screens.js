@@ -359,7 +359,7 @@
     renderBc();
     document.addEventListener("click", (e) => { if (e.target.closest('[data-nav="navigation"]')) setTimeout(renderBc, 300); });
   }
-  const BUILT_IN = [["home", "Home", "/"], ["box", "Shop All", "#shop"], ["tag", "Categories", "dropdown"], ["layers", "Collections", "dropdown"], ["file", "Plant Care", "journal.html"], ["help", "Help", "#story"]];
+  const BUILT_IN = [["home", "Home", "/"], ["box", "Shop All", "shop.html"], ["tag", "Categories", "categories.html"], ["layers", "Collections", "collections.html"], ["file", "Plant Care", "journal.html"], ["help", "Help", "help.html"]];
   function menuTable() {
     const links = window.siteGlobals?.state.drafts.header.links || [];
     $("#ws-menu-table").innerHTML = `<div class="ws-menu-list">${BUILT_IN.map(([ic, l, url]) => `<div class="ws-menu-item is-fixed"><span class="ws-grip">⋮⋮</span>${icon(ic)}<strong>${esc(l)}</strong><code>${esc(url)}</code>${url === "dropdown" ? icon("chevron") : ""}<span class="ws-lock" title="Part of the shop's menu">Built in</span></div>`).join("")}

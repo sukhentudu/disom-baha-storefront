@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Admin on phones
+- Navigation Menus stacks into one column on phones (it kept a fixed side column and overflowed). The visual editor and page builder open with the phone-size preview on a phone. Built-in menu list shows the current links. New `tests/browser/admin-mobile.test.js`: every admin screen fits an iPhone width, and a change can be made and published from the phone.
+
 ### Breadcrumb styles
 - Admin → Navigation → Breadcrumbs: Enable on/off and six styles (Classic, Filled / Pill, Arrow, Minimal, Icon + Text, Modern) with a preview. Saved in the header settings (`cms_globals.header.breadcrumbs`), live on Publish; `shared/site-overlay.js` sets `<html data-crumbs>` / `data-crumbs-off`, styles use tokens only. Checks in `site-globals.test.js`.
 

@@ -497,6 +497,8 @@
     $("#ve-page").addEventListener("change", (event) => withBusy(event.target, () => openTarget(event.target.value)));
     $("#ve-exit").addEventListener("click", async () => { if (engine.state.dirty) await engine.save().catch(() => {}); location.hash = "#dashboard"; });
     $$("[data-ve-device]").forEach((btn) => btn.addEventListener("click", () => setDevice(btn.dataset.veDevice)));
+    // On a phone the editor starts with the phone-size page, readable and tappable.
+    if (window.matchMedia?.("(max-width: 760px)").matches) setDevice("mobile");
     $("#ve-undo").addEventListener("click", () => engine.undo());
     $("#ve-redo").addEventListener("click", () => engine.redo());
     $("#ve-save").addEventListener("click", (event) => withBusy(event.currentTarget, () => engine.save()));
