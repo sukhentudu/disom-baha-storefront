@@ -143,7 +143,7 @@
       label: "Collection grid", category: "Shop", icon: "layers",
       defaults: { heading: "Shop our *collections*", limit: 6 },
       fields: [F.text("heading", "Heading"), F.number("limit", "How many", 1, 24)],
-      render: (p, ctx) => `${heading(ctx, p)}<div class="cms-collections">${(ctx.collectionList || []).slice(0, Number(p.limit) || 6).map((c) => `<a class="cms-collection" href="index.html?collection=${encodeURIComponent(c.slug)}#shop">${safeImage(c.banner) ? `<img src="${esc(c.banner)}" alt="" loading="lazy">` : '<span class="cms-img-empty"></span>'}<span class="cms-collection-name">${esc(c.name)}</span>${c.description ? `<span class="cms-collection-text">${esc(String(c.description).slice(0, 120))}</span>` : ""}</a>`).join("") || `<p class="cms-empty">${ctx.productsLoaded === false ? "Loading collections…" : "Create collections in Admin → Collections."}</p>`}</div>`,
+      render: (p, ctx) => `${heading(ctx, p)}<div class="cms-collections">${(ctx.collectionList || []).slice(0, Number(p.limit) || 6).map((c) => `<a class="cms-collection" href="shop.html?collection=${encodeURIComponent(c.slug)}#shop">${safeImage(c.banner) ? `<img src="${esc(c.banner)}" alt="" loading="lazy">` : '<span class="cms-img-empty"></span>'}<span class="cms-collection-name">${esc(c.name)}</span>${c.description ? `<span class="cms-collection-text">${esc(String(c.description).slice(0, 120))}</span>` : ""}</a>`).join("") || `<p class="cms-empty">${ctx.productsLoaded === false ? "Loading collections…" : "Create collections in Admin → Collections."}</p>`}</div>`,
     },
     "blog-grid": {
       label: "Blog posts", category: "Content", icon: "file",

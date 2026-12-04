@@ -23,6 +23,8 @@ const CONTENT_CACHE_KEY = "disom-baha-content-v1";
 let checkoutMode = "whatsapp";
 const LAST_ORDER_KEY = "disom-baha-last-order";
 let selectedCategory = "";
+// A collection made in the admin (shop.html?collection=slug): its name, text and plant ids in order.
+let selectedCollection = null;
 let pendingOrder = null;
 
 const cart = new Map();
@@ -514,6 +516,50 @@ function renderFavouriteCount() {
   document.querySelectorAll(".favourites-count").forEach((node) => { node.textContent = count; node.hidden = !count; });
 }
 
+// Collections made in Admin → Products → Collections. Visitors only get
+// visible collections and active plants (the database checks both).
+async function loadLinkedCollection() {
+  const slug = new URLSearchParams(location.search).get("collection");
+  if (!slug || !/^[a-z0-9-]{1,60}$/.test(slug) || !supabaseReady || !document.querySelector("#shop-page")) return;
+  try {
+    const [rows, ids] = await Promise.all([
+      supabaseRequest(`collections?select=slug,name,description&slug=eq.${encodeURIComponent(slug)}&is_visible=eq.true`),
+      supabaseRequest("rpc/collection_product_ids", { method: "POST", body: JSON.stringify({ p_slug: slug }) })
+    ]);
+    const row = rows?.[0];
+    if (!row) return;
+    const order = new Map((ids || []).map((item, index) => [item.product_id, index]));
+    selectedCollection = { slug, name: row.name, description: row.description || "", order };
+    const title = document.querySelector("#shop-title");
+    if (title) title.textContent = row.name;
+    document.title = `${row.name} — Disom Baha`;
+    if (row.description) setMetaDescription(row.description);
+    const heading = title?.closest(".section-heading");
+    if (heading && row.description && !document.querySelector(".collection-intro")) heading.insertAdjacentHTML("afterend", `<p class="collection-intro">${escapeHtml(row.description)}</p>`);
+  } catch { selectedCollection = null; }
+}
+
+async function renderCollectionCards() {
+  const grid = document.querySelector("#collections-page .collection-grid");
+  if (!grid || !supabaseReady) return;
+  let rows = [];
+  try { rows = await supabaseRequest("collections?select=slug,name,description,image,banner&is_visible=eq.true&order=sort_order.asc,name.asc") || []; } catch { return; }
+  grid.querySelectorAll("[data-collection-slug]").forEach((card) => card.remove());
+  const total = grid.querySelectorAll(".collection-card").length + rows.length;
+  rows.filter((row) => /^[a-z0-9-]{1,60}$/.test(row.slug)).forEach((row) => {
+    const card = document.createElement("a");
+    card.className = "category-card collection-card";
+    card.href = `shop.html?collection=${encodeURIComponent(row.slug)}#shop`;
+    card.dataset.collectionSlug = row.slug;
+    const image = safeImageUrl(row.image || row.banner);
+    if (image) card.style.setProperty("--category-image", `url("${image}")`);
+    const number = grid.querySelectorAll(".collection-card").length + 1;
+    card.innerHTML = `<span class="category-number">${String(number).padStart(2, "0")} / ${String(total).padStart(2, "0")}</span><span class="category-title">${escapeHtml(row.name)}</span>${row.description ? `<span class="collection-blurb">${escapeHtml(String(row.description).slice(0, 110))}</span>` : ""}<span class="category-arrow">↗</span>`;
+    grid.append(card);
+  });
+  grid.querySelectorAll(".collection-card .category-number").forEach((node, index) => { node.textContent = `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`; });
+}
+
 function renderCatalog() {
   const grid = document.querySelector("#product-grid");
   if (!grid) return;
@@ -538,10 +584,14 @@ function renderCatalog() {
     const featured = products.filter(([, product]) => product.isFeatured);
     products.splice(0, products.length, ...(featured.length ? featured : products.slice(0, 8)));
   }
+  if (selectedCollection) {
+    products.splice(0, products.length, ...products.filter(([id]) => selectedCollection.order.has(id)));
+    products.sort(([a], [b]) => selectedCollection.order.get(a) - selectedCollection.order.get(b));
+  }
   const favourites = readFavourites();
   if (document.querySelector("#favourites-page")) products.splice(0, products.length, ...products.filter(([id]) => favourites.has(id)));
   // Featured plants (Admin → Homepage Management → Featured Plants) come first.
-  products.sort(([, a], [, b]) => (Number(b.isFeatured) - Number(a.isFeatured)) || (a.isFeatured && b.isFeatured ? a.featuredOrder - b.featuredOrder : 0));
+  if (!selectedCollection) products.sort(([, a], [, b]) => (Number(b.isFeatured) - Number(a.isFeatured)) || (a.isFeatured && b.isFeatured ? a.featuredOrder - b.featuredOrder : 0));
   grid.innerHTML = products.map(([id, product]) => `<article class="product-card" data-product="${escapeHtml(id)}">
     ${productImageMarkup(product, id)}
     <button class="favorite-button" type="button" aria-label="Save ${escapeHtml(product.name)} to favourites" aria-pressed="${favourites.has(id)}">${favourites.has(id) ? "♥" : "♡"}</button>
@@ -554,7 +604,7 @@ function renderCatalog() {
     image.closest(".photo-frame")?.classList.add("photo-missing");
   }, { once: true }));
   const demoWord = products.some(([, product]) => product.isDemo) ? "demo " : "";
-  document.querySelector("#filter-result").textContent = `${products.length} ${demoWord}${products.length === 1 ? "plant" : "plants"}${selectedCategory ? ` in ${selectedCategory.replaceAll("-", " ")}` : ""}`;
+  document.querySelector("#filter-result").textContent = `${products.length} ${demoWord}${products.length === 1 ? "plant" : "plants"}${selectedCategory ? ` in ${selectedCategory.replaceAll("-", " ")}` : selectedCollection ? ` in ${selectedCollection.name}` : ""}`;
   document.querySelector("#empty-results").hidden = products.length > 0;
   document.querySelectorAll(".shop-chip").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.categoryFilter === selectedCategory));
   renderPageBanners();
@@ -564,6 +614,7 @@ function renderCatalog() {
 // shows Home / Shop / Category above the plant list.
 function syncCategoryAddress() {
   const url = new URL(window.location.href);
+  if (!selectedCollection) url.searchParams.delete("collection");
   if (selectedCategory) url.searchParams.set("category", selectedCategory);
   else url.searchParams.delete("category");
   Object.entries(FILTER_PARAMS).forEach(([name, selector]) => {
@@ -606,6 +657,8 @@ function setupCatalogFilters() {
   document.querySelectorAll("[data-category-filter]").forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
     form.reset();
+    selectedCollection = null;
+    document.querySelector(".collection-intro")?.remove();
     selectedCategory = link.dataset.categoryFilter;
     renderCatalog();
     syncCategoryAddress();
@@ -1382,6 +1435,7 @@ function breadcrumbTrail() {
     case "shop.html": {
       const collection = COLLECTIONS.find(([key, value]) => params.get(key) === value);
       if (selectedCategory) return [home, { label: "Shop all", href: "shop.html" }, { label: categoryLabel(selectedCategory) }];
+      if (selectedCollection) return [home, { label: "Collections", href: "collections.html" }, { label: selectedCollection.name }];
       if (collection) return [home, { label: "Collections", href: "collections.html" }, { label: collection[2] }];
       return [home, { label: "Shop all" }];
     }
@@ -1458,6 +1512,8 @@ async function startStorefront() {
   loadJournal();
   loadHomeReviews();
   setupCatalogFilters();
+  await loadLinkedCollection();
+  renderCollectionCards();
   renderBreadcrumbs(); // a linked category (index.html?category=…) is known only now
   renderCatalog();
   renderFavouriteCount();

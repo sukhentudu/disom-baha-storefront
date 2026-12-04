@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Your collections on the website
+- Visible collections from Admin → Products → Collections appear on `collections.html` after the four built-in ones and open `shop.html?collection=<slug>` with their plants in order (hand-picked order or rule, via `collection_product_ids()`), name, description, breadcrumb and page title. Choosing a category chip leaves the collection. The builder's Collections block links there too. Roadmap item moved to Done. Checks in `shop-page.test.js`.
+
 ### Platform Roadmap brought up to date
 - Admin → Platform Roadmap now lists everything built (storefront pages, plant catalogue, phone app layout, admin on phones, banners, breadcrumb styles, glass effect, dark mode) and groups every "Soon" menu item into Next, Planned and Later. Dashboard content status shows 12 built-in pages and the collections status.
 
