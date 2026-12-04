@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Platform Roadmap brought up to date
+- Admin → Platform Roadmap now lists everything built (storefront pages, plant catalogue, phone app layout, admin on phones, banners, breadcrumb styles, glass effect, dark mode) and groups every "Soon" menu item into Next, Planned and Later. Dashboard content status shows 12 built-in pages and the collections status.
+
 ### Category, product and video banners
 - Banners & Sliders: the Category, Product and Video tabs work (were Soon). Add, edit, hide or delete banners; saved to `site_settings.page_banners` and live on save. Website: category banners above the shop list for that category, product banners under a product's details (one product or every product page), video banners (muted, looping, with a cover image) under the home hero. Image, video and link addresses are checked in the admin and again on the website. Banner Analytics stays Soon. Test: `tests/browser/page-banners.test.js`.
 
