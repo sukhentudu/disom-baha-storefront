@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-04
 
+### Website Builder in the owner's reference look
+- Selected section on the canvas: green outline with handles, label pill with grip, icon toolbar at its top right (Duplicate, Hide, Lock, Move up/down, Delete) and a "+ Add section" pill. Inspector tabs read Content, Design, Layout, Responsive, Advanced (Style renamed Design, also in the Visual Editor). Filled green tabs, block tiles with drag grips, group headings, "Page:" picker, "AI Image" card marked Soon (not built), Publish with icon. Checks in `builder-workspace.test.js`.
+
 ### Admin on phones
 - Navigation Menus stacks into one column on phones (it kept a fixed side column and overflowed). The visual editor and page builder open with the phone-size preview on a phone. Built-in menu list shows the current links. New `tests/browser/admin-mobile.test.js`: every admin screen fits an iPhone width, and a change can be made and published from the phone.
 

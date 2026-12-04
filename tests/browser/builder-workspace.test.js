@@ -80,8 +80,22 @@ async function fakeRest(context, published = {}, sent = []) {
   // ── Layout of the workspace ──
   const tabs = async (side) => page.$$eval(`#builder-workspace .bw-${side} > .bw-tabs [data-bw-tab]`, (l) => l.map((x) => x.textContent.trim()));
   check((await tabs("left")).join() === "Blocks,Sections,Templates,Layers,Saved", "left panel: Blocks, Sections, Templates, Layers, Saved");
-  check((await tabs("right")).join() === "Content,Layout,Style,Responsive,Advanced", "right panel: Content, Layout, Style, Responsive, Advanced");
+  check((await tabs("right")).join() === "Content,Design,Layout,Responsive,Advanced", "right panel: Content, Design, Layout, Responsive, Advanced");
   check(await page.isVisible("#bw-page-switch") && await page.isVisible("#bw-page-settings"), "top bar has the page selector and page settings");
+  check(await page.isVisible(".bw-ai-card .soon-chip"), "AI Image is shown as Soon (not built yet)");
+  await frame.locator(".cms-node").first().click();
+  await frame.locator(".ve-toolbar.is-builder").waitFor();
+  const sectionCount = (await types()).length;
+  await frame.locator('.ve-toolbar.is-builder [data-ve-act="duplicate"]').click();
+  await page.waitForFunction((n) => window.cmsBuilder.state.doc.sections.length === n + 1, sectionCount);
+  check(true, "canvas toolbar: Duplicate adds a copy of the section");
+  await frame.locator('.ve-toolbar.is-builder [data-ve-act="lock"]').click();
+  await page.waitForFunction(() => window.cmsBuilder.state.doc.sections.some((n) => n.locked));
+  check(true, "canvas toolbar: Lock locks the section");
+  await frame.locator('.ve-toolbar.is-builder [data-ve-act="lock"]').click();
+  await page.waitForFunction(() => !window.cmsBuilder.state.doc.sections.some((n) => n.locked));
+  await page.click("#bw-undo"); await page.click("#bw-undo"); await page.click("#bw-undo");
+  await page.waitForFunction((n) => window.cmsBuilder.state.doc.sections.length === n, sectionCount);
   const blocks = await page.$$eval("#bw-library-blocks [data-component]", (l) => l.map((x) => x.dataset.component));
   const sections = await page.$$eval("#bw-library [data-component]", (l) => l.map((x) => x.dataset.component));
   check(blocks.includes("heading") && blocks.includes("columns") && !blocks.includes("hero"), "Blocks holds blocks and layout containers");

@@ -248,6 +248,7 @@
     if (act === "up") engine.moveBy(id, -1);
     if (act === "down") engine.moveBy(id, 1);
     if (act === "hide") engine.toggleHidden(id);
+    if (act === "lock") engine.change(() => { const n = engine.find(id)?.node; if (n) { if (n.locked) delete n.locked; else n.locked = true; } });
     if (act === "duplicate") engine.duplicate(id);
     if (act === "delete") {
       const name = hit.node.name || CMS.COMPONENTS[hit.node.type]?.label || "this section";
@@ -515,6 +516,7 @@
       }
       if (msg.type === "drop" && CMS.COMPONENTS[msg.component]) insertNode(CMS.createNode(msg.component, { nested: Boolean(msg.parent) }), msg.index, msg.parent || null);
       if (msg.type === "move") engine.move(msg.id, msg.index, msg.parent || null);
+      if (msg.type === "toolbar") layerAction(msg.id, msg.act);
       if (msg.type === "insert-at") setInsertAt(Math.max(0, Number(msg.index) || 0));
       if (msg.type === "key") handleKey(msg.key, msg.shift);
     });

@@ -1376,3 +1376,20 @@ body.drawer-open { overflow: hidden; }
 :root[data-crumbs="modern"] .breadcrumbs { width: fit-content; max-width: min(1200px, 84%); padding: 10px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--color-surface); text-transform: none; letter-spacing: 0; font-size: 13px; box-shadow: 0 4px 14px color-mix(in srgb, var(--color-text) 6%, transparent); }
 :root[data-crumbs="modern"] .breadcrumbs li + li::before { content: "›"; content: "›" / ""; margin: 0 10px; }
 :root[data-crumbs="modern"] .breadcrumbs [aria-current="page"] { color: var(--color-primary); font-weight: 600; }
+
+/* Website Builder canvas (admin only): selected section with handles, a
+   label pill, icon tools at its top right and a "+ Add section" pill. */
+.cms-editing .cms-node.is-selected { outline: 2px solid var(--color-primary); outline-offset: -1px; }
+.cms-editing .cms-node.is-selected::after { content: ""; position: absolute; inset: -6px; z-index: 4; pointer-events: none; background-size: 12px 12px; background-repeat: no-repeat; background-position: 0 0, 50% 0, 100% 0, 0 50%, 100% 50%, 0 100%, 50% 100%, 100% 100%; }
+.cms-editing .cms-node.is-selected::after { background-image: radial-gradient(circle, var(--color-surface) 0 2.5px, var(--color-primary) 3px 5px, transparent 5.5px), radial-gradient(circle, var(--color-surface) 0 2.5px, var(--color-primary) 3px 5px, transparent 5.5px), radial-gradient(circle, var(--color-surface) 0 2.5px, var(--color-primary) 3px 5px, transparent 5.5px), radial-gradient(circle, var(--color-surface) 0 2.5px, var(--color-primary) 3px 5px, transparent 5.5px), radial-gradient(circle, var(--color-surface) 0 2.5px, var(--color-primary) 3px 5px, transparent 5.5px), radial-gradient(circle, var(--color-surface) 0 2.5px, var(--color-primary) 3px 5px, transparent 5.5px), radial-gradient(circle, var(--color-surface) 0 2.5px, var(--color-primary) 3px 5px, transparent 5.5px), radial-gradient(circle, var(--color-surface) 0 2.5px, var(--color-primary) 3px 5px, transparent 5.5px); }
+.cms-editing .cms-node-tag { top: 8px; left: 8px; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
+.cms-editing .cms-node-tag::before { content: "⠿"; content: "⠿" / ""; margin-right: 6px; opacity: .75; }
+.cms-editing .cms-node:not(:hover):not(.is-selected) > .cms-node-tag { opacity: 0; }
+.cms-add-here { width: auto; height: auto; margin-left: 0; padding: 7px 16px; transform: translateX(-50%); bottom: -17px; border-radius: 999px; background: var(--color-primary); font: 600 13px var(--sans); line-height: 1.2; white-space: nowrap; box-shadow: 0 6px 16px color-mix(in srgb, var(--color-text) 18%, transparent); }
+.cms-add-here span { margin-right: 4px; font-size: 15px; }
+.ve-toolbar.is-builder { gap: 4px; padding: 5px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); box-shadow: 0 6px 18px color-mix(in srgb, var(--color-text) 14%, transparent); }
+.ve-toolbar.is-builder button { width: 34px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--color-text); cursor: pointer; }
+.ve-toolbar.is-builder button:hover, .ve-toolbar.is-builder button[aria-pressed="true"] { background: var(--color-surface-alt); }
+.ve-toolbar.is-builder button + button[data-ve-act="up"], .ve-toolbar.is-builder button[data-ve-act="delete"] { margin-left: 6px; }
+.ve-toolbar.is-builder button.is-danger { color: var(--color-accent-deep); }
+.ve-toolbar.is-builder svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

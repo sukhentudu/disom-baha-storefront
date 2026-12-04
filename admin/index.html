@@ -189,7 +189,7 @@
         <div class="builder" id="builder-workspace" hidden>
           <header class="bw-bar">
             <button class="btn btn-small" type="button" id="bw-back">← Pages</button>
-            <label class="bw-page-pick"><span class="sr-only">Page</span><select id="bw-page-switch" aria-label="Switch to another page"></select></label>
+            <label class="bw-page-pick"><span class="bw-page-label">Page:</span><select id="bw-page-switch" aria-label="Switch to another page"></select></label>
             <input class="bw-title" id="bw-title" aria-label="Page name" maxlength="120">
             <span class="pill pill-ok" id="bw-save-state">Saved</span>
             <span class="bw-spacer"></span>
@@ -199,14 +199,14 @@
             <button class="btn btn-small" type="button" id="bw-page-settings">Page settings</button>
             <button class="btn btn-small" type="button" id="bw-preview">Preview ↗</button>
             <button class="btn btn-small" type="button" id="bw-save">Save</button>
-            <button class="btn btn-small btn-primary" type="button" id="bw-publish">Publish</button>
+            <button class="btn btn-small btn-primary" type="button" id="bw-publish"><i data-icon="send"></i>Publish</button>
           </header>
           <div class="bw-body">
             <aside class="bw-left" data-tabs>
               <div class="bw-tabs bw-tabs-5" role="tablist"><button type="button" data-bw-tab="components" class="is-active" title="Blocks you can put anywhere, including inside Columns">Blocks</button><button type="button" data-bw-tab="sections" title="Full-width sections">Sections</button><button type="button" data-bw-tab="templates">Templates</button><button type="button" data-bw-tab="layers">Layers</button><button type="button" data-bw-tab="saved">Saved</button></div>
               <p class="bw-insert-note" id="bw-insert-note" hidden><span></span><button class="btn-link" type="button" id="bw-insert-cancel">Cancel</button></p>
               <input type="search" id="bw-search" placeholder="Search…" aria-label="Search blocks and sections">
-              <div data-bw-pane="components"><div id="bw-library-blocks"></div></div>
+              <div data-bw-pane="components"><div class="bw-ai-card is-soon" title="Planned: see the Platform Roadmap"><i data-icon="sparkle"></i><span><strong>AI Image <span class="soon-chip">Soon</span></strong><small>Create a plant image with AI</small></span></div><div id="bw-library-blocks"></div></div>
               <div data-bw-pane="sections" hidden><div id="bw-library"></div></div>
               <div data-bw-pane="templates" hidden><p class="hint">Start from a ready layout. <strong>Replace</strong> swaps the page's sections; <strong>Add</strong> appends them.</p><ul class="bw-saved" id="bw-templates"></ul><button class="btn btn-small" type="button" id="bw-save-template">Save this page as a template</button></div>
               <div data-bw-pane="layers" hidden><p class="hint">Drag to reorder, or select and press Alt+↑ / Alt+↓.</p><ul class="bw-layers" id="bw-layers"></ul></div>
@@ -214,7 +214,7 @@
             </aside>
             <div class="bw-canvas" id="builder-canvas" data-device="desktop"><iframe id="builder-frame" title="Page being edited"></iframe></div>
             <aside class="bw-right" data-tabs>
-              <div class="bw-tabs bw-tabs-5" role="tablist"><button type="button" data-bw-tab="content" class="is-active">Content</button><button type="button" data-bw-tab="layout">Layout</button><button type="button" data-bw-tab="style">Style</button><button type="button" data-bw-tab="responsive" title="Tablet and phone">Responsive</button><button type="button" data-bw-tab="advanced">Advanced</button></div>
+              <div class="bw-tabs bw-tabs-5" role="tablist"><button type="button" data-bw-tab="content" class="is-active">Content</button><button type="button" data-bw-tab="style" title="Colours and text style">Design</button><button type="button" data-bw-tab="layout">Layout</button><button type="button" data-bw-tab="responsive" title="Tablet and phone">Responsive</button><button type="button" data-bw-tab="advanced">Advanced</button></div>
               <div data-bw-pane="content"><div id="bw-content"></div></div>
               <div data-bw-pane="layout" hidden><div id="bw-layout"></div></div>
               <div data-bw-pane="style" hidden><div id="bw-style"></div></div>
@@ -245,7 +245,7 @@
           <div class="bw-body ve-body">
             <div class="bw-canvas" id="ve-canvas" data-device="desktop"><iframe id="ve-frame" title="Live website being edited"></iframe></div>
             <aside class="bw-right" data-tabs>
-              <div class="bw-tabs bw-tabs-5" role="tablist"><button type="button" data-bw-tab="content" class="is-active">Content</button><button type="button" data-bw-tab="style">Style</button><button type="button" data-bw-tab="layout">Layout</button><button type="button" data-bw-tab="responsive">Responsive</button><button type="button" data-bw-tab="advanced">Advanced</button></div>
+              <div class="bw-tabs bw-tabs-5" role="tablist"><button type="button" data-bw-tab="content" class="is-active">Content</button><button type="button" data-bw-tab="style" title="Colours and text style">Design</button><button type="button" data-bw-tab="layout">Layout</button><button type="button" data-bw-tab="responsive">Responsive</button><button type="button" data-bw-tab="advanced">Advanced</button></div>
               <p class="hint" id="ve-help">Click any outlined text, photo, button or section on the page. Double-click text to type straight onto the page. Changes show at once and are saved as a draft; <strong>Publish</strong> puts them live.</p>
               <div data-bw-pane="content"><div id="ve-content"></div></div>
               <div data-bw-pane="style" hidden><div id="ve-style"></div></div>
