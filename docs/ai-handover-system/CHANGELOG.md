@@ -4,6 +4,12 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-05
 
+### Platform roadmap: customers, content, reports, publishing, settings
+- 23 menu items built (`admin/platform-admin.js`): Customer Groups, Customer Activity, Customer Inquiries; Blog Categories, FAQs, and Plant Care Guides / Support Tickets / Contact Form Submissions opening their existing screens under their own names; Sales Analytics, Revenue Reports, Product Performance, Customer Analytics, Conversion Reports; Publishing Status, Drafts, Scheduled Publishing, Rollback; General Settings, Store Information, Notifications (browser pop-ups), Backup & Restore (restore adds or updates, never deletes), Activity Logs, Login History.
+- Website: the Help page shows the saved FAQs and store details; the journal has category chips (`journal.html?category=…`).
+- Database (`supabase/upgrade-2026-12-platform.sql`, applied): `posts.category`, `admin_logins` + `record_admin_login()`, `cms_schedule_page()`, and a pg_cron job every 5 minutes (`cms_publish_scheduled()`). `cms_publish_page` keeps its admin check and now calls `cms_publish_page_internal`, which only the database can run. Roles & Permissions moved to Later.
+- Tests: `supabase/tests/platform_test.sql`, `tests/browser/platform.test.js` (46); all 19 browser suites pass.
+
 ### Catalogue tools
 - Products: Product Variants (sizes with extra price and pot colours for every plant, edited in place), Inventory (stock, value, low / out / not tracked with a saved low-stock level, menu badge, Adjust: received with supplier, damaged, sold offline, returned, stock count, other; CSV), Stock Adjustments (history with reason, supplier, stock after, who; CSV), Suppliers. Analytics: Inventory Reports (plants sold, sales, stock value, best sellers, no sales, changes by reason; 7/30/90 days). Database (`supabase/upgrade-2026-12-inventory.sql`, applied): `suppliers`, `stock_adjustments` and `adjust_stock()`, which changes stock and writes the history together, never below zero; admins only. Roadmap item Done. Tests: `supabase/tests/inventory_test.sql`, `tests/browser/catalogue-tools.test.js` (21); the browser fake can stand in for database functions.
 

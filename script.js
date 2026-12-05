@@ -337,6 +337,8 @@ async function loadSiteContent() {
     if (HOMEPAGE_PREVIEW?.content) siteSettings = { ...HOMEPAGE_PREVIEW.content };
     applyPageContent(siteSettings);
     renderPageBanners();
+    renderHelpExtras();
+    renderJournalList();
     if (seo?.[0]?.title) document.title = seo[0].title;
     setMetaDescription(seo?.[0]?.description);
   } catch { return; }
@@ -387,7 +389,7 @@ async function loadJournal() {
   if (!homeGrid && !journalRoot) return;
   let posts = [];
   if (supabaseReady) {
-    try { posts = await supabaseRequest("posts?select=slug,title,meta_line,image,excerpt,body,published_at&is_published=eq.true&order=sort_order.asc,published_at.desc.nullslast") || []; }
+    try { posts = await supabaseRequest("posts?select=slug,title,meta_line,image,excerpt,body,published_at,category&is_published=eq.true&order=sort_order.asc,published_at.desc.nullslast") || []; }
     catch { posts = []; }
   }
   if (homeGrid && posts.length) {
@@ -416,9 +418,54 @@ async function loadJournal() {
     renderPostBody(document.querySelector("#journal-article-body"), post.body);
     return;
   }
-  list.innerHTML = posts.length
-    ? posts.map(postCardMarkup).join("")
+  journalPosts = posts;
+  renderJournalList();
+}
+
+// Plant care journal: category chips (Admin → Content → Blog Categories) and
+// the list for the chosen category (journal.html?category=…).
+let journalPosts = null;
+function blogCategories() {
+  try { const list = JSON.parse(siteSettings.blog_categories || "[]"); return Array.isArray(list) ? list.filter((c) => c && /^[a-z0-9-]{1,40}$/.test(c.slug) && c.name) : []; }
+  catch { return []; }
+}
+function renderJournalList() {
+  const list = document.querySelector("#journal-list");
+  if (!list || !journalPosts || list.hidden) return;
+  const cats = blogCategories().filter((c) => journalPosts.some((p) => p.category === c.slug));
+  const chosen = new URLSearchParams(location.search).get("category") || "";
+  const active = cats.some((c) => c.slug === chosen) ? chosen : "";
+  let chips = document.querySelector(".journal-categories");
+  if (cats.length) {
+    if (!chips) { chips = document.createElement("div"); chips.className = "shop-categories journal-categories"; chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Guide categories"); list.before(chips); }
+    chips.innerHTML = [["", "All guides"], ...cats.map((c) => [c.slug, c.name])].map(([slug, name]) => `<a class="shop-chip${slug === active ? " is-active" : ""}" href="journal.html${slug ? `?category=${encodeURIComponent(slug)}` : ""}">${escapeHtml(name)}</a>`).join("");
+  } else chips?.remove();
+  const shown = active ? journalPosts.filter((p) => p.category === active) : journalPosts;
+  list.innerHTML = shown.length
+    ? shown.map(postCardMarkup).join("")
     : '<p class="empty-results">New plant care guides are on their way. Meanwhile, ask our concierge anything.</p>';
+}
+
+// Help page: questions from Admin → Content → FAQs and the shop's details
+// from Admin → System Settings → Store Information (plain text only).
+function renderHelpExtras() {
+  const faqList = document.querySelector("#help-page .faq-list");
+  if (faqList && Object.prototype.hasOwnProperty.call(siteSettings, "faq_items")) {
+    let items = [];
+    try { items = JSON.parse(siteSettings.faq_items || "[]"); } catch { items = []; }
+    if (Array.isArray(items)) {
+      items = items.filter((f) => f && f.q && f.a).slice(0, 60);
+      faqList.innerHTML = items.map((f) => `<details class="faq-item"><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join("");
+      faqList.hidden = !items.length;
+    }
+  }
+  const help = document.querySelector("#help-page .faq-section");
+  if (!help) return;
+  const rows = [["Shop", siteSettings.store_name], ["Address", siteSettings.store_address], ["Opening hours", siteSettings.store_hours], ["Phone", siteSettings.store_phone], ["Email", siteSettings.store_email], ["GSTIN", siteSettings.store_gstin]]
+    .map(([k, v]) => [k, String(v || "").trim()]).filter(([, v]) => v);
+  document.querySelector(".store-details")?.remove();
+  if (!rows.length) return;
+  help.insertAdjacentHTML("beforeend", `<div class="store-details"><h2>Store details</h2><dl>${rows.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${k === "Email" && /^[^\s@<>"]+@[^\s@<>"]+$/.test(v) ? `<a href="mailto:${escapeHtml(v)}">${escapeHtml(v)}</a>` : k === "Phone" ? `<a href="tel:${escapeHtml(v.replace(/[^\d+]/g, ""))}">${escapeHtml(v)}</a>` : escapeHtml(v)}</dd></div>`).join("")}</dl></div>`);
 }
 
 function setupContactForm() {

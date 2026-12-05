@@ -1410,3 +1410,11 @@ body.drawer-open { overflow: hidden; }
 .page-banner-video .button { background: var(--color-on-primary); color: var(--color-primary-deep); }
 @media (max-width: 720px) { .page-banner { grid-template-columns: minmax(0, 1fr); } .page-banner-media { max-height: 220px; } .page-banner-copy { padding: 20px; } .page-banner-product { width: auto; margin: 24px 16px; } .page-banner-video .page-banner-copy { padding: 48px 20px; } }
 .collection-intro { max-width: 62ch; margin: -6px 0 18px; color: var(--color-text-muted); line-height: 1.7; }
+
+/* Help page store details; journal category chips. */
+.store-details { margin-top: 2rem; padding: 22px 24px; border: 1px solid var(--line); background: var(--paper); }
+.store-details h2 { margin: 0 0 12px; font-family: var(--serif); }
+.store-details dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 24px; margin: 0; }
+.store-details dt { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+.store-details dd { margin: 2px 0 0; white-space: pre-line; }
+.journal-categories { margin-bottom: 1.2rem; }

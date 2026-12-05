@@ -140,6 +140,7 @@ async function handleSession(session) {
   $("#signed-in-as").textContent = currentUser.email || "";
   showUser();
   showOnly("app-view");
+  db.rpc("record_admin_login", { p_user_agent: navigator.userAgent.slice(0, 300) }).then(() => {}, () => {});
   if (!bootedApp) { bootedApp = true; route(); refreshBadges(); subscribeToChat(); }
 }
 
@@ -237,7 +238,12 @@ function route() {
   if ($("#app-view").hidden) return;
   const name = window.location.hash.replace("#", "") || "dashboard";
   const view = ORDER_VIEWS[name];
-  const section = view ? "orders" : sections[name] ? name : "dashboard";
+  const alias = VIEW_ALIASES[name];
+  const section = view ? "orders" : alias ? alias.section : sections[name] ? name : "dashboard";
+  // A menu item that opens another screen under its own name (e.g. Contact
+  // Form Submissions → Messages) shows that name as the screen's heading.
+  $$("[data-section] .panel-head h1[data-alias-title]").forEach((h) => { h.textContent = h.dataset.aliasTitle; delete h.dataset.aliasTitle; });
+  if (alias) { const h = $(`[data-section="${alias.section}"] .panel-head h1`); if (h) { h.dataset.aliasTitle = h.textContent; h.textContent = alias.title; } }
   if (section === "orders") {
     if (view) { $("#orders-status").value = view[0]; $("#orders-payment").value = ""; }
     else if (state.orderView) $("#orders-status").value = "";
@@ -245,11 +251,13 @@ function route() {
     $("#orders-title").textContent = view ? view[1] : "Orders";
   }
   $$("[data-section]").forEach((panel) => { panel.hidden = panel.dataset.section !== section; });
-  $$("[data-nav]").forEach((link) => link.classList.toggle("is-active", link.dataset.nav === (view ? name : section)));
-  updateShell(view ? name : section);
+  $$("[data-nav]").forEach((link) => link.classList.toggle("is-active", link.dataset.nav === (view || alias ? name : section)));
+  updateShell(view || alias ? name : section);
   $("#content").focus({ preventScroll: true });
-  sections[section]().catch((error) => toast(error.message, true));
+  sections[section]().then(() => alias?.after?.()).catch((error) => toast(error.message, true));
 }
+// Filled in by the screens that add aliases (platform-admin.js).
+const VIEW_ALIASES = {};
 
 async function refreshBadges() {
   try {
@@ -1973,20 +1981,21 @@ const ROADMAP = [
   ["Done", "Banner analytics", "Views and button clicks for every hero slide and category, product and video banner, with click rate, for the last 7, 30 or 90 days. Counts only, no personal data."],
   ["Done", "Orders workflow", "Pending, Processing, Shipped and Delivered order lists; Returns & Refunds cases (replacement or refund, requested → approved → completed or rejected); Payments overview with online, pay-later, failed and refunded totals and CSV export."],
   ["Done", "Catalogue tools", "Product variants overview (sizes with extra price, pot colours); Inventory with low/out-of-stock levels and adjustments (received, damaged, sold offline, returned, stock count); Stock adjustment history; Suppliers; Inventory reports (sold units, best sellers, no sales, stock value, changes by reason)."],
+  ["Done", "Customers", "Customer groups (new, repeat, top spenders, not ordered lately, newsletter) with WhatsApp and CSV; Customer activity feed; Customer inquiries inbox (messages, chats, return requests)."],
+  ["Done", "Content", "Blog categories with filter chips on the journal; Plant care guides; editable FAQs on the Help page; Support tickets and Contact form submissions."],
+  ["Done", "Reports", "Sales analytics, Revenue reports, Product performance, Customer analytics and Conversion reports from real orders, visits and banner clicks."],
+  ["Done", "Publishing", "Publishing status across pages, page edits, menu & theme, slides and journal; Drafts; Scheduled publishing (checked every 5 minutes); Rollback to any earlier version."],
+  ["Done", "Settings & security", "General settings, Store information on the Help page, browser notifications, Backup & restore (download; restore adds or updates, never deletes), Activity logs and Login history."],
   ["Done", "Newsletter sign-ups", "Newsletter section for builder pages, consent recorded, flood protection, list with CSV export, unsubscribe and remove."],
   // Up next
   // Planned: each is built as a tested update you approve
-  ["Planned", "Customers", "Customer groups, Customer activity, Customer inquiries and Contact form submissions in one place."],
-  ["Planned", "Content", "Blog categories, Plant care guides and FAQs as editable content types with drafts and versions; Support tickets."],
-  ["Planned", "Reports", "Sales analytics, Revenue reports, Product performance, Customer analytics and Conversion reports from real orders and visits."],
   ["Planned", "SEO tools", "Meta titles & descriptions per page and product, Sitemap, Redirects, Structured data and Search Console connection."],
-  ["Planned", "Publishing", "Publishing status across the site, Drafts list, Scheduled publishing and Rollback, with broken-link and missing-image checks."],
-  ["Planned", "Settings & security", "General settings, Store information, Notifications, Backup & restore, Activity logs, Roles & permissions and Login history."],
   ["Planned", "Menus & themes", "Dropdown and mega menus in Navigation, and a theme library with more ready-made themes."],
   // Later: need outside services, payment or tax decisions, or extra cost
   ["Later", "Checkout and money", "Discounts & coupons, Gift cards, Referral programme, Currency & tax (GST), Payment gateways and Abandoned carts. Each touches checkout and needs its own design and approval."],
   ["Later", "Shipping", "Shipping & delivery zones and Shipping integrations with courier companies."],
   ["Later", "Email marketing", "Campaigns and sending newsletters. Needs an email sending service."],
+  ["Later", "Roles & permissions", "Staff accounts with limited access (for example orders only). Every admin has full access today; limited roles need changes to every security rule, so they get their own design and approval."],
   ["Later", "Integrations", "API keys, Webhooks and Third-party apps, if a separate app or service needs them."],
   ["Later", "AI image", "Create plant images with AI in the Website Builder. Needs a paid image service."],
   ["Later", "Offline app", "An installable app that also works without internet, with an install prompt on Android."],
