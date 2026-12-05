@@ -2,6 +2,11 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-05
+
+### Orders workflow
+- Sales & Orders: Pending, Processing (confirmed or paid), Shipped and Delivered open the Orders screen filtered, with their own title and menu highlight. New Returns & Refunds screen (`order_returns`, admins only; `supabase/upgrade-2026-12-returns.sql`, applied): replacement or refund cases per order, requested → approved → completed or rejected, refund capped at the order total, open-case badge; recording a refund moves no money. New Payments screen from orders: paid online, pay later confirmed, awaiting confirmation, failed attempts, refunded, by period, with CSV export. Roadmap item Done. Tests: `supabase/tests/returns_test.sql`, `tests/browser/orders-workflow.test.js` (15).
+
 ## 2026-12-04
 
 ### Banner analytics
