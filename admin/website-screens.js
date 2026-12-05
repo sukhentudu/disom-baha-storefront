@@ -152,7 +152,7 @@
   const navLayout = $('[data-section="navigation"] .globals-layout');
   navLayout?.insertAdjacentHTML("afterbegin", `<aside class="card ws-navlist"><h2>Navigation</h2><p class="muted small">Manage all navigation elements of your website.</p>
     ${[["menu", "Main Navigation", "Primary header menu", "#nav-header-links"], ["builder", "Footer Navigation", "Links in website footer", "#nav-footer-links"], ["send", "Announcement Strip", "Top line on every page", '[data-ann="0"]'], ["link", "Custom Links", "Extra menu & footer links", "#nav-header-links"], ["arrowDown", "Menu Ordering", "Use ↑ ↓ on each link", "#nav-header-links"]].map(([ic, t, d, target], i) => `<button type="button" class="ws-navitem${i === 0 ? " is-active" : ""}" data-ws-scroll="${esc(target)}">${icon(ic)}<span><strong>${esc(t)}</strong><small>${esc(d)}</small></span></button>`).join("")}
-    ${["Mobile Navigation", "Dropdown Menus", "Mega Menus", "Breadcrumbs"].map((t) => `<div class="ws-navitem is-soon">${soon(t)}</div>`).join("")}</aside>`);
+    ${[["Mobile Navigation", "phone", "data-nav-phone"], ["Dropdown Menus", "chevron", "data-nav-add-dropdown"], ["Mega Menus", "layers", "data-nav-add-mega"], ["Breadcrumbs", "layers", 'data-ws-scroll="#ws-breadcrumbs"']].map(([t, ic, attr]) => `<button type="button" class="ws-navitem" ${attr}>${icon(ic)}<span>${t}</span></button>`).join("")}</aside>`);
   navLayout?.classList.add("ws-nav-layout");
 
   // ─── Theme & Appearance: current theme, quick colours, tiles, settings ────
@@ -233,6 +233,16 @@
 // ─── Closer to the reference: tables, toolbars and arrangements ─────────────
 (() => {
   const soonChip = '<span class="soon-chip">Soon</span>';
+  // Theme library: ready-made colour sets for Theme Settings. "Original" clears
+  // every colour change; the others set each colour role. Readable pairings are
+  // checked by the readability check after applying.
+  const THEME_PRESETS = [
+    { key: "original", name: "Disom Baha original", note: "Forest green and warm ivory", tokens: {}, show: { primary: "#1d3b29", accent: "#c58b63", "surface-alt": "#e7ede2", bg: "#f7f6f0" } },
+    { key: "terracotta", name: "Terracotta Sun", note: "Warm clay and cream", tokens: { primary: "#7a3b22", "primary-deep": "#4f2414", "on-primary": "#fff8f0", accent: "#c8693d", "accent-deep": "#9c4a26", sage: "#a9b48c", "sage-light": "#e9ecdc", bg: "#fbf6ef", surface: "#fffdf9", "surface-alt": "#f3e6d8", "surface-warm": "#f7ecdf", border: "#e3d3c3", text: "#2b1d16", "text-soft": "#4a3a31", "text-muted": "#6f5d51", "footer-text": "#f6e9dc" } },
+    { key: "sage", name: "Sage Mist", note: "Soft green and white", tokens: { primary: "#3f5e4a", "primary-deep": "#263a2d", "on-primary": "#f6fbf5", accent: "#a8764d", "accent-deep": "#83593a", sage: "#9db8a0", "sage-light": "#e4efe4", bg: "#f5f8f3", surface: "#ffffff", "surface-alt": "#e7efe6", "surface-warm": "#f3f1e8", border: "#d6e0d4", text: "#1f2b23", "text-soft": "#3c4a40", "text-muted": "#5f6d63", "footer-text": "#e8f1e7" } },
+    { key: "monsoon", name: "Monsoon Teal", note: "Rain-cool teal with amber", tokens: { primary: "#1f4f55", "primary-deep": "#12353a", "on-primary": "#f2fbfb", accent: "#c27a3c", "accent-deep": "#9a5e2a", sage: "#8fb3ad", "sage-light": "#dfeeec", bg: "#f4f8f8", surface: "#ffffff", "surface-alt": "#e3eeee", "surface-warm": "#f5f0e6", border: "#d3e0e0", text: "#142629", "text-soft": "#33474a", "text-muted": "#566a6d", "footer-text": "#e4f2f1" } },
+    { key: "marigold", name: "Marigold Festival", note: "Deep green with marigold", tokens: { primary: "#244a2c", "primary-deep": "#15301b", "on-primary": "#fffaf0", accent: "#d98a12", "accent-deep": "#a8670a", sage: "#a3b88a", "sage-light": "#eef2df", bg: "#fffaf0", surface: "#ffffff", "surface-alt": "#f3efd9", "surface-warm": "#fbf0d9", border: "#e6dcc2", text: "#22261c", "text-soft": "#3f4535", "text-muted": "#646a58", "footer-text": "#f4efd9" } }
+  ];
   const kpi = (ic, v, l, t) => `<div class="kpi ws-kpi tint-${t}"><span class="kpi-icon">${icon(ic)}</span><div><strong>${v}</strong><span>${esc(l)}</span></div></div>`;
   const pill = (txt, tone) => `<span class="pill pill-${tone}">● ${esc(txt)}</span>`;
   const tag = (txt, tone) => `<span class="ws-tag ws-tag-${tone}">${esc(txt)}</span>`;
@@ -440,7 +450,7 @@
     const form = $("#nav-form");
     const preview = $(".globals-preview", navLayout);
     navLayout.insertAdjacentHTML("beforeend", `<div class="card ws-navmain"><div class="ws-navmain-head"><div><h2>Main Navigation (Header Menus)</h2><p class="muted small">Build and organize your main website menu.</p></div><div class="ws-navmain-state"></div></div>
-      <div class="ws-navmain-bar"><select aria-label="Menu"><option>Main Menu</option></select><button class="btn btn-small" type="button" data-nav-add>${icon("plus")}Add Item</button><button class="btn btn-small" type="button" disabled>Add Dropdown ${soonChip}</button><button class="btn btn-small" type="button" disabled>Add Mega Menu ${soonChip}</button><span class="bw-spacer"></span><span class="ws-navmain-save"></span></div>
+      <div class="ws-navmain-bar"><select aria-label="Menu"><option>Main Menu</option></select><button class="btn btn-small" type="button" data-nav-add>${icon("plus")}Add Item</button><button class="btn btn-small" type="button" data-nav-add-dropdown>${icon("plus")}Add Dropdown</button><button class="btn btn-small" type="button" data-nav-add-mega>${icon("plus")}Add Mega Menu</button><span class="bw-spacer"></span><span class="ws-navmain-save"></span></div>
       <div class="ws-navmain-body"><div id="ws-menu-table"></div><div class="ws-menu-preview"><div class="card-head"><h2>Menu Preview</h2><span class="ws-menu-seg"></span></div></div></div></div>
       <div class="card ws-navform"><h2>Link details</h2></div>`);
     $(".ws-navmain-state", navLayout).append(state);
@@ -495,7 +505,7 @@
   if (thTop) {
     const actions = $(".ws-actions", thPanel);
     const keepTh = ["#theme-state", "#theme-history", "#theme-reset", "#theme-save", "#theme-publish"].map((id) => { const el = $(id); el?.remove(); return el; });
-    actions.innerHTML = `<button class="btn" type="button" disabled title="Planned">${icon("layers")}Theme Library ${soonChip}</button><button class="btn" type="button" data-ws="theme-backup">${icon("history")}Backup &amp; Restore</button>`;
+    actions.innerHTML = `<button class="btn" type="button" data-ws-scroll=".ws-library">${icon("layers")}Theme Library</button><button class="btn" type="button" data-ws="theme-backup">${icon("history")}Backup &amp; Restore</button>`;
     keepTh[3].classList.add("btn-primary"); keepTh[3].classList.remove("btn-small");
     actions.append(keepTh[3]);
     const layout = $(".globals-layout", thPanel);
@@ -514,8 +524,9 @@
     cur.insertAdjacentHTML("beforeend", '<span class="ws-th-more"></span>');
     $(".ws-th-more", cur).append(keepTh[1], keepTh[2], keepTh[4]);
     const addl = $(".ws-addl", thPanel);
-    addl.insertAdjacentHTML("beforebegin", `<div class="ws-th-bottom"><div class="card ws-library"><div class="card-head"><div class="ws-title"><span class="ws-icon">${icon("palette")}</span><div><h2>Theme Library</h2><p class="muted small">Professional, plant-focused themes for your website.</p></div></div><span class="muted small">More themes ${soonChip}</span></div>
-      <div class="ws-themes"><div class="ws-theme-card is-current"><div class="ws-theme-shot"><iframe title="Current theme" tabindex="-1" loading="lazy" data-th-mini></iframe></div><strong>Disom Baha</strong><small>(Current)</small></div>${[1, 2, 3, 4].map(() => `<div class="ws-theme-card is-soon"><div class="ws-theme-shot ws-theme-empty">${soonChip}</div><strong>New theme</strong><small>Coming later</small></div>`).join("")}</div></div></div>`);
+    addl.insertAdjacentHTML("beforebegin", `<div class="ws-th-bottom"><div class="card ws-library"><div class="card-head"><div class="ws-title"><span class="ws-icon">${icon("palette")}</span><div><h2>Theme Library</h2><p class="muted small">Professional, plant-focused themes for your website.</p></div></div><span class="muted small">Apply one, check the preview, then Publish</span></div>
+      <div class="ws-themes"><div class="ws-theme-card is-current"><div class="ws-theme-shot"><iframe title="Current theme" tabindex="-1" loading="lazy" data-th-mini></iframe></div><strong>Current theme</strong><small>(Live after Publish)</small></div>${THEME_PRESETS.map((p) => `<button type="button" class="ws-theme-card ws-theme-preset" data-theme-preset="${p.key}"><span class="ws-theme-shot ws-theme-swatches">${["primary", "accent", "surface-alt", "bg"].map((r) => `<span data-swatch="${(p.show || p.tokens)[r] || ""}"></span>`).join("")}</span><strong>${esc(p.name)}</strong><small>${esc(p.note)}</small></button>`).join("")}</div></div></div>`);
+    $$("[data-swatch]", thPanel).forEach((el) => { el.style.background = el.dataset.swatch || "var(--color-forest-700)"; });
     $(".ws-th-bottom", thPanel).append(addl);
     layout.insertAdjacentHTML("beforebegin", '<details class="card ws-allsettings" id="ws-allsettings" open><summary><strong>All colours, fonts and dark mode</strong> <span class="muted small">every setting, with the readability check</span></summary></details>');
     $("#ws-allsettings").append(layout);
@@ -540,6 +551,34 @@
     const slRow = t.closest("[data-sl]"); if (slRow) { sl.sel = slRow.dataset.sl; slTable(); return; }
     if (t.closest("[data-sl-detail-edit]")) { const id = sl.sel || $(".slide-row", slList)?.dataset.id; if (id) $(`.slide-row[data-id="${id}"] [data-act="edit"]`, slList)?.click(); return; }
     if (t.closest("[data-nav-add]")) { $('[data-add-link="header"]')?.click(); setTimeout(menuTable, 0); return; }
+    // A new header link with dropdown items ready to fill in (mega: wide, with photos).
+    const dd = t.closest("[data-nav-add-dropdown], [data-nav-add-mega]");
+    if (dd && window.siteGlobals) {
+      const st = window.siteGlobals.state;
+      const mega = dd.hasAttribute("data-nav-add-mega");
+      st.drafts.header.links = [...(st.drafts.header.links || []), { label: mega ? "Shop by room" : "More", link: "", children: [{ label: "Indoor plants", link: "shop.html?category=indoor-plants", ...(mega ? { image: "assets/products/peace-lily.webp" } : {}) }], ...(mega ? { mega: true } : {}) }];
+      window.siteGlobals.renderNavigation();
+      window.siteGlobals.changed("header", "navigation");
+      setTimeout(menuTable, 0);
+      const row = $$('.nav-link-row[data-list="header"]').at(-1);
+      row?.scrollIntoView({ block: "center" });
+      row?.querySelector('[data-k="label"]')?.select();
+      toast(mega ? "Mega menu added: name it, list its items (Label | address | photo), then Publish." : "Dropdown added: name it, list its items (Label | address), then Publish.");
+      return;
+    }
+    const preset = t.closest("[data-theme-preset]");
+    if (preset && window.siteGlobals) {
+      const p = THEME_PRESETS.find((x) => x.key === preset.dataset.themePreset);
+      if (!p || !window.confirm(`Use “${p.name}”? Its colours replace your current colour choices as a draft. Nothing changes on the website until you Publish.`)) return;
+      const st = window.siteGlobals.state;
+      st.drafts.theme.tokens = { ...p.tokens };
+      window.siteGlobals.renderTheme();
+      window.siteGlobals.changed("theme", "theme");
+      $$("[data-theme-preset]").forEach((b) => b.classList.toggle("is-current", b === preset));
+      toast(`“${p.name}” applied as a draft. Check the preview and the readability check, then Publish.`);
+      return;
+    }
+    if (t.closest("[data-nav-phone]")) { $('.ws-menu-seg [data-device="mobile"], .ws-menu-seg button:last-child')?.click(); $(".ws-menu-preview")?.scrollIntoView({ block: "center" }); return; }
     const me = t.closest("[data-menu-edit]"); if (me) { const input = $$('.nav-link-row[data-list="header"] [data-k="label"]')[Number(me.dataset.menuEdit)]; input?.scrollIntoView({ block: "center" }); input?.focus(); return; }
     const md = t.closest("[data-menu-del]"); if (md) { $$('.nav-link-row[data-list="header"] [data-remove]')[Number(md.dataset.menuDel)]?.click(); setTimeout(menuTable, 0); return; }
     if (t.closest('[data-ws-scroll="#theme-colours"], [data-ws-scroll="[name=\\"headingFont\\"]"], [data-ws-scroll="[name=\\"buttonCorners\\"]"]')) { const d = $("#ws-allsettings"); if (d) d.open = true; }
