@@ -1425,3 +1425,5 @@ body.drawer-open { overflow: hidden; }
 .nav-mega img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--color-surface-alt); }
 .nav-mega .nav-dropdown-all { grid-column: 1 / -1; }
 @media (max-width: 1000px) { .nav-menu.is-open .nav-dropdown.nav-mega { grid-template-columns: repeat(2, minmax(0, 1fr)); width: auto; } }
+.review-coupon-note { margin: 8px 0 0; font-size: 13px; color: var(--color-primary); }
+.review-coupon-note.is-error { color: var(--color-accent-deep); }

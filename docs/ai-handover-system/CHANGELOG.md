@@ -4,6 +4,12 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-05
 
+### Later roadmap A: shipping, coupons, gift cards, referrals, abandoned carts
+- Database (`supabase/upgrade-2026-12-checkout-extras.sql`, applied): `shipping_zones` (PIN prefix, state or catch-all; fee, free-over, delivery time), `coupons` (percent, fixed, free delivery, gift card balance; min order, use limit, dates; referral owner), `coupon_redemptions`, `quote_order()` for checkout and `checkout_extras()` (database only). `place_order` keeps every earlier check and now adds delivery and the code; `orders.subtotal` stays the amount paid, with new `shipping_fee`, `discount`, `coupon_code`. With no zones delivery stays free.
+- Website: coupon / gift card field at checkout; the review shows delivery, discount and total from the database; WhatsApp message and online payment carry them. A gift card covering everything confirms the order without Razorpay.
+- Admin: Shipping & Delivery (zones, check an address), Discounts & Coupons, Gift Cards (random codes, balances), Referral Programme, Abandoned Carts (WhatsApp / email follow-up); order view and receipts list delivery and discount. Currency & tax (GST) waits for the owner's decision.
+- Tests: `supabase/tests/checkout_extras_test.sql`, `tests/browser/checkout-extras.test.js` (16), shop function test for receipt lines. The shop function itself is redeployed in round B.
+
 ### Menus & themes
 - Navigation: Add Dropdown and Add Mega Menu work; each extra header link can have dropdown items (one per line, "Label | address | photo"), shown as a dropdown or, for mega menus, a wide three-column panel with photos. Addresses and photos are checked before publishing; the top link may be empty when it has items. The side list's Mobile Navigation, Dropdown Menus, Mega Menus and Breadcrumbs entries work.
 - Website: `shared/site-overlay.js` draws published dropdowns; `script.js` binds menus added after load (`window.disomBindNavMenus`).

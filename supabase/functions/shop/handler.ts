@@ -117,9 +117,16 @@ function itemLines(items: OrderLine[]) {
   return items.map((l) => `- ${l.quantity} x ${l.name}${l.size ? ` (${l.size}${l.color ? `, ${l.color}` : ""})` : ""}: ${rupees(l.line_total)}`).join("\n");
 }
 
+// Delivery and any coupon or gift card, for receipts.
+export function priceLines(order: { shipping_fee?: number | null; discount?: number | null; coupon_code?: string | null }) {
+  const out = [`Delivery: ${order.shipping_fee ? rupees(order.shipping_fee) : "Free"}`];
+  if (order.discount) out.push(`Discount${order.coupon_code ? ` (${order.coupon_code})` : ""}: -${rupees(order.discount)}`);
+  return out;
+}
+
 async function emailPaidOrder(client: SupabaseClient, reference: string, stockOk: boolean) {
   const { data: order, error } = await client.from("orders")
-    .select("reference, customer_name, phone, email, address, city, state, pincode, items, subtotal")
+    .select("reference, customer_name, phone, email, address, city, state, pincode, items, subtotal, shipping_fee, discount, coupon_code")
     .eq("reference", reference).single();
   if (error || !order) throw new Error(error?.message || "order not found for email");
   const lines = itemLines(order.items);
@@ -137,7 +144,7 @@ async function emailPaidOrder(client: SupabaseClient, reference: string, stockOk
     await sendMail(order.email, `Your Disom Baha order ${order.reference} is confirmed`, [
       `Hi ${order.customer_name},`, "",
       `Thank you for your order! We've received your payment of ${rupees(order.subtotal)}.`, "",
-      `Order: ${order.reference}`, lines, "Delivery: Free", `Total paid: ${rupees(order.subtotal)}`, "",
+      `Order: ${order.reference}`, lines, ...priceLines(order), `Total paid: ${rupees(order.subtotal)}`, "",
       `We'll deliver to: ${address}`, "",
       `Track your order any time: ${siteUrl()}track.html?ref=${encodeURIComponent(order.reference)}`,
       "(You'll need this order number and your phone number.)", "",
@@ -186,6 +193,14 @@ async function createPayment(req: Request) {
 
   const { data: order, error } = await client.from("orders").select("id, subtotal").eq("reference", reference).single();
   if (error || !order) throw new Error(error?.message || "order missing after insert");
+  // A gift card that covers everything leaves nothing to pay online.
+  if (order.subtotal === 0) {
+    const giftId = `gift_${reference}`;
+    const marked = await client.from("orders").update({ razorpay_order_id: giftId, payment_status: "pending" }).eq("id", order.id);
+    if (marked.error) throw new Error(marked.error.message);
+    await recordPaid(client, giftId, "gift-card", 0);
+    return json({ paid: true, reference });
+  }
   try {
     const rzp = await razorpay("orders", {
       method: "POST",

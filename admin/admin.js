@@ -577,7 +577,7 @@ function openOrder(id) {
   $("#order-detail").innerHTML = `
     <header class="modal-head"><h2>Order ${esc(order.reference)}</h2><button class="icon-btn" type="button" data-close aria-label="Close">×</button></header>
     <p class="muted">Placed ${dateTime(order.created_at)} · ${badge(order.status)} ${paymentBadge(order.payment_status)}</p>
-    <table class="line-items"><tbody>${items}</tbody><tfoot><tr><td>Total (free delivery)</td><td class="num">${money(order.subtotal)}</td></tr></tfoot></table>
+    <table class="line-items"><tbody>${items}</tbody><tfoot>${order.shipping_fee || order.discount ? `<tr><td>Delivery</td><td class="num">${order.shipping_fee ? money(order.shipping_fee) : "Free"}</td></tr>${order.discount ? `<tr><td>Discount${order.coupon_code ? ` (${esc(order.coupon_code)})` : ""}</td><td class="num">−${money(order.discount)}</td></tr>` : ""}<tr><td>Total</td><td class="num">${money(order.subtotal)}</td></tr>` : `<tr><td>Total (free delivery)</td><td class="num">${money(order.subtotal)}</td></tr>`}</tfoot></table>
     <div class="detail-grid">
       <div><h3>Customer</h3><p>${esc(order.customer_name)}<br>${esc(order.phone)}${order.email ? `<br>${esc(order.email)}` : ""}</p>
         <div class="contact-actions"><a class="btn btn-small" href="${esc(whatsappLink(order.phone, greeting))}" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="btn btn-small" href="tel:${esc(digits(order.phone))}">Call</a>${emailLink ? `<a class="btn btn-small" href="${esc(emailLink)}">Email</a>` : ""}</div></div>
@@ -1988,12 +1988,13 @@ const ROADMAP = [
   ["Done", "Settings & security", "General settings, Store information on the Help page, browser notifications, Backup & restore (download; restore adds or updates, never deletes), Activity logs and Login history."],
   ["Done", "SEO tools", "Meta titles & descriptions; sitemap rebuilt from the live shop on every update and daily; redirects (with a friendly page-not-found that follows them); structured data for the shop, plants and breadcrumbs; Search Console verification from the admin."],
   ["Done", "Menus & themes", "Dropdown and mega menus in Navigation (items with photos for mega menus); theme library with ready-made colour themes to apply and publish."],
+  ["Done", "Shipping, coupons, gift cards, referrals", "Delivery zones and rates by PIN code or state (free over an amount); discount coupons, gift cards with balances and referral codes, all worked out by the database at checkout; abandoned carts with WhatsApp follow-up."],
   ["Done", "Newsletter sign-ups", "Newsletter section for builder pages, consent recorded, flood protection, list with CSV export, unsubscribe and remove."],
   // Up next
   // Planned: each is built as a tested update you approve
   // Later: need outside services, payment or tax decisions, or extra cost
-  ["Later", "Checkout and money", "Discounts & coupons, Gift cards, Referral programme, Currency & tax (GST), Payment gateways and Abandoned carts. Each touches checkout and needs its own design and approval."],
-  ["Later", "Shipping", "Shipping & delivery zones and Shipping integrations with courier companies."],
+  ["Later", "Currency & tax (GST)", "GST on orders and invoices. Waiting for your decision: whether prices include GST, are GST-free, or have GST added at checkout, and the rate."],
+  ["Later", "Courier integrations", "Creating shipments and tracking numbers with a courier (for example Shiprocket) from the order screen. Needs a courier account."],
   ["Later", "Email marketing", "Campaigns and sending newsletters. Needs an email sending service."],
   ["Later", "Roles & permissions", "Staff accounts with limited access (for example orders only). Every admin has full access today; limited roles need changes to every security rule, so they get their own design and approval."],
   ["Later", "Integrations", "API keys, Webhooks and Third-party apps, if a separate app or service needs them."],

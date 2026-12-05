@@ -59,14 +59,18 @@ run -f upgrade-2026-12-newsletter.sql
 run -f upgrade-2026-12-banner-analytics.sql
 run -f upgrade-2026-12-banner-analytics.sql
 # Orders, as in schema.sql (return cases belong to an order).
-sed -n '/^create table if not exists public.orders (/,/^);/p' schema.sql | run
+{ sed -n '/^create table if not exists public.orders (/,/^);/p' schema.sql
+  grep '^alter table public.orders add column' schema.sql
+} | run
 run -f upgrade-2026-12-returns.sql
 run -f upgrade-2026-12-returns.sql
 run -f upgrade-2026-12-inventory.sql
 run -f upgrade-2026-12-inventory.sql
 run -f upgrade-2026-12-platform.sql
 run -f upgrade-2026-12-platform.sql
-for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql tests/returns_test.sql tests/inventory_test.sql tests/platform_test.sql; do
+run -f upgrade-2026-12-checkout-extras.sql
+run -f upgrade-2026-12-checkout-extras.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql tests/returns_test.sql tests/inventory_test.sql tests/platform_test.sql tests/checkout_extras_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done
 # Every page the Website Builder can make passes the database's checks.
