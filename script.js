@@ -256,7 +256,7 @@ function catalogFromRows(rows) {
     potColors: Array.isArray(row.pot_colors) ? row.pot_colors : [],
     height: row.height, potDiameter: row.pot_diameter, includes: row.includes, stock: row.stock,
     categories: Array.isArray(row.categories) ? row.categories : [],
-    description: row.description, review: row.review, reviewBy: row.review_by,
+    description: row.description, review: row.review, reviewBy: row.review_by, sku: row.sku || "",
     isFeatured: Boolean(row.is_featured), featuredOrder: Number(row.featured_order) || 0
   }]));
 }
@@ -690,6 +690,9 @@ function setupCatalogFilters() {
   const linkParams = new URLSearchParams(window.location.search);
   const linkedCategory = linkParams.get("category");
   applyFilterParams(linkParams);
+  // shop.html?q=… (the search box Google can show) fills in the search.
+  const linkedSearch = String(linkParams.get("q") || "").slice(0, 80);
+  if (linkedSearch && document.querySelector("#filter-search")) document.querySelector("#filter-search").value = linkedSearch;
   // A collection link (shop.html?light=low) titles the shop page after the collection.
   const collection = COLLECTIONS.find(([key, value]) => linkParams.get(key) === value);
   const shopTitle = document.querySelector("#shop-title");
@@ -807,6 +810,54 @@ function renderPageBanners() {
     place("product", list.find((b) => b.type === "product" && b.target === id) || list.find((b) => b.type === "product" && b.target === "*"), document.querySelector("main > section:first-of-type") || document.querySelector("main"), "afterend");
   }
   if (page === "index.html") place("video", list.find((b) => b.type === "video"), document.querySelector("#home"), "afterend");
+}
+
+// Structured data for search engines (Admin → SEO → Structured Data):
+// Organization and WebSite (with the shop search) on the home page, Product
+// with price and availability on plant pages. Values are JSON-encoded with
+// "<" escaped, so text can never close the script tag.
+function putJsonLd(id, data) {
+  let node = document.getElementById(id);
+  if (!data) { node?.remove(); return; }
+  if (!node) { node = document.createElement("script"); node.type = "application/ld+json"; node.id = id; document.head.append(node); }
+  node.textContent = JSON.stringify(data).replace(/</g, "\\u003c");
+}
+function renderStructuredData() {
+  const page = currentPageFile();
+  const origin = "https://disombaha.com/";
+  if (page === "index.html") {
+    putJsonLd("site-data", [
+      { "@context": "https://schema.org", "@type": "Organization", name: siteSettings.store_name || "Disom Baha", url: origin, logo: `${origin}assets/brand/disom-baha-logo.png`, ...(siteSettings.store_email ? { email: siteSettings.store_email } : {}), ...(siteSettings.store_phone ? { telephone: siteSettings.store_phone } : {}) },
+      { "@context": "https://schema.org", "@type": "WebSite", name: "Disom Baha", url: origin, potentialAction: { "@type": "SearchAction", target: `${origin}shop.html?q={search_term_string}`, "query-input": "required name=search_term_string" } }
+    ]);
+  }
+  if (page === "product.html") {
+    const id = new URLSearchParams(location.search).get("product") || "";
+    const product = catalog[id];
+    if (!product || !/^[a-z0-9-]{1,80}$/.test(id)) { putJsonLd("product-data", null); return; }
+    const image = product.image ? new URL(product.image, origin).href : undefined;
+    putJsonLd("product-data", {
+      "@context": "https://schema.org", "@type": "Product", name: product.name, ...(image ? { image } : {}),
+      description: String(product.description || product.botanical || "").slice(0, 500), ...(product.sku ? { sku: product.sku } : {}),
+      brand: { "@type": "Brand", name: "Disom Baha" },
+      offers: { "@type": "Offer", url: `${origin}product.html?product=${id}`, priceCurrency: "INR", price: String(product.price), availability: product.stock === 0 ? "https://schema.org/OutOfStock" : "https://schema.org/InStock" }
+    });
+  }
+}
+
+// Page not found (404.html): send old addresses on to their new place
+// (Admin → SEO → Redirects). Only addresses on this site are followed.
+async function followRedirect() {
+  if (!document.querySelector("#not-found-page") || !supabaseReady) return;
+  const path = location.pathname;
+  const candidates = [...new Set([path, path.endsWith("/") ? path.slice(0, -1) : `${path}/`])].filter((p) => /^\/[\w./%-]{0,200}$/.test(p));
+  if (!candidates.length) return;
+  try {
+    const rows = await supabaseRequest(`cms_redirects?select=from_path,to_path&from_path=in.(${candidates.map((c) => `"${encodeURIComponent(c)}"`).join(",")})`);
+    const to = String(rows?.[0]?.to_path || "");
+    const safe = /^\/(?!\/)[^\s"'<>]*$/.test(to) ? to : /^https:\/\/disombaha\.com\/[^\s"'<>]*$/.test(to) ? to : "";
+    if (safe && safe !== path) { document.querySelector("#not-found-text").textContent = "This page has moved. Taking you there…"; location.replace(safe); }
+  } catch { /* Stay on the not-found page. */ }
 }
 
 function renderProductDetail() {
@@ -1586,6 +1637,8 @@ async function startStorefront() {
   renderFavouriteCount();
   renderProductDetail();
   renderPageBanners();
+  renderStructuredData();
+  followRedirect();
   updateCart();
 }
 
