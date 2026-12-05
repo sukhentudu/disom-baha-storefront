@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-05
 
+### Catalogue tools
+- Products: Product Variants (sizes with extra price and pot colours for every plant, edited in place), Inventory (stock, value, low / out / not tracked with a saved low-stock level, menu badge, Adjust: received with supplier, damaged, sold offline, returned, stock count, other; CSV), Stock Adjustments (history with reason, supplier, stock after, who; CSV), Suppliers. Analytics: Inventory Reports (plants sold, sales, stock value, best sellers, no sales, changes by reason; 7/30/90 days). Database (`supabase/upgrade-2026-12-inventory.sql`, applied): `suppliers`, `stock_adjustments` and `adjust_stock()`, which changes stock and writes the history together, never below zero; admins only. Roadmap item Done. Tests: `supabase/tests/inventory_test.sql`, `tests/browser/catalogue-tools.test.js` (21); the browser fake can stand in for database functions.
+
 ### Orders workflow
 - Sales & Orders: Pending, Processing (confirmed or paid), Shipped and Delivered open the Orders screen filtered, with their own title and menu highlight. New Returns & Refunds screen (`order_returns`, admins only; `supabase/upgrade-2026-12-returns.sql`, applied): replacement or refund cases per order, requested → approved → completed or rejected, refund capped at the order total, open-case badge; recording a refund moves no money. New Payments screen from orders: paid online, pay later confirmed, awaiting confirmation, failed attempts, refunded, by period, with CSV export. Roadmap item Done. Tests: `supabase/tests/returns_test.sql`, `tests/browser/orders-workflow.test.js` (15).
 

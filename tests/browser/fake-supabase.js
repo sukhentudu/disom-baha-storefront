@@ -153,6 +153,8 @@
       from: (table) => query(table),
       // Same rule as public.is_admin(): listed admin, and the code entered if two-step login is on.
       rpc(name, args = {}) {
+        // A test can stand in for any database function: __fakeSupabase.rpcs[name](args) → { data, error }.
+        if (state.rpcs?.[name]) { const r = state.rpcs[name](args); return Promise.resolve(r); }
         if (name === "is_admin") {
           const user = state.session?.user;
           return ok(Boolean(user && user.id === ADMIN.id && (state.session.aal === "aal2" || verified().length === 0)));

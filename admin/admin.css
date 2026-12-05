@@ -1143,3 +1143,11 @@ button.ws-bc-style:hover { border-color: var(--color-forest-700); }
 .badge-rejected { background: var(--color-cream-100); color: var(--color-ink-600); text-decoration: line-through; }
 #returns-form { margin-bottom: var(--space-4); padding: 18px; }
 #returns-form h2 { margin: 0; font-size: 17px; }
+/* Catalogue tools */
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+@media (max-width: 900px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+.inline-field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-ink-600); }
+.inline-field input { width: 70px; }
+#adjust-form, #supplier-form { margin-bottom: var(--space-4); padding: 18px; }
+#adjust-form h2, #supplier-form h2 { margin: 0; font-size: 17px; }
+.variant-editor td { background: var(--color-cream-50); }
