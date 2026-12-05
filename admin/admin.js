@@ -1972,10 +1972,10 @@ const ROADMAP = [
   ["Done", "Your collections on the website", "Visible collections made under Products → Collections (hand-picked or by rule) appear on the Collections page and open their own page with their plants in order, name, text and breadcrumb."],
   ["Done", "Banner analytics", "Views and button clicks for every hero slide and category, product and video banner, with click rate, for the last 7, 30 or 90 days. Counts only, no personal data."],
   ["Done", "Orders workflow", "Pending, Processing, Shipped and Delivered order lists; Returns & Refunds cases (replacement or refund, requested → approved → completed or rejected); Payments overview with online, pay-later, failed and refunded totals and CSV export."],
+  ["Done", "Catalogue tools", "Product variants overview (sizes with extra price, pot colours); Inventory with low/out-of-stock levels and adjustments (received, damaged, sold offline, returned, stock count); Stock adjustment history; Suppliers; Inventory reports (sold units, best sellers, no sales, stock value, changes by reason)."],
   ["Done", "Newsletter sign-ups", "Newsletter section for builder pages, consent recorded, flood protection, list with CSV export, unsubscribe and remove."],
   // Up next
   // Planned: each is built as a tested update you approve
-  ["Planned", "Catalogue tools", "Product variants (sizes, pots), Inventory, Stock adjustments, Suppliers and Inventory reports."],
   ["Planned", "Customers", "Customer groups, Customer activity, Customer inquiries and Contact form submissions in one place."],
   ["Planned", "Content", "Blog categories, Plant care guides and FAQs as editable content types with drafts and versions; Support tickets."],
   ["Planned", "Reports", "Sales analytics, Revenue reports, Product performance, Customer analytics and Conversion reports from real orders and visits."],

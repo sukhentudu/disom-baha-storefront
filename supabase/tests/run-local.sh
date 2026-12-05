@@ -61,7 +61,9 @@ run -f upgrade-2026-12-banner-analytics.sql
 sed -n '/^create table if not exists public.orders (/,/^);/p' schema.sql | run
 run -f upgrade-2026-12-returns.sql
 run -f upgrade-2026-12-returns.sql
-for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql tests/returns_test.sql; do
+run -f upgrade-2026-12-inventory.sql
+run -f upgrade-2026-12-inventory.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql tests/returns_test.sql tests/inventory_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done
 # Every page the Website Builder can make passes the database's checks.
