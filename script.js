@@ -1203,19 +1203,23 @@ if (menuToggle && primaryNav) {
 }
 
 // Categories and Collections drop-downs: open on click (and on hover with a mouse).
-const navMenus = [...document.querySelectorAll(".nav-menu")];
+// Header drop-down menus, including ones added from Admin → Navigation after
+// the page loaded (site-overlay.js calls window.disomBindNavMenus).
+const navMenus = () => [...document.querySelectorAll(".nav-menu")];
 function setNavMenu(menu, open) {
   menu.classList.toggle("is-open", open);
   menu.querySelector(".nav-menu-toggle")?.setAttribute("aria-expanded", String(open));
 }
-navMenus.forEach((menu) => {
+function bindNavMenu(menu) {
+  if (menu.dataset.navBound) return;
+  menu.dataset.navBound = "1";
   const toggle = menu.querySelector(".nav-menu-toggle");
   let hoverOpenedAt = 0;
   toggle?.addEventListener("click", () => {
     // A mouse opens the menu on hover; the click that follows should keep it open.
     const justHovered = Date.now() - hoverOpenedAt < 700;
     const open = justHovered || !menu.classList.contains("is-open");
-    navMenus.forEach((other) => setNavMenu(other, other === menu && open));
+    navMenus().forEach((other) => setNavMenu(other, other === menu && open));
   });
   menu.addEventListener("mouseenter", () => {
     if (!window.matchMedia("(hover: hover) and (min-width: 1001px)").matches || menu.classList.contains("is-open")) return;
@@ -1225,13 +1229,15 @@ navMenus.forEach((menu) => {
   menu.addEventListener("mouseleave", () => { if (window.matchMedia("(hover: hover) and (min-width: 1001px)").matches) setNavMenu(menu, false); });
   menu.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setNavMenu(menu, false)));
   menu.addEventListener("focusout", (event) => { if (!menu.contains(event.relatedTarget)) setNavMenu(menu, false); });
-});
+}
+window.disomBindNavMenus = () => navMenus().forEach(bindNavMenu);
+window.disomBindNavMenus();
 document.addEventListener("click", (event) => {
-  if (!event.target.closest(".nav-menu")) navMenus.forEach((menu) => setNavMenu(menu, false));
+  if (!event.target.closest(".nav-menu")) navMenus().forEach((menu) => setNavMenu(menu, false));
 });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
-  const open = navMenus.find((menu) => menu.classList.contains("is-open"));
+  const open = navMenus().find((menu) => menu.classList.contains("is-open"));
   if (open) { setNavMenu(open, false); open.querySelector(".nav-menu-toggle")?.focus(); }
 });
 

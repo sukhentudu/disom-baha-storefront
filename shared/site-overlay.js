@@ -136,6 +136,16 @@
   const originals = new WeakMap();
   const keep = (el) => { if (!originals.has(el)) originals.set(el, el.innerHTML); return originals.get(el); };
   const linkHtml = (l) => (l?.label && safeLink(l.link) ? `<a href="${escapeHtml(safeLink(l.link))}" data-cms-nav>${escapeHtml(l.label)}</a>` : "");
+  // A header link with dropdown items (Admin → Navigation): a menu button and
+  // its list; "mega" shows a wide panel in columns with optional photos.
+  const safeImg = (v) => { const u = String(v || "").trim(); return /^(https:\/\/[^\s"'()<>]+|assets\/[\w./-]+)$/.test(u) ? u : ""; };
+  const menuHtml = (l, i) => {
+    const items = (l.children || []).filter((c) => c?.label && safeLink(c.link)).slice(0, 24);
+    if (!l?.label || !items.length) return linkHtml(l);
+    const id = `cms-nav-menu-${i}`;
+    const top = safeLink(l.link) ? `<a class="nav-dropdown-all" href="${escapeHtml(safeLink(l.link))}">All ${escapeHtml(l.label)}</a>` : "";
+    return `<div class="nav-menu${l.mega ? " nav-menu-mega" : ""}" data-cms-nav><button class="nav-menu-toggle" type="button" aria-expanded="false" aria-controls="${id}">${escapeHtml(l.label)} <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="nav-dropdown${l.mega ? " nav-mega" : ""}" id="${id}">${items.map((c) => `<a href="${escapeHtml(safeLink(c.link))}">${l.mega && safeImg(c.image) ? `<img src="${escapeHtml(safeImg(c.image))}" alt="" loading="lazy">` : ""}<span>${escapeHtml(c.label)}</span></a>`).join("")}${top}</div></div>`;
+  };
 
   function applyGlobals(globals, root = document) {
     let sheet = root.getElementById("cms-theme");
@@ -157,7 +167,8 @@
     });
     root.querySelectorAll(".primary-nav").forEach((nav) => {
       nav.querySelectorAll("[data-cms-nav]").forEach((a) => a.remove());
-      (header.links || []).slice(0, 8).forEach((l) => nav.insertAdjacentHTML("beforeend", linkHtml(l)));
+      (header.links || []).slice(0, 8).forEach((l, i) => nav.insertAdjacentHTML("beforeend", menuHtml(l, i)));
+      window.disomBindNavMenus?.();
     });
     root.querySelectorAll(".site-footer .footer-links").forEach((box) => {
       const original = keep(box);

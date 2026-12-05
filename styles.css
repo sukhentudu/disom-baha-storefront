@@ -1418,3 +1418,10 @@ body.drawer-open { overflow: hidden; }
 .store-details dt { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .store-details dd { margin: 2px 0 0; white-space: pre-line; }
 .journal-categories { margin-bottom: 1.2rem; }
+
+/* Mega menu (Admin → Navigation → a header link with dropdown items). */
+.nav-menu.is-open .nav-dropdown.nav-mega { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: min(640px, 80vw); }
+.nav-mega a { display: grid; gap: 6px; align-content: start; }
+.nav-mega img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--color-surface-alt); }
+.nav-mega .nav-dropdown-all { grid-column: 1 / -1; }
+@media (max-width: 1000px) { .nav-menu.is-open .nav-dropdown.nav-mega { grid-template-columns: repeat(2, minmax(0, 1fr)); width: auto; } }

@@ -4,6 +4,11 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-05
 
+### Menus & themes
+- Navigation: Add Dropdown and Add Mega Menu work; each extra header link can have dropdown items (one per line, "Label | address | photo"), shown as a dropdown or, for mega menus, a wide three-column panel with photos. Addresses and photos are checked before publishing; the top link may be empty when it has items. The side list's Mobile Navigation, Dropdown Menus, Mega Menus and Breadcrumbs entries work.
+- Website: `shared/site-overlay.js` draws published dropdowns; `script.js` binds menus added after load (`window.disomBindNavMenus`).
+- Theme & Appearance: Theme Library with five ready-made colour themes (original, Terracotta Sun, Sage Mist, Monsoon Teal, Marigold Festival) applied as a draft, then published. Every Planned roadmap item is now Done. Test: `tests/browser/menus-themes.test.js` (16).
+
 ### SEO tools
 - Admin → SEO: Meta Titles & Descriptions (opens the SEO screen), Sitemap (what is listed), Redirects (add / delete in `cms_redirects`, safe addresses only), Structured Data (what is added, preview per plant), Search Console (verification code, a whole pasted tag is accepted).
 - `scripts/build-seo.js` runs in the Pages deploy and on a new daily schedule (20:23 UTC): writes `sitemap.xml` from live plants, categories, collections, guides and builder pages (55 addresses today), and adds the Search Console tag to `index.html`.

@@ -1987,10 +1987,10 @@ const ROADMAP = [
   ["Done", "Publishing", "Publishing status across pages, page edits, menu & theme, slides and journal; Drafts; Scheduled publishing (checked every 5 minutes); Rollback to any earlier version."],
   ["Done", "Settings & security", "General settings, Store information on the Help page, browser notifications, Backup & restore (download; restore adds or updates, never deletes), Activity logs and Login history."],
   ["Done", "SEO tools", "Meta titles & descriptions; sitemap rebuilt from the live shop on every update and daily; redirects (with a friendly page-not-found that follows them); structured data for the shop, plants and breadcrumbs; Search Console verification from the admin."],
+  ["Done", "Menus & themes", "Dropdown and mega menus in Navigation (items with photos for mega menus); theme library with ready-made colour themes to apply and publish."],
   ["Done", "Newsletter sign-ups", "Newsletter section for builder pages, consent recorded, flood protection, list with CSV export, unsubscribe and remove."],
   // Up next
   // Planned: each is built as a tested update you approve
-  ["Planned", "Menus & themes", "Dropdown and mega menus in Navigation, and a theme library with more ready-made themes."],
   // Later: need outside services, payment or tax decisions, or extra cost
   ["Later", "Checkout and money", "Discounts & coupons, Gift cards, Referral programme, Currency & tax (GST), Payment gateways and Abandoned carts. Each touches checkout and needs its own design and approval."],
   ["Later", "Shipping", "Shipping & delivery zones and Shipping integrations with courier companies."],

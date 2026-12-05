@@ -103,7 +103,10 @@
     state("navigation");
   }
 
-  const linkRows = (list, name) => `${(list || []).map((l, i) => `<div class="nav-link-row" data-list="${name}" data-i="${i}"><input data-k="label" value="${esc(l.label || "")}" placeholder="Label" maxlength="40" aria-label="Link label"><input data-k="link" value="${esc(l.link || "")}" placeholder="journal.html, page.html?p=about or https://…" list="bw-link-list" maxlength="300" aria-label="Link address"><button class="icon-btn sm" type="button" data-move="-1" aria-label="Move up"${i === 0 ? " disabled" : ""}>↑</button><button class="icon-btn sm" type="button" data-move="1" aria-label="Move down"${i === list.length - 1 ? " disabled" : ""}>↓</button><button class="icon-btn sm" type="button" data-remove aria-label="Remove">✕</button></div>`).join("")}`;
+  // Dropdown items for a header link: one per line, "Label | address | photo".
+  const childText = (l) => (l.children || []).map((c) => [c.label, c.link, c.image].filter(Boolean).join(" | ")).join("\n");
+  const subEditor = (l) => `<details class="nav-sub-editor"${l.children?.length ? " open" : ""}><summary>Dropdown items${l.children?.length ? ` (${l.children.length})` : ""}</summary><textarea data-k="children" rows="3" maxlength="3000" aria-label="Dropdown items for ${esc(l.label || "this link")}" placeholder="One per line: Label | address | photo (photo only for mega menus)">${esc(childText(l))}</textarea><label class="check"><input type="checkbox" data-k="mega"${l.mega ? " checked" : ""}> Mega menu: wide, in columns, with photos</label></details>`;
+  const linkRows = (list, name) => `${(list || []).map((l, i) => `<div class="nav-link-row" data-list="${name}" data-i="${i}"><input data-k="label" value="${esc(l.label || "")}" placeholder="Label" maxlength="40" aria-label="Link label"><input data-k="link" value="${esc(l.link || "")}" placeholder="journal.html, page.html?p=about or https://…" list="bw-link-list" maxlength="300" aria-label="Link address"><button class="icon-btn sm" type="button" data-move="-1" aria-label="Move up"${i === 0 ? " disabled" : ""}>↑</button><button class="icon-btn sm" type="button" data-move="1" aria-label="Move down"${i === list.length - 1 ? " disabled" : ""}>↓</button><button class="icon-btn sm" type="button" data-remove aria-label="Remove">✕</button>${name === "header" ? subEditor(l) : ""}</div>`).join("")}`;
 
   function renderNavigation() {
     const h = g.drafts.header;
@@ -150,7 +153,12 @@
     if (screen === "navigation") {
       [...(g.drafts.header.links || []), ...(g.drafts.footer.links || [])].forEach((l) => {
         if (!l.label?.trim()) out.push("a link has no label");
-        else if (!NAV_LINK.test(String(l.link || "").trim())) out.push(`“${l.label}” needs an address like journal.html, page.html?p=about or https://…`);
+        else if (!(l.children?.length && !String(l.link || "").trim()) && !NAV_LINK.test(String(l.link || "").trim())) out.push(`“${l.label}” needs an address like journal.html, page.html?p=about or https://…`);
+        (l.children || []).forEach((c) => {
+          if (!c.label?.trim()) out.push(`a dropdown item under “${l.label}” has no label`);
+          else if (!NAV_LINK.test(String(c.link || "").trim())) out.push(`“${c.label}” (under “${l.label}”) needs an address like shop.html or https://…`);
+          else if (c.image && !/^(https:\/\/[^\s"'()<>]+|assets\/[\w./-]+)$/.test(c.image)) out.push(`the photo for “${c.label}” should be an https:// or assets/ address`);
+        });
       });
     }
     return out;
@@ -234,7 +242,14 @@
       if (row) {
         const key = row.dataset.list;
         const draft = g.drafts[key];
-        draft.links[Number(row.dataset.i)][t.dataset.k] = t.value;
+        const link = draft.links[Number(row.dataset.i)];
+        if (t.dataset.k === "children") {
+          const children = t.value.split("\n").map((line) => line.split("|").map((x) => x.trim())).filter((parts) => parts[0] || parts[1])
+            .slice(0, 24).map(([label, address, image]) => ({ label: label || "", link: address || "", ...(image ? { image } : {}) }));
+          if (children.length) link.children = children; else delete link.children;
+        } else if (t.dataset.k === "mega") {
+          if (t.checked) link.mega = true; else delete link.mega;
+        } else link[t.dataset.k] = t.value;
         changed(key, "navigation");
       }
       if (t.name === "copyright") { if (t.value.trim()) g.drafts.footer.copyright = t.value; else delete g.drafts.footer.copyright; changed("footer", "navigation"); }
@@ -290,7 +305,7 @@
   }
 
   Object.assign(sections, { theme: loadTheme, navigation: loadNavigation });
-  window.siteGlobals = { state: g, changed };
+  window.siteGlobals = { state: g, changed, renderNavigation, renderTheme };
   setup();
   if (["#theme", "#navigation"].includes(window.location.hash) && !$("#app-view").hidden) route();
 })();
