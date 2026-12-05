@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Once a day, so the sitemap picks up new plants, pages and guides and the
+  # Search Console code from the admin goes live without a code change.
+  schedule:
+    - cron: "23 20 * * *"
 
 permissions:
   contents: read
@@ -27,6 +31,8 @@ jobs:
         uses: actions/checkout@v6
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Build the sitemap and Search Console tag from the live shop
+        run: node scripts/build-seo.js
       - name: Stamp file versions so phones load the latest scripts and styles
         run: |
           v="${GITHUB_SHA::8}"

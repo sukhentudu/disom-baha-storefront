@@ -4,6 +4,11 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-05
 
+### SEO tools
+- Admin → SEO: Meta Titles & Descriptions (opens the SEO screen), Sitemap (what is listed), Redirects (add / delete in `cms_redirects`, safe addresses only), Structured Data (what is added, preview per plant), Search Console (verification code, a whole pasted tag is accepted).
+- `scripts/build-seo.js` runs in the Pages deploy and on a new daily schedule (20:23 UTC): writes `sitemap.xml` from live plants, categories, collections, guides and builder pages (55 addresses today), and adds the Search Console tag to `index.html`.
+- Website: `404.html` (page not found) follows redirects to this site only; JSON-LD Organization + WebSite search on the home page and Product (price, SKU, stock) on plant pages, with `<` escaped; `shop.html?q=` searches. Roadmap item Done. Test: `tests/browser/seo-tools.test.js` (18).
+
 ### Platform roadmap: customers, content, reports, publishing, settings
 - 23 menu items built (`admin/platform-admin.js`): Customer Groups, Customer Activity, Customer Inquiries; Blog Categories, FAQs, and Plant Care Guides / Support Tickets / Contact Form Submissions opening their existing screens under their own names; Sales Analytics, Revenue Reports, Product Performance, Customer Analytics, Conversion Reports; Publishing Status, Drafts, Scheduled Publishing, Rollback; General Settings, Store Information, Notifications (browser pop-ups), Backup & Restore (restore adds or updates, never deletes), Activity Logs, Login History.
 - Website: the Help page shows the saved FAQs and store details; the journal has category chips (`journal.html?category=…`).
