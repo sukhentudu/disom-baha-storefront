@@ -222,16 +222,31 @@ function setupAuthForms() {
 const sections = {
   dashboard: loadDashboard, orders: loadOrders, products: loadProducts, customers: loadCustomers,
   messages: loadMessages, chat: loadChat, reviews: loadReviews, pages: loadPages, content: loadContent, seo: loadSeo, analytics: loadAnalytics, uptime: loadUptime, team: loadTeam,
-  security: loadSecurity, api: loadApi, roadmap: loadRoadmap
+  security: loadSecurity, api: loadApi, roadmap: loadRoadmap, returns: loadReturns, payments: loadPayments
+};
+// Sales & Orders → Pending / Processing / Shipped / Delivered: the Orders
+// screen with its status filter set.
+const ORDER_VIEWS = {
+  "orders-pending": ["new", "Pending orders"],
+  "orders-processing": ["processing", "Processing orders"],
+  "orders-shipped": ["shipped", "Shipped orders"],
+  "orders-delivered": ["delivered", "Delivered orders"]
 };
 
 function route() {
   if ($("#app-view").hidden) return;
   const name = window.location.hash.replace("#", "") || "dashboard";
-  const section = sections[name] ? name : "dashboard";
+  const view = ORDER_VIEWS[name];
+  const section = view ? "orders" : sections[name] ? name : "dashboard";
+  if (section === "orders") {
+    if (view) { $("#orders-status").value = view[0]; $("#orders-payment").value = ""; }
+    else if (state.orderView) $("#orders-status").value = "";
+    state.orderView = view ? name : null;
+    $("#orders-title").textContent = view ? view[1] : "Orders";
+  }
   $$("[data-section]").forEach((panel) => { panel.hidden = panel.dataset.section !== section; });
-  $$("[data-nav]").forEach((link) => link.classList.toggle("is-active", link.dataset.nav === section));
-  updateShell(section);
+  $$("[data-nav]").forEach((link) => link.classList.toggle("is-active", link.dataset.nav === (view ? name : section)));
+  updateShell(view ? name : section);
   $("#content").focus({ preventScroll: true });
   sections[section]().catch((error) => toast(error.message, true));
 }
@@ -509,7 +524,7 @@ function filteredOrders() {
   const queryDigits = digits(query);
   const status = $("#orders-status").value;
   const payment = $("#orders-payment").value;
-  return state.orders.filter((order) => (status ? order.status === status : true)
+  return state.orders.filter((order) => (status === "processing" ? ["confirmed", "paid"].includes(order.status) : status ? order.status === status : true)
     && (payment === "unfinished" ? isUnfinishedCheckout(order) : payment ? order.payment_status === payment : !isUnfinishedCheckout(order))
     && (!query
     || `${order.reference} ${order.customer_name} ${order.email || ""} ${order.city} ${order.state} ${order.pincode}`.toLowerCase().includes(query)
@@ -607,6 +622,135 @@ function setupOrders() {
     filteredOrders().forEach((o) => rows.push([o.reference, o.created_at, o.status, o.payment_status, o.razorpay_payment_id || "", o.customer_name, o.phone, o.email || "", o.address, o.city, o.state, o.pincode, o.payment_preference,
       o.items.map((l) => `${l.quantity} x ${l.name} (${l.size}${l.color ? `, ${l.color}` : ""})`).join("; "), o.subtotal, o.tracking, o.admin_note]));
     downloadFile(`disom-baha-orders-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows), "text/csv");
+  });
+}
+
+// ─── Returns & Refunds ──────────────────────────────────────────────────────
+// Cases in order_returns (admins only). A refund recorded here moves no money.
+
+const RETURN_STATUSES = ["requested", "approved", "completed", "rejected"];
+const RETURN_KINDS = { replacement: "Replacement", refund: "Refund" };
+
+async function loadReturns() {
+  const [cases, orders] = await Promise.all([
+    run(db.from("order_returns").select("*").order("created_at", { ascending: false }).limit(2000)),
+    state.orders?.length ? Promise.resolve(state.orders) : run(db.from("orders").select("*").order("created_at", { ascending: false }).limit(2000))
+  ]);
+  state.returns = cases || [];
+  state.orders = orders || [];
+  renderReturns();
+}
+
+function renderReturns() {
+  const list = state.returns || [];
+  const orderOf = (id) => state.orders.find((o) => o.id === id);
+  const open = list.filter((c) => c.status === "requested" || c.status === "approved");
+  const refunded = list.filter((c) => c.kind === "refund" && c.status === "completed").reduce((sum, c) => sum + (Number(c.refund_amount) || 0), 0);
+  $("#returns-stats").innerHTML = [["Open cases", open.length], ["Replacements", list.filter((c) => c.kind === "replacement").length], ["Refunds", list.filter((c) => c.kind === "refund").length], ["Refunded (completed)", money(refunded)]]
+    .map(([label, value]) => `<div class="kpi"><div><strong>${esc(value)}</strong><span>${esc(label)}</span></div></div>`).join("");
+  const term = $("#returns-search").value.trim().toLowerCase();
+  const status = $("#returns-status").value;
+  const shown = list.filter((c) => (status === "open" ? open.includes(c) : !status || c.status === status) && (!term || `${orderOf(c.order_id)?.reference || ""} ${orderOf(c.order_id)?.customer_name || ""} ${c.reason}`.toLowerCase().includes(term)));
+  $("#returns-table").innerHTML = `<thead><tr><th>Order</th><th>Customer</th><th>Type</th><th>Reason</th><th class="num">Refund</th><th>Status</th><th class="hide-sm">Opened</th><th></th></tr></thead><tbody>${shown.length ? shown.map((c) => {
+    const order = orderOf(c.order_id);
+    return `<tr><td><button class="btn-link" type="button" data-return-order="${esc(c.order_id)}">${esc(order?.reference || "Order")}</button></td><td>${esc(order?.customer_name || "—")}</td><td>${esc(RETURN_KINDS[c.kind] || c.kind)}</td><td>${esc(c.reason || "—")}${c.note ? `<span class="cell-sub">${esc(c.note)}</span>` : ""}</td><td class="num">${c.kind === "refund" && c.refund_amount != null ? money(c.refund_amount) : "—"}</td><td>${badge(c.status)}</td><td class="hide-sm">${dateTime(c.created_at)}</td><td><button class="btn btn-small" type="button" data-return-edit="${esc(c.id)}">Edit</button></td></tr>`;
+  }).join("") : emptyRow(8, list.length ? "No cases match these filters." : "No return or refund cases yet. Click New case when a customer asks for one.")}</tbody>`;
+  const badgeNode = $("#badge-returns");
+  if (badgeNode) { badgeNode.textContent = open.length || ""; badgeNode.hidden = !open.length; }
+}
+
+function returnForm(item) {
+  const form = $("#returns-form");
+  const c = item || { kind: "replacement", status: "requested", reason: "", note: "", refund_amount: null };
+  const order = c.order_id && state.orders.find((o) => o.id === c.order_id);
+  form.innerHTML = `<h2 class="form-wide">${item ? `Case for ${esc(order?.reference || "order")}` : "New return or refund case"}</h2>
+    <label>Order reference<input name="reference" list="returns-orders" required maxlength="40" value="${esc(order?.reference || "")}"${item ? " readonly" : ""} placeholder="DBH-…"></label>
+    <datalist id="returns-orders">${state.orders.filter((o) => !isUnfinishedCheckout(o)).slice(0, 300).map((o) => `<option value="${esc(o.reference)}">${esc(o.customer_name)} · ${money(o.subtotal)}</option>`).join("")}</datalist>
+    <label>Type<select name="kind">${Object.entries(RETURN_KINDS).map(([k, l]) => `<option value="${k}"${k === c.kind ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+    <label>Status<select name="status">${RETURN_STATUSES.map((st) => `<option value="${st}"${st === c.status ? " selected" : ""}>${st[0].toUpperCase()}${st.slice(1)}</option>`).join("")}</select></label>
+    <label>Refund amount (₹)<input name="refund_amount" type="number" min="0" step="1" value="${c.refund_amount ?? ""}" placeholder="Refunds only"></label>
+    <label class="form-wide">Customer's reason<textarea name="reason" rows="2" maxlength="1000">${esc(c.reason)}</textarea></label>
+    <label class="form-wide">Private note<textarea name="note" rows="2" maxlength="2000" placeholder="e.g. Photos received on WhatsApp; replacement sent with tracking …">${esc(c.note)}</textarea></label>
+    <footer class="modal-foot form-wide">${item ? '<button class="btn btn-danger" type="button" id="returns-delete">Delete</button>' : ""}<span></span><button class="btn" type="button" id="returns-cancel">Cancel</button><button class="btn btn-primary" type="submit">Save case</button></footer>`;
+  form.dataset.id = item?.id || "";
+  form.hidden = false;
+  form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function setupReturns() {
+  $("#returns-add").addEventListener("click", () => returnForm(null));
+  $("#returns-search").addEventListener("input", renderReturns);
+  $("#returns-status").addEventListener("change", renderReturns);
+  $("#returns-table").addEventListener("click", (event) => {
+    const edit = event.target.closest("[data-return-edit]");
+    if (edit) returnForm(state.returns.find((c) => c.id === edit.dataset.returnEdit));
+    const order = event.target.closest("[data-return-order]");
+    if (order) openOrder(order.dataset.returnOrder);
+  });
+  $("#returns-form").addEventListener("click", (event) => {
+    if (event.target.id === "returns-cancel") { $("#returns-form").hidden = true; return; }
+    if (event.target.id === "returns-delete" && window.confirm("Delete this case? Its record is removed; the order stays.")) {
+      withBusy(event.target, async () => { await run(db.from("order_returns").delete().eq("id", $("#returns-form").dataset.id)); $("#returns-form").hidden = true; toast("Case deleted"); await loadReturns(); });
+    }
+  });
+  $("#returns-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const order = state.orders.find((o) => o.reference.toLowerCase() === form.reference.value.trim().toLowerCase());
+    if (!order) { toast("No order has that reference. Pick one from the list.", true); return; }
+    const amount = form.refund_amount.value === "" ? null : Math.round(Number(form.refund_amount.value));
+    if (amount != null && (!(amount >= 0) || amount > order.subtotal)) { toast(`The refund must be between ₹0 and the order total (${money(order.subtotal)}).`, true); return; }
+    const values = { kind: form.kind.value, status: form.status.value, reason: form.reason.value.trim(), note: form.note.value.trim(), refund_amount: form.kind.value === "refund" ? amount : null };
+    withBusy($("button[type=submit]", form), async () => {
+      if (form.dataset.id) await run(db.from("order_returns").update(values).eq("id", form.dataset.id));
+      else await run(db.from("order_returns").insert({ ...values, order_id: order.id }));
+      form.hidden = true;
+      toast(values.kind === "refund" && values.status === "completed" ? "Case saved. Make sure the money was refunded in Razorpay or by UPI." : "Case saved");
+      await loadReturns();
+    });
+  });
+}
+
+// ─── Payments ───────────────────────────────────────────────────────────────
+// Read from orders: paid online (Razorpay), pay later (WhatsApp), failed
+// attempts and refunds.
+
+async function loadPayments() {
+  state.orders = await run(db.from("orders").select("*").order("created_at", { ascending: false }).limit(2000));
+  renderPayments();
+}
+
+function paymentRows() {
+  const days = Number($("#payments-period").value);
+  const since = days ? Date.now() - days * 86400000 : 0;
+  const filter = $("#payments-filter").value;
+  return (state.orders || []).filter((o) => new Date(o.created_at).getTime() >= since && (filter ? o.payment_status === filter : o.payment_status !== "pending"));
+}
+
+function renderPayments() {
+  const rows = paymentRows();
+  const days = Number($("#payments-period").value);
+  const since = days ? Date.now() - days * 86400000 : 0;
+  const inPeriod = (state.orders || []).filter((o) => new Date(o.created_at).getTime() >= since);
+  const sum = (list) => list.reduce((total, o) => total + (Number(o.subtotal) || 0), 0);
+  const online = inPeriod.filter((o) => o.payment_status === "paid");
+  const later = inPeriod.filter((o) => o.payment_status === "unpaid" && ["confirmed", "paid", "shipped", "delivered"].includes(o.status));
+  const waiting = inPeriod.filter((o) => o.payment_status === "unpaid" && o.status === "new");
+  const failed = inPeriod.filter((o) => o.payment_status === "failed");
+  const refunded = inPeriod.filter((o) => o.payment_status === "refunded");
+  $("#payments-stats").innerHTML = [["Paid online", money(sum(online)), `${online.length} orders`], ["Pay later, confirmed", money(sum(later)), `${later.length} orders`], ["Awaiting confirmation", money(sum(waiting)), `${waiting.length} orders`], ["Failed attempts", failed.length, "online checkouts"], ["Refunded online", money(sum(refunded)), `${refunded.length} orders`]]
+    .map(([label, value, sub]) => `<div class="kpi"><div><strong>${esc(value)}</strong><span>${esc(label)}</span><small class="cell-sub">${esc(sub)}</small></div></div>`).join("");
+  $("#payments-table").innerHTML = `<thead><tr><th>Order</th><th class="hide-sm">Date</th><th>Customer</th><th class="num">Amount</th><th>Payment</th><th class="hide-sm">Method / Razorpay ID</th><th class="hide-sm">Paid on</th></tr></thead><tbody>${rows.length ? rows.map((o) => `<tr class="clickable" data-order="${esc(o.id)}" tabindex="0"><td><strong>${esc(o.reference)}</strong></td><td class="hide-sm">${dateTime(o.created_at)}</td><td>${esc(o.customer_name)}</td><td class="num">${money(o.subtotal)}</td><td>${paymentBadge(o.payment_status)}</td><td class="hide-sm">${esc(o.razorpay_payment_id || o.payment_preference || "—")}</td><td class="hide-sm">${o.paid_at ? dateTime(o.paid_at) : "—"}</td></tr>`).join("") : emptyRow(7, "No payments in this period.")}</tbody>`;
+}
+
+function setupPayments() {
+  $("#payments-period").addEventListener("change", renderPayments);
+  $("#payments-filter").addEventListener("change", renderPayments);
+  $("#payments-table").addEventListener("click", (event) => { const row = event.target.closest("[data-order]"); if (row) openOrder(row.dataset.order); });
+  $("#payments-export").addEventListener("click", () => {
+    const rows = [["Reference", "Date", "Name", "Amount", "Payment status", "Method", "Razorpay payment", "Paid at"]];
+    paymentRows().forEach((o) => rows.push([o.reference, o.created_at, o.customer_name, o.subtotal, o.payment_status, o.payment_preference, o.razorpay_payment_id || "", o.paid_at || ""]));
+    downloadFile(`disom-baha-payments-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows), "text/csv");
   });
 }
 
@@ -1827,10 +1971,10 @@ const ROADMAP = [
   ["Done", "Admin on phones", "Every admin screen fits a phone; editors open phone-size; changes can be published from the phone."],
   ["Done", "Your collections on the website", "Visible collections made under Products → Collections (hand-picked or by rule) appear on the Collections page and open their own page with their plants in order, name, text and breadcrumb."],
   ["Done", "Banner analytics", "Views and button clicks for every hero slide and category, product and video banner, with click rate, for the last 7, 30 or 90 days. Counts only, no personal data."],
+  ["Done", "Orders workflow", "Pending, Processing, Shipped and Delivered order lists; Returns & Refunds cases (replacement or refund, requested → approved → completed or rejected); Payments overview with online, pay-later, failed and refunded totals and CSV export."],
   ["Done", "Newsletter sign-ups", "Newsletter section for builder pages, consent recorded, flood protection, list with CSV export, unsubscribe and remove."],
   // Up next
   // Planned: each is built as a tested update you approve
-  ["Planned", "Orders workflow", "Pending, Processing, Shipped and Delivered order lists, Returns & Refunds, and Payments records."],
   ["Planned", "Catalogue tools", "Product variants (sizes, pots), Inventory, Stock adjustments, Suppliers and Inventory reports."],
   ["Planned", "Customers", "Customer groups, Customer activity, Customer inquiries and Contact form submissions in one place."],
   ["Planned", "Content", "Blog categories, Plant care guides and FAQs as editable content types with drafts and versions; Support tickets."],
@@ -1968,6 +2112,8 @@ function start() {
   setupAuthForms();
   setupDialogs();
   setupOrders();
+  setupReturns();
+  setupPayments();
   setupProducts();
   setupImageFields();
   setupCustomers();

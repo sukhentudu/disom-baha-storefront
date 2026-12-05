@@ -1137,3 +1137,9 @@ button.ws-bc-style:hover { border-color: var(--color-forest-700); }
 .ws-pb-img input { flex: 1; min-width: 0; }
 .ws-pb-actions { display: flex; gap: 8px; margin-top: 14px; }
 .ws-pb-other { margin: 18px 16px 6px; }
+/* Return case statuses (Returns & Refunds). */
+.badge-requested { background: var(--tint-sand); color: var(--tint-sand-ink); }
+.badge-completed { background: var(--tint-green); color: var(--tint-green-ink); }
+.badge-rejected { background: var(--color-cream-100); color: var(--color-ink-600); text-decoration: line-through; }
+#returns-form { margin-bottom: var(--space-4); padding: 18px; }
+#returns-form h2 { margin: 0; font-size: 17px; }
