@@ -68,10 +68,12 @@ async function openSignedIn(context) {
 
   // Every screen opens through the menu, with the right page name and no errors.
   const targets = await page.$$eval(".sidebar-nav a[data-nav]", (els) => els.map((e) => ({ nav: e.dataset.nav, label: e.querySelector(".nav-label").textContent.trim() })));
-  check(targets.length === 40, "40 working screens in the menu (19 existing + API + Roadmap + Categories + Collections + Website Builder + Visual Editor + Media Library + Navigation + Theme Settings + Newsletter + Pending, Processing, Shipped, Delivered Orders + Returns & Refunds + Payments + Product Variants, Inventory, Stock Adjustments, Suppliers, Inventory Reports)");
+  check(targets.length === 63, "63 working screens in the menu (19 existing + API + Roadmap + Categories + Collections + Website Builder + Visual Editor + Media Library + Navigation + Theme Settings + Newsletter + Pending, Processing, Shipped, Delivered Orders + Returns & Refunds + Payments + Product Variants, Inventory, Stock Adjustments, Suppliers, Inventory Reports + 23 platform screens)");
   for (const t of targets) {
     await page.evaluate((nav) => { const link = document.querySelector(`.sidebar-nav a[data-nav="${nav}"]`); const g = link.closest("details"); if (g) g.open = true; link.click(); }, t.nav);
-    await page.waitForSelector(`[data-section="${t.nav.startsWith("orders-") ? "orders" : t.nav}"]:not([hidden])`); // the four order lists are the Orders screen, filtered
+    // Some menu items open another screen under their own name (the order lists, Plant Care Guides, …).
+    const opens = { "plant-care-guides": "content", "general-settings": "content", "contact-submissions": "messages", "support-tickets": "inquiries" }[t.nav] || (t.nav.startsWith("orders-") ? "orders" : t.nav);
+    await page.waitForSelector(`[data-section="${opens}"]:not([hidden])`);
     await page.waitForTimeout(120);
     if (t.nav !== "dashboard") {
       const crumb = await page.textContent("#crumb-page");

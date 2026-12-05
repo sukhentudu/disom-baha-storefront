@@ -1151,3 +1151,17 @@ button.ws-bc-style:hover { border-color: var(--color-forest-700); }
 #adjust-form, #supplier-form { margin-bottom: var(--space-4); padding: 18px; }
 #adjust-form h2, #supplier-form h2 { margin: 0; font-size: 17px; }
 .variant-editor td { background: var(--color-cream-50); }
+/* Platform screens: customer groups, activity feed, FAQ editor, report bars. */
+.group-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.group-card { display: grid; gap: 4px; padding: 16px; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--color-line); }
+.group-card strong { font-size: 26px; color: var(--color-forest-700); }
+.group-card small { color: var(--color-ink-600); }
+.group-card.is-active { border: 2px solid var(--color-forest-700); }
+.activity-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.activity-feed li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-white); }
+.activity-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--tint-green); color: var(--color-forest-700); flex: none; }
+.activity-icon .icon { width: 17px; height: 17px; }
+.faq-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 12px; align-items: start; margin-bottom: 10px; padding: 14px; }
+@media (max-width: 760px) { .faq-edit { grid-template-columns: minmax(0, 1fr); } }
+[data-section] progress { width: 100%; min-width: 80px; height: 10px; accent-color: var(--color-forest-600); }
+#schedule-form, #store-form, #notify-form, #blogcat-form { margin-bottom: var(--space-4); padding: 18px; }
