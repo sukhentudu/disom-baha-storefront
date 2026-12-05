@@ -223,6 +223,7 @@
         <label>City<input name="city" autocomplete="address-level2" required></label>
         <label>State<input name="state" autocomplete="address-level1" required></label>
         <label>PIN code<input name="pincode" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" maxlength="6" required></label>
+        <label class="form-wide checkout-coupon">Coupon or gift card <small>optional</small><input name="coupon" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <fieldset class="payment-options form-wide"><legend>Payment preference</legend>
           <label><input type="radio" name="payment" value="UPI (GPay / PhonePe / Paytm)" checked> UPI <small>GPay / PhonePe / Paytm</small></label>
           <label><input type="radio" name="payment" value="Bank transfer"> Bank transfer</label>
@@ -239,7 +240,7 @@
       <div class="order-reference">Request reference <strong id="order-reference"></strong></div>
       <div class="order-review-items" id="order-review-items"></div>
       <div class="order-review-address" id="order-review-address"></div>
-      <div class="order-review-totals"><div><span>Subtotal</span><strong id="review-subtotal"></strong></div><div><span>Delivery</span><strong>Free</strong></div><div class="review-total"><span>Estimated total</span><strong id="review-total"></strong></div></div>
+      <div class="order-review-totals"><div><span>Subtotal</span><strong id="review-subtotal"></strong></div><div><span>Delivery</span><strong id="review-delivery">Free</strong></div><div id="review-discount-row" hidden><span id="review-discount-label">Discount</span><strong id="review-discount"></strong></div><div class="review-total"><span>Estimated total</span><strong id="review-total"></strong></div></div>
       <p class="review-confirmation-note" id="review-confirmation-note">This order request is not accepted until the concierge confirms it. Clicking opens WhatsApp with your items, address, phone, and payment preference prefilled; review and send the message there.</p>
       <button class="button button-dark whatsapp-order-button" id="send-order-whatsapp" type="button">Proceed via WhatsApp <span aria-hidden="true">↗</span></button>
       <small class="payment-footnote">UPI (GPay / PhonePe / Paytm) · Bank transfer · QR</small>

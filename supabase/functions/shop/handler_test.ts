@@ -280,3 +280,9 @@ Deno.test("notify: sends what is queued and reports each result back", async () 
   assertEquals(state.finished, [{ p_event_id: 7, p_sent: false }, { p_event_id: 8, p_sent: true }]);
   assertEquals((await (await post("notify", {})).json()), { sent: 0, failed: 0 });
 });
+
+Deno.test("receipts show the delivery charge and any discount", async () => {
+  const { priceLines } = await import("./handler.ts");
+  assertEquals(priceLines({ shipping_fee: 0, discount: 0, coupon_code: "" }), ["Delivery: Free"]);
+  assertEquals(priceLines({ shipping_fee: 90, discount: 110, coupon_code: "WELCOME10" }), ["Delivery: ₹90", "Discount (WELCOME10): -₹110"]);
+});

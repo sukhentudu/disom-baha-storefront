@@ -522,7 +522,7 @@ function trackPageView() {
 function saveOrderRequest(order) {
   const request = supabaseRpc("place_order", {
     p_reference: order.reference,
-    p_customer: { name: order.name, phone: order.phone, address: order.address, city: order.city, state: order.state, pincode: order.pincode, payment: order.payment },
+    p_customer: { name: order.name, phone: order.phone, address: order.address, city: order.city, state: order.state, pincode: order.pincode, payment: order.payment, coupon: order.coupon || "" },
     p_items: [...cart.values()].map((line) => ({ id: line.id, size: line.size, color: line.color, quantity: line.quantity }))
   });
   const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("the connection timed out")), 10000));
@@ -974,6 +974,43 @@ function renderOrderReview() {
   document.querySelector("#order-review-address").innerHTML = `<strong>Deliver to</strong><span>${escapeHtml(pendingOrder.name)}<br>${escapeHtml(pendingOrder.address)}<br>${escapeHtml(pendingOrder.city)}, ${escapeHtml(pendingOrder.state)} ${escapeHtml(pendingOrder.pincode)}<br>${escapeHtml(pendingOrder.phone)}${pendingOrder.email ? `<br>${escapeHtml(pendingOrder.email)}` : ""}</span><small>${online ? "Payment: online via Razorpay" : `Payment preference: ${escapeHtml(pendingOrder.payment)}`}</small>`;
   document.querySelector("#review-subtotal").textContent = formatPrice(subtotal);
   document.querySelector("#review-total").textContent = formatPrice(subtotal);
+  showQuote(null, subtotal);
+  quoteOrder(pendingOrder).then((quote) => { if (pendingOrder && quote) { pendingOrder.quote = quote; showQuote(quote, subtotal); } });
+}
+
+// Delivery charge and discount, worked out by the database from the shipping
+// zones (Admin → Shipping & Delivery) and the coupon or gift card entered.
+// The order is charged what the database works out again when it is placed.
+async function quoteOrder(order) {
+  if (!supabaseReady) return null;
+  try {
+    return await supabaseRequest("rpc/quote_order", { method: "POST", body: JSON.stringify({
+      p_items: [...cart.values()].map((line) => ({ id: line.id, size: line.size, quantity: line.quantity })),
+      p_state: order.state || "", p_pincode: order.pincode || "", p_coupon: order.coupon || ""
+    }) });
+  } catch { return null; }
+}
+function showQuote(quote, subtotal) {
+  const total = quote ? Number(quote.total) : subtotal;
+  const shipping = quote ? Number(quote.shipping) || 0 : 0;
+  const discount = quote ? Number(quote.discount) || 0 : 0;
+  const deliveryNode = document.querySelector("#review-delivery");
+  if (deliveryNode) deliveryNode.textContent = shipping ? `${formatPrice(shipping)}${quote.days ? ` · ${quote.days}` : ""}` : quote?.days ? `Free · ${quote.days}` : "Free";
+  const row = document.querySelector("#review-discount-row");
+  if (row) {
+    row.hidden = !discount;
+    document.querySelector("#review-discount-label").textContent = quote?.coupon ? `Discount (${quote.coupon})` : "Discount";
+    document.querySelector("#review-discount").textContent = `−${formatPrice(discount)}`;
+  }
+  document.querySelector("#review-total").textContent = formatPrice(total);
+  let note = document.querySelector("#review-coupon-note");
+  if (pendingOrder?.coupon && quote?.message) {
+    if (!note) { note = document.createElement("p"); note.id = "review-coupon-note"; note.className = "review-coupon-note"; document.querySelector(".order-review-totals")?.after(note); }
+    note.textContent = quote.message;
+    note.classList.toggle("is-error", !quote.coupon);
+  } else note?.remove();
+  const payButton = document.querySelector("#send-order-whatsapp");
+  if (payButton && checkoutMode === "razorpay") payButton.innerHTML = `Pay ${formatPrice(total)} securely <span aria-hidden="true">→</span>`;
 }
 
 document.querySelector(".cart-items")?.addEventListener("click", (event) => {
@@ -1035,6 +1072,7 @@ document.querySelector(".checkout-form")?.addEventListener("submit", (event) => 
     name: data.get("name"), phone: data.get("phone"), address: data.get("address"),
     city: data.get("city"), state: data.get("state"), pincode: data.get("pincode"),
     email: String(data.get("email") || "").trim(),
+    coupon: String(data.get("coupon") || "").trim().toUpperCase().slice(0, 40),
     payment: checkoutMode === "razorpay" ? "Online (Razorpay)" : data.get("payment")
   };
   renderOrderReview();
@@ -1054,7 +1092,10 @@ document.querySelector("#send-order-whatsapp")?.addEventListener("click", async 
   const hasDemoItem = [...cart.values()].some((line) => catalog[line.id]?.isDemo);
   const message = [
     `Disom Baha ${hasDemoItem ? "demo " : ""}order request ${pendingOrder.reference}`, "", itemLines, "",
-    `Subtotal: ${formatPrice(subtotal)}`, "Delivery: Free across India", `Estimated total: ${formatPrice(subtotal)}`,
+    `Subtotal: ${formatPrice(subtotal)}`,
+    `Delivery: ${pendingOrder.quote?.shipping ? formatPrice(pendingOrder.quote.shipping) : "Free"}${pendingOrder.quote?.days ? ` (${pendingOrder.quote.days})` : ""}`,
+    ...(pendingOrder.quote?.discount ? [`Discount (${pendingOrder.quote.coupon}): −${formatPrice(pendingOrder.quote.discount)}`] : []),
+    `Estimated total: ${formatPrice(pendingOrder.quote ? Number(pendingOrder.quote.total) : subtotal)}`,
     `Payment preference: ${pendingOrder.payment}`, "", "Delivery details:",
     `Name: ${pendingOrder.name}`, `Phone / WhatsApp: ${pendingOrder.phone}`,
     `Address: ${pendingOrder.address}, ${pendingOrder.city}, ${pendingOrder.state} ${pendingOrder.pincode}`,
@@ -1324,9 +1365,11 @@ async function payOnline(button) {
   try {
     order.checkout ||= await callShop("create-payment", {
       reference: order.reference,
-      customer: { name: order.name, phone: order.phone, email: order.email, address: order.address, city: order.city, state: order.state, pincode: order.pincode },
+      customer: { name: order.name, phone: order.phone, email: order.email, address: order.address, city: order.city, state: order.state, pincode: order.pincode, coupon: order.coupon || "" },
       items: [...cart.values()].map((line) => ({ id: line.id, size: line.size, color: line.color, quantity: line.quantity }))
     });
+    // Fully covered by a gift card: the order is already confirmed.
+    if (order.checkout.paid) { showOrderSuccess(order.checkout.reference || order.reference, true); return; }
     await loadRazorpay();
     const checkout = order.checkout;
     const razorpay = new window.Razorpay({
