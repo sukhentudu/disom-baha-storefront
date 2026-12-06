@@ -118,9 +118,9 @@ async function fakeRest(context, published = {}, sent = []) {
   await page.fill('#bw-content [data-field="props.text"]', "Inside a *column*");
   await frame.locator(".cms-columns h2 em", { hasText: "column" }).waitFor();
   check(true, "a nested block edits like any other");
-  await page.click('[data-bw-tab="layers"]');
+  await page.evaluate(() => { const ws = document.querySelector("#builder-workspace"); if (ws.classList.contains("wp-left-closed") || ws.dataset.leftMode !== "list") document.querySelector("#wp-listview").click(); });
   check(await page.$$eval("#bw-layers .layer.depth-1", (l) => l.length) === 4, "Layers shows the blocks indented under Columns");
-  await page.click('[data-bw-tab="components"]');
+  await page.evaluate(() => { const ws = document.querySelector("#builder-workspace"); if (ws.classList.contains("wp-left-closed") || ws.dataset.leftMode !== "insert") document.querySelector("#wp-inserter").click(); }); await page.click('[data-bw-tab="components"]');
 
   // ── Grid ──
   await addBlock(page, "grid");

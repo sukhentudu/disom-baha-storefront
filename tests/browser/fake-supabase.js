@@ -239,3 +239,7 @@
     }),
   };
 })();
+
+// The admin opens in Simple mode for real owners; tests of the full tools
+// start with "All tools" unless they chose a mode first (simple-mode.test.js).
+try { if (!localStorage.getItem("disom-admin-mode")) localStorage.setItem("disom-admin-mode", "all"); } catch { /* Not available. */ }
