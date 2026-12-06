@@ -1989,18 +1989,18 @@ const ROADMAP = [
   ["Done", "SEO tools", "Meta titles & descriptions; sitemap rebuilt from the live shop on every update and daily; redirects (with a friendly page-not-found that follows them); structured data for the shop, plants and breadcrumbs; Search Console verification from the admin."],
   ["Done", "Menus & themes", "Dropdown and mega menus in Navigation (items with photos for mega menus); theme library with ready-made colour themes to apply and publish."],
   ["Done", "Shipping, coupons, gift cards, referrals", "Delivery zones and rates by PIN code or state (free over an amount); discount coupons, gift cards with balances and referral codes, all worked out by the database at checkout; abandoned carts with WhatsApp follow-up."],
+  ["Done", "Email marketing", "Newsletters from your Gmail to subscribers only, with a test send, a 450-a-day limit, one-click unsubscribe, campaign history, and abandoned-cart reminder emails."],
+  ["Done", "Payments, webhooks and apps", "Payment Gateways status (Razorpay keys, test or live, webhook, checkout mode); signed webhooks for new orders and status changes; Third-party Apps overview."],
+  ["Done", "AI images and offline app", "AI Image in the Website Builder (saved to the Media Library, 30 a day, needs an OpenAI key in Supabase secrets); the phone app works offline with recently visited pages and offers Install on Android."],
   ["Done", "Newsletter sign-ups", "Newsletter section for builder pages, consent recorded, flood protection, list with CSV export, unsubscribe and remove."],
   // Up next
   // Planned: each is built as a tested update you approve
   // Later: need outside services, payment or tax decisions, or extra cost
   ["Later", "Currency & tax (GST)", "GST on orders and invoices. Waiting for your decision: whether prices include GST, are GST-free, or have GST added at checkout, and the rate."],
   ["Later", "Courier integrations", "Creating shipments and tracking numbers with a courier (for example Shiprocket) from the order screen. Needs a courier account."],
-  ["Later", "Email marketing", "Campaigns and sending newsletters. Needs an email sending service."],
   ["Later", "Roles & permissions", "Staff accounts with limited access (for example orders only). Every admin has full access today; limited roles need changes to every security rule, so they get their own design and approval."],
-  ["Later", "Integrations", "API keys, Webhooks and Third-party apps, if a separate app or service needs them."],
-  ["Later", "AI image", "Create plant images with AI in the Website Builder. Needs a paid image service."],
-  ["Later", "Offline app", "An installable app that also works without internet, with an install prompt on Android."],
   // Not planned
+  ["Not planned", "API keys", "Separate keys for outside apps. The public content API (Integrations & API → API) already serves the website and a future app; write access stays with the admin."],
   ["Not planned", "GraphQL, per-key rate limits, staging environments", "Not needed for one shop; staging and per-key limits need paid Supabase plans. The REST content API covers the website and a future app."]
 ];
 

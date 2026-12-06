@@ -286,3 +286,25 @@ Deno.test("receipts show the delivery charge and any discount", async () => {
   assertEquals(priceLines({ shipping_fee: 0, discount: 0, coupon_code: "" }), ["Delivery: Free"]);
   assertEquals(priceLines({ shipping_fee: 90, discount: 110, coupon_code: "WELCOME10" }), ["Delivery: ₹90", "Discount (WELCOME10): -₹110"]);
 });
+
+Deno.test("campaign emails end with an unsubscribe link", async () => {
+  const { campaignFooter, DAILY_CAMPAIGN_LIMIT } = await import("./handler.ts");
+  const footer = campaignFooter("abc-123");
+  assert(footer.includes("unsubscribe.html?t=abc-123"));
+  assert(DAILY_CAMPAIGN_LIMIT <= 450);
+});
+
+Deno.test("admin routes refuse visitors who are not signed in", async () => {
+  const { handle } = await import("./handler.ts");
+  for (const route of ["admin-health", "send-campaign", "abandoned-email", "ai-image"]) {
+    const response = await handle(new Request(`https://x.supabase.co/functions/v1/shop/${route}`, { method: "POST", body: "{}" }));
+    assertEquals(response.status, 401, route);
+  }
+});
+
+Deno.test("AI image prompts ask for a realistic plant photo without text", async () => {
+  const { aiPrompt } = await import("./handler.ts");
+  const p = aiPrompt("  a monstera   in a woven basket ", "wide");
+  assert(p.includes("a monstera in a woven basket") && p.includes("no text") && p.includes("wide banner"));
+  assert(aiPrompt("x".repeat(900), "square").length < 800);
+});

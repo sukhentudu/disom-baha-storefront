@@ -68,7 +68,7 @@ window.__fakeSupabase.rpcs = {
 
   const soon = await page.$$eval(".sidebar-nav a.nav-soon .nav-label", (l) => l.map((x) => x.textContent.trim()));
   for (const built of ["Customer Groups", "Blog Categories", "FAQs", "Sales Analytics", "Publishing Status", "Scheduled Publishing", "Rollback", "Store Information", "Backup & Restore", "Activity Logs", "Login History"]) check(!soon.includes(built), `${built} is no longer Soon`);
-  check(soon.includes("Roles & Permissions") && soon.includes("Payment Gateways"), "items moved to Later stay marked Soon");
+  check(soon.includes("Roles & Permissions") && soon.includes("Currency & Tax"), "items still on Later stay marked Soon");
 
   // Customers
   await go("customer-groups");

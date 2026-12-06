@@ -845,6 +845,42 @@ function renderStructuredData() {
   }
 }
 
+// Offline support and "Install app" (Android shows the prompt; iPhone uses
+// Share → Add to Home Screen). Not inside the admin's editors or previews.
+function setupAppInstall() {
+  if (window.parent !== window || /[?&](visual-edit|builder|cms-preview|globals-preview)=1/.test(location.search)) return;
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  let prompt = null;
+  const dismissed = () => { try { return localStorage.getItem("disom-install-dismissed") === "1"; } catch { return false; } };
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    prompt = event;
+    if (dismissed() || document.querySelector(".install-banner") || !window.matchMedia("(max-width: 720px)").matches) return;
+    const bar = document.createElement("div");
+    bar.className = "install-banner";
+    bar.setAttribute("role", "region");
+    bar.setAttribute("aria-label", "Install the Disom Baha app");
+    bar.innerHTML = '<img src="assets/brand/apple-touch-icon.png" alt="" width="36" height="36"><span><strong>Get the Disom Baha app</strong><small>Faster, full screen, works offline</small></span><button type="button" class="button button-dark" data-install>Install</button><button type="button" class="install-close" data-install-close aria-label="Not now">×</button>';
+    document.body.append(bar);
+    bar.querySelector("[data-install]").addEventListener("click", async () => { bar.remove(); await prompt?.prompt(); prompt = null; });
+    bar.querySelector("[data-install-close]").addEventListener("click", () => { bar.remove(); try { localStorage.setItem("disom-install-dismissed", "1"); } catch { /* Not available. */ } });
+  });
+  window.addEventListener("appinstalled", () => document.querySelector(".install-banner")?.remove());
+}
+setupAppInstall();
+
+// unsubscribe.html?t=<token>: the link at the bottom of every newsletter.
+async function handleUnsubscribe() {
+  const text = document.querySelector("#unsubscribe-text");
+  if (!text) return;
+  const token = new URLSearchParams(location.search).get("t") || "";
+  if (!/^[0-9a-f-]{36}$/i.test(token) || !supabaseReady) { text.textContent = "This unsubscribe link is not complete. Please use the link from the email, or message us on WhatsApp."; return; }
+  try {
+    const ok = await supabaseRequest("rpc/newsletter_unsubscribe", { method: "POST", body: JSON.stringify({ p_token: token }) });
+    text.textContent = ok ? "You're unsubscribed. You won't get any more newsletters from us. Order emails still arrive as usual." : "We couldn't find that subscription. You may already be unsubscribed.";
+  } catch { text.textContent = "Something went wrong. Please try the link again in a minute, or message us on WhatsApp."; }
+}
+
 // Page not found (404.html): send old addresses on to their new place
 // (Admin → SEO → Redirects). Only addresses on this site are followed.
 async function followRedirect() {
@@ -1688,6 +1724,7 @@ async function startStorefront() {
   renderPageBanners();
   renderStructuredData();
   followRedirect();
+  handleUnsubscribe();
   updateCart();
 }
 

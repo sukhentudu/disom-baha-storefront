@@ -7,13 +7,18 @@
 //   /shop/contact           save a contact-form message and email the owner
 //   /shop/chat-send         a signed-in customer sends a chat message
 //   /shop/chat-reply        an admin replies to a chat (emails the customer)
+//   /shop/admin-health      (admin) which services are set up: payments, email, AI
+//   /shop/send-campaign     (admin) send a newsletter campaign in batches
+//   /shop/abandoned-email   (admin) email a reminder about an unfinished order
+//   /shop/ai-image          (admin) create a plant image with AI (OPENAI_API_KEY)
 //   /shop/notify            send queued order-status emails (called by a
 //                           database cron job every 2 minutes; safe to call
 //                           any time, it only sends what is waiting)
 //
 // Secrets (Supabase → Edge Functions → Secrets; never commit them):
 //   RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET,
-//   GMAIL_USER, GMAIL_APP_PASSWORD, OWNER_EMAIL (optional), SITE_URL (optional)
+//   GMAIL_USER, GMAIL_APP_PASSWORD, OWNER_EMAIL (optional), SITE_URL (optional),
+//   OPENAI_API_KEY (optional, AI images), AI_DAILY_LIMIT (optional, default 30)
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.0";
 
@@ -314,6 +319,130 @@ async function chatReply(req: Request) {
   return json({ message: data.message, emailed });
 }
 
+// ─── Admin-only routes ─────────────────────────────────────────────────────
+
+// The signed-in person must be an admin (checked by the database).
+async function adminClient(req: Request): Promise<SupabaseClient | Response> {
+  const client = asUser(req);
+  if (!client) return fail("Please sign in.", 401);
+  const { data, error } = await client.rpc("is_admin");
+  if (error || data !== true) return fail("Not authorised", 403);
+  return client;
+}
+
+async function adminHealth(req: Request) {
+  const who = await adminClient(req);
+  if (who instanceof Response) return who;
+  const keyId = env("RAZORPAY_KEY_ID");
+  return json({
+    razorpay: paymentsReady(), razorpay_mode: keyId.startsWith("rzp_live_") ? "live" : keyId ? "test" : "",
+    razorpay_webhook: Boolean(env("RAZORPAY_WEBHOOK_SECRET")),
+    email: Boolean(env("GMAIL_USER") && env("GMAIL_APP_PASSWORD")), email_from: env("GMAIL_USER"),
+    ai_images: Boolean(env("OPENAI_API_KEY")),
+  });
+}
+
+// Gmail allows about 500 emails a day; campaigns stop at 450 to leave room
+// for order emails. Each call sends one small batch; the admin page calls
+// again until everyone has it.
+export const DAILY_CAMPAIGN_LIMIT = 450;
+export function campaignFooter(token: string) {
+  return `\n\n--\nYou're receiving this because you signed up for plant news at disombaha.com.\nUnsubscribe: ${siteUrl()}unsubscribe.html?t=${encodeURIComponent(token)}`;
+}
+
+async function sendCampaign(req: Request) {
+  const who = await adminClient(req);
+  if (who instanceof Response) return who;
+  const body = await req.json().catch(() => null);
+  const client = db();
+  const { data: campaign, error } = await client.from("email_campaigns").select("*").eq("id", String(body?.campaign_id ?? "")).maybeSingle();
+  if (error || !campaign) return fail("Campaign not found", 404);
+  if (!env("GMAIL_USER") || !env("GMAIL_APP_PASSWORD")) return fail("Email isn't set up yet (Gmail).", 503);
+  if (body?.test) {
+    await sendMail(ownerEmail(), `[Test] ${campaign.subject}`, campaign.body + campaignFooter("test"));
+    return json({ test: true, to: ownerEmail() });
+  }
+  const today = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  const { count: sentToday } = await client.from("email_sends").select("campaign_id", { count: "exact", head: true }).gte("sent_at", `${today}T00:00:00+05:30`);
+  const dailyLeft = Math.max(0, DAILY_CAMPAIGN_LIMIT - (sentToday ?? 0));
+  const { data: done } = await client.from("email_sends").select("subscriber_id").eq("campaign_id", campaign.id);
+  const already = new Set((done ?? []).map((r: { subscriber_id: string }) => r.subscriber_id));
+  const { data: subs } = await client.from("newsletter_subscribers").select("id, email, unsubscribe_token").eq("status", "subscribed").limit(5000);
+  const waiting = (subs ?? []).filter((s: { id: string }) => !already.has(s.id));
+  const batch = waiting.slice(0, Math.min(20, dailyLeft));
+  if (batch.length && campaign.status === "draft") await client.from("email_campaigns").update({ status: "sending" }).eq("id", campaign.id);
+  let sent = 0;
+  for (const s of batch as { id: string; email: string; unsubscribe_token: string }[]) {
+    try {
+      if (await sendMail(s.email, campaign.subject, campaign.body + campaignFooter(s.unsubscribe_token))) {
+        await client.from("email_sends").insert({ campaign_id: campaign.id, subscriber_id: s.id });
+        sent += 1;
+      }
+    } catch (mailError) {
+      console.error("campaign", campaign.id, (mailError as Error).message);
+    }
+  }
+  const remaining = waiting.length - sent;
+  await client.from("email_campaigns").update({ sent: (campaign.sent || 0) + sent, ...(remaining === 0 ? { status: "sent", sent_at: new Date().toISOString() } : {}) }).eq("id", campaign.id);
+  return json({ sent, remaining, daily_left: dailyLeft - sent });
+}
+
+async function abandonedEmail(req: Request) {
+  const who = await adminClient(req);
+  if (who instanceof Response) return who;
+  const body = await req.json().catch(() => null);
+  const client = db();
+  const { data: order } = await client.from("orders").select("id, reference, customer_name, email, items, subtotal, admin_note, payment_status, status").eq("id", String(body?.order_id ?? "")).maybeSingle();
+  if (!order) return fail("Order not found", 404);
+  if (!order.email) return fail("This order has no email address. Use WhatsApp instead.");
+  if (!(["pending", "failed"].includes(order.payment_status) || (order.payment_status === "unpaid" && order.status === "new"))) return fail("This order was completed.");
+  const first = String(order.customer_name || "").trim().split(/\s+/)[0];
+  await sendMail(order.email, `Your plants are waiting (${order.reference})`, [
+    `Hi${first ? ` ${first}` : ""},`, "", "You started an order with us but it wasn't completed:", "", itemLines(order.items || []), "",
+    `Total: ${rupees(order.subtotal)}`, "", `You can order again any time: ${siteUrl()}shop.html`,
+    "Or just reply to this email and we'll help you finish it.", "", "Disom Baha",
+  ].join("\n"));
+  const note = `Reminder emailed ${new Date().toISOString().slice(0, 10)}`;
+  await client.from("orders").update({ admin_note: order.admin_note ? `${order.admin_note}\n${note}` : note }).eq("id", order.id);
+  return json({ ok: true });
+}
+
+// AI plant images. The admin page saves the result to the media library
+// (resized to WebP there). A daily limit keeps the cost predictable.
+export function aiPrompt(text: string, shape: string) {
+  const subject = String(text || "").replace(/\s+/g, " ").trim().slice(0, 500);
+  const frame = shape === "wide" ? "wide banner composition with space for a headline on one side" : "square product photo, plant centred";
+  return `Realistic, natural-light photograph for an Indian plant shop: ${subject}. ${frame}. Warm ivory and forest-green tones, soft shadows, no text, no logos, no people's faces.`;
+}
+
+async function aiImage(req: Request) {
+  const who = await adminClient(req);
+  if (who instanceof Response) return who;
+  const key = env("OPENAI_API_KEY");
+  if (!key) return fail("AI images aren't set up yet: add OPENAI_API_KEY in Supabase → Edge Functions → Secrets.", 503);
+  const body = await req.json().catch(() => null);
+  const text = String(body?.prompt ?? "").trim();
+  if (text.length < 3) return fail("Describe the image you want.");
+  const shape = body?.shape === "wide" ? "wide" : "square";
+  const client = db();
+  const limit = Math.max(1, Number(env("AI_DAILY_LIMIT")) || 30);
+  const today = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  const { count } = await client.from("cms_audit_log").select("id", { count: "exact", head: true }).eq("action", "ai_image").gte("at", `${today}T00:00:00+05:30`);
+  if ((count ?? 0) >= limit) return fail(`Today's limit of ${limit} AI images is reached. Try again tomorrow.`, 429);
+  const response = await fetch("https://api.openai.com/v1/images/generations", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "gpt-image-1", prompt: aiPrompt(text, shape), size: shape === "wide" ? "1536x1024" : "1024x1024", quality: "medium", n: 1 }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data?.data?.[0]?.b64_json) {
+    console.error("ai-image", response.status, data?.error?.message);
+    return fail(response.status === 400 ? "The AI service couldn't make that image. Try describing it differently." : "The AI service is busy. Try again in a minute.", 502);
+  }
+  await client.from("cms_audit_log").insert({ action: "ai_image", entity: "cms_media", entity_id: "", detail: { prompt: text.slice(0, 200), shape } });
+  return json({ image: data.data[0].b64_json, mime: "image/png", left_today: limit - (count ?? 0) - 1 });
+}
+
 // ─── Order status emails ───────────────────────────────────────────────────
 
 type StatusEmail = {
@@ -394,6 +523,10 @@ export async function handle(req: Request): Promise<Response> {
       case "contact": return await contact(req);
       case "chat-send": return await chatSend(req);
       case "chat-reply": return await chatReply(req);
+      case "admin-health": return await adminHealth(req);
+      case "send-campaign": return await sendCampaign(req);
+      case "abandoned-email": return await abandonedEmail(req);
+      case "ai-image": return await aiImage(req);
       case "notify": return await notify();
       default: return fail("Not found", 404);
     }
