@@ -2,6 +2,16 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-06
+
+### Later roadmap B and C: email, payments, webhooks, apps, AI images, offline app
+- Database (`supabase/upgrade-2026-12-email-webhooks.sql`, applied): newsletter `unsubscribe_token` + `newsletter_unsubscribe()`, `email_campaigns`, `email_sends`, `webhooks` (https only, own secret), `webhook_deliveries`, and an `order_events` trigger that posts signed JSON (no phone, email or address) through pg_net.
+- Shop function (deployed, version 5; also carries round A's receipt lines and ₹0 gift-card orders): admin-only `admin-health`, `send-campaign` (subscribers only, batches of 20, 450 a day, unsubscribe footer), `abandoned-email`, `ai-image` (OpenAI gpt-image-1 with OPENAI_API_KEY, 30 a day).
+- Admin: Email Marketing, Campaigns, Payment Gateways, Webhooks, Third-party Apps; Abandoned Carts email reminders; AI Image in the Website Builder saves to the Media Library (folder ai-images).
+- Website: `unsubscribe.html`; `sw.js` + `offline.html` (pages network-first with offline fallback, assets cached; never the admin or the database); Android install banner.
+- Later now holds only Currency & tax (GST, owner's decision), courier integrations and roles & permissions; API keys are Not planned.
+- Tests: `supabase/tests/email_webhooks_test.sql`, shop function tests (13), `tests/browser/email-webhooks.test.js` (15), mobile-app (18), builder-workspace; all 23 browser suites pass.
+
 ## 2026-12-05
 
 ### Later roadmap A: shipping, coupons, gift cards, referrals, abandoned carts

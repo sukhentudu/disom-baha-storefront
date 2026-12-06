@@ -70,7 +70,12 @@ run -f upgrade-2026-12-platform.sql
 run -f upgrade-2026-12-platform.sql
 run -f upgrade-2026-12-checkout-extras.sql
 run -f upgrade-2026-12-checkout-extras.sql
-for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql tests/returns_test.sql tests/inventory_test.sql tests/platform_test.sql tests/checkout_extras_test.sql; do
+# Order events, as in schema.sql (webhooks fire on them); pgcrypto lives in "extensions" on Supabase.
+run -c "create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions;"
+sed -n '/^create table if not exists public.order_events (/,/^);/p' schema.sql | run
+run -f upgrade-2026-12-email-webhooks.sql
+run -f upgrade-2026-12-email-webhooks.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql tests/returns_test.sql tests/inventory_test.sql tests/platform_test.sql tests/checkout_extras_test.sql tests/email_webhooks_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done
 # Every page the Website Builder can make passes the database's checks.

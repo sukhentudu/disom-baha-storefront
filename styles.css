@@ -1427,3 +1427,11 @@ body.drawer-open { overflow: hidden; }
 @media (max-width: 1000px) { .nav-menu.is-open .nav-dropdown.nav-mega { grid-template-columns: repeat(2, minmax(0, 1fr)); width: auto; } }
 .review-coupon-note { margin: 8px 0 0; font-size: 13px; color: var(--color-primary); }
 .review-coupon-note.is-error { color: var(--color-accent-deep); }
+
+/* "Install app" banner on phones (script.js setupAppInstall). */
+.install-banner { position: fixed; z-index: 19; left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--color-surface); box-shadow: 0 10px 26px color-mix(in srgb, var(--color-text) 16%, transparent); }
+.install-banner img { border-radius: 9px; }
+.install-banner span { display: grid; flex: 1; font-size: 14px; }
+.install-banner small { color: var(--color-text-muted); font-size: 12px; }
+.install-banner .button { padding: 9px 14px; min-height: 0; }
+.install-close { border: 0; background: none; font-size: 22px; color: var(--color-text-muted); cursor: pointer; padding: 4px 6px; }

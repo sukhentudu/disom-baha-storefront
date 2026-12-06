@@ -42,6 +42,13 @@ check(pages.every((f) => fs.readFileSync(path.join(root, f), "utf8").includes('r
   await page.waitForFunction(() => document.querySelector(".cart-drawer").classList.contains("is-open"));
   check(true, "Bag tab opens the bag drawer on the home page");
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "no sideways scrolling on a phone");
+  // Android's install prompt becomes a small banner; Install calls the prompt.
+  await page.goto(`${base}/shop.html`, { waitUntil: "networkidle" });
+  await page.evaluate(() => { const e = new Event("beforeinstallprompt"); e.prompt = () => { window.__installed = true; return Promise.resolve(); }; window.dispatchEvent(e); });
+  await page.waitForSelector(".install-banner");
+  await page.click(".install-banner [data-install]");
+  check(await page.evaluate(() => window.__installed === true) && !(await page.$(".install-banner")), "the install banner offers the app and opens the install prompt");
+  check(fs.existsSync(path.join(root, "sw.js")) && fs.existsSync(path.join(root, "offline.html")), "the offline service worker and offline page exist");
   const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await desktop.goto(`${base}/index.html`, { waitUntil: "networkidle" });
   check(await desktop.$eval(".app-tabbar", (b) => getComputedStyle(b).display === "none"), "no tab bar on desktop");

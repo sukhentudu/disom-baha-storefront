@@ -154,7 +154,7 @@
   // ─── Abandoned Carts ───────────────────────────────────────────────────────
   async function loadAbandoned() {
     const since = new Date(Date.now() - 30 * 86400000).toISOString();
-    const orders = await run(db.from("orders").select("id,reference,customer_name,phone,email,items,subtotal,status,payment_status,payment_preference,created_at,reserved_until").gte("created_at", since).order("created_at", { ascending: false }).limit(2000)) || [];
+    const orders = await run(db.from("orders").select("id,reference,customer_name,phone,email,items,subtotal,status,payment_status,payment_preference,created_at,reserved_until,admin_note").gte("created_at", since).order("created_at", { ascending: false }).limit(2000)) || [];
     const now = Date.now();
     const list = orders.filter((o) => (["pending", "failed"].includes(o.payment_status) && now - new Date(o.created_at) > 30 * 60000)
       || (o.payment_status === "unpaid" && o.status === "new" && o.reserved_until && new Date(o.reserved_until) < now));
@@ -164,10 +164,14 @@
     $("#abandoned-table").innerHTML = `<thead><tr><th>When</th><th>Customer</th><th>Plants</th><th class="num">Value</th><th>Type</th><th>Follow up</th></tr></thead><tbody>${list.length ? list.map((o) => {
       const plants = (o.items || []).map((l) => `${l.quantity} × ${l.name}`).join(", ");
       const msg = `Hi ${o.customer_name}, this is Disom Baha. We noticed your order ${o.reference} (${plants}) wasn't completed. Would you like us to keep these plants for you?`;
-      return `<tr><td>${dateTime(o.created_at)}</td><td>${esc(o.customer_name)}<span class="cell-sub">${esc(o.phone)}</span></td><td>${esc(plants)}</td><td class="num">${inr(o.subtotal)}</td><td>${o.payment_status === "unpaid" ? "WhatsApp request" : o.payment_status === "failed" ? "Payment failed" : "Checkout not finished"}</td><td class="row-actions"><a class="btn btn-small" href="${esc(whatsappLink(o.phone, msg))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>${o.email ? `<a class="btn btn-small" href="mailto:${encodeURIComponent(o.email)}?subject=${encodeURIComponent(`Your Disom Baha order ${o.reference}`)}&body=${encodeURIComponent(msg)}">Email</a>` : ""}</td></tr>`;
+      return `<tr><td>${dateTime(o.created_at)}</td><td>${esc(o.customer_name)}<span class="cell-sub">${esc(o.phone)}</span></td><td>${esc(plants)}</td><td class="num">${inr(o.subtotal)}</td><td>${o.payment_status === "unpaid" ? "WhatsApp request" : o.payment_status === "failed" ? "Payment failed" : "Checkout not finished"}</td><td class="row-actions"><a class="btn btn-small" href="${esc(whatsappLink(o.phone, msg))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>${o.email ? `<button class="btn btn-small" type="button" data-abandoned-email="${esc(o.id)}">${/Reminder emailed/.test(o.admin_note || "") ? "Email again" : "Email reminder"}</button>` : ""}</td></tr>`;
     }).join("") : emptyRow(6, "No abandoned carts in the last 30 days.")}</tbody>`;
   }
 
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-abandoned-email]");
+    if (b) withBusy(b, async () => { await window.disomShop("abandoned-email", { order_id: b.dataset.abandonedEmail }); toast("Reminder emailed from your Gmail."); await loadAbandoned(); });
+  });
   Object.assign(sections, { shipping: loadZones, coupons: loadCoupons, "gift-cards": loadCoupons, referrals: loadCoupons, "abandoned-carts": loadAbandoned });
   setupZones();
   setupCoupons();

@@ -82,7 +82,10 @@ async function fakeRest(context, published = {}, sent = []) {
   check((await tabs("left")).join() === "Blocks,Sections,Templates,Layers,Saved", "left panel: Blocks, Sections, Templates, Layers, Saved");
   check((await tabs("right")).join() === "Content,Design,Layout,Responsive,Advanced", "right panel: Content, Design, Layout, Responsive, Advanced");
   check(await page.isVisible("#bw-page-switch") && await page.isVisible("#bw-page-settings"), "top bar has the page selector and page settings");
-  check(await page.isVisible(".bw-ai-card .soon-chip"), "AI Image is shown as Soon (not built yet)");
+  await page.click("#bw-ai-open");
+  await page.waitForSelector("#ai-dialog[open]");
+  check(/set up yet|saved in the Media Library/.test(await page.textContent("#ai-note")), "AI Image opens its dialog and says whether it is set up");
+  await page.click("#ai-dialog [data-ai-close] >> nth=0");
   await frame.locator(".cms-node").first().click();
   await frame.locator(".ve-toolbar.is-builder").waitFor();
   const sectionCount = (await types()).length;

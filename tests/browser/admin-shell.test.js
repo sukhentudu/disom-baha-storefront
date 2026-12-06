@@ -25,6 +25,8 @@ async function openSignedIn(context) {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("dialog", (d) => d.accept());
+  // The shop server function (payments, email, AI status) is answered here.
+  await page.route(/functions\/v1\/shop\//, (route) => route.fulfill({ contentType: "application/json", body: "{}" }));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/, (route) => route.fulfill({ contentType: "text/javascript", body: fake }));
   await page.route(/\/admin\/(index\.html)?(\?.*)?$/, async (route) => {
     const response = await route.fetch();
@@ -68,7 +70,7 @@ async function openSignedIn(context) {
 
   // Every screen opens through the menu, with the right page name and no errors.
   const targets = await page.$$eval(".sidebar-nav a[data-nav]", (els) => els.map((e) => ({ nav: e.dataset.nav, label: e.querySelector(".nav-label").textContent.trim() })));
-  check(targets.length === 73, "73 working screens in the menu (19 existing + API + Roadmap + Categories + Collections + Website Builder + Visual Editor + Media Library + Navigation + Theme Settings + Newsletter + Pending, Processing, Shipped, Delivered Orders + Returns & Refunds + Payments + Product Variants, Inventory, Stock Adjustments, Suppliers, Inventory Reports + 23 platform screens + 5 SEO screens + 5 checkout screens)");
+  check(targets.length === 78, "78 working screens in the menu (19 existing + API + Roadmap + Categories + Collections + Website Builder + Visual Editor + Media Library + Navigation + Theme Settings + Newsletter + Pending, Processing, Shipped, Delivered Orders + Returns & Refunds + Payments + Product Variants, Inventory, Stock Adjustments, Suppliers, Inventory Reports + 23 platform screens + 5 SEO screens + 5 checkout screens + 5 email & integration screens)");
   for (const t of targets) {
     await page.evaluate((nav) => { const link = document.querySelector(`.sidebar-nav a[data-nav="${nav}"]`); const g = link.closest("details"); if (g) g.open = true; link.click(); }, t.nav);
     // Some menu items open another screen under their own name (the order lists, Plant Care Guides, …).
