@@ -99,9 +99,9 @@ async function fakeRest(context, published = {}) {
   });
   await page.waitForFunction(() => window.cmsBuilder.state.doc.sections.length === 7);
   check((await page.evaluate(() => window.cmsBuilder.state.doc.sections[0].type)) === "spacer", "dragging a section onto the top of the page puts it first");
-  await page.fill("#bw-search", "faq");
+  await page.evaluate(() => { const ws = document.querySelector("#builder-workspace"); if (ws.classList.contains("wp-left-closed") || ws.dataset.leftMode !== "insert") document.querySelector("#wp-inserter").click(); }); await page.fill("#bw-search", "faq");
   check((await page.$$eval(".bw-left [data-component]", (l) => l.map((x) => x.dataset.component))).join() === "faq", "the library search filters sections");
-  await page.fill("#bw-search", "");
+  await page.evaluate(() => { const ws = document.querySelector("#builder-workspace"); if (ws.classList.contains("wp-left-closed") || ws.dataset.leftMode !== "insert") document.querySelector("#wp-inserter").click(); }); await page.fill("#bw-search", "");
 
   // ── Select on the canvas, edit in the property panel ──
   await frame.locator("section.cms-hero").click({ position: { x: 5, y: 5 } });
@@ -136,7 +136,7 @@ async function fakeRest(context, published = {}) {
   // ── Layers: move, duplicate, hide, delete ──
   const ids = () => page.evaluate(() => window.cmsBuilder.state.doc.sections.map((n) => n.type));
   const before = await ids();
-  await page.click('[data-bw-tab="layers"]');
+  await page.evaluate(() => { const ws = document.querySelector("#builder-workspace"); if (ws.classList.contains("wp-left-closed") || ws.dataset.leftMode !== "list") document.querySelector("#wp-listview").click(); });
   await page.click('#bw-layers .layer:nth-child(2) [data-layer-act="up"]');
   const moved = await ids();
   check(moved[0] === before[1] && moved[1] === before[0], "Layers ↑ moves a section up");
@@ -179,7 +179,7 @@ async function fakeRest(context, published = {}) {
   // Saved sections.
   await frame.locator("section.cms-hero").click({ position: { x: 5, y: 5 } });
   await page.click("#bw-save-section");
-  await page.click('.bw-left [data-bw-tab="saved"]');
+  await page.evaluate(() => { const ws = document.querySelector("#builder-workspace"); if (ws.classList.contains("wp-left-closed") || ws.dataset.leftMode !== "insert") document.querySelector("#wp-inserter").click(); }); await page.click('.bw-left [data-bw-tab="saved"]');
   await page.waitForSelector('#bw-saved [data-saved]');
   check((await tables()).cms_sections[0].name === "Green banner", "a section can be saved for reuse");
   await page.click("#bw-saved [data-saved]");

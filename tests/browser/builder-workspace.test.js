@@ -79,10 +79,10 @@ async function fakeRest(context, published = {}, sent = []) {
 
   // ── Layout of the workspace ──
   const tabs = async (side) => page.$$eval(`#builder-workspace .bw-${side} > .bw-tabs [data-bw-tab]`, (l) => l.map((x) => x.textContent.trim()));
-  check((await tabs("left")).join() === "Blocks,Sections,Templates,Layers,Saved", "left panel: Blocks, Sections, Templates, Layers, Saved");
-  check((await tabs("right")).join() === "Content,Design,Layout,Responsive,Advanced", "right panel: Content, Design, Layout, Responsive, Advanced");
+  check((await tabs("left")).join() === "Blocks,Patterns,Page layouts,Layers,My patterns", "inserter: Blocks, Patterns, Page layouts, My patterns (Layers is List view)");
+  check((await tabs("right")).join() === "Block,Style,Layout,Responsive,Advanced", "settings panel: Block, Style, Layout, Responsive, Advanced");
   check(await page.isVisible("#bw-page-switch") && await page.isVisible("#bw-page-settings"), "top bar has the page selector and page settings");
-  await page.click("#bw-ai-open");
+  await page.evaluate(() => { const ws = document.querySelector("#builder-workspace"); if (ws.classList.contains("wp-left-closed") || ws.dataset.leftMode !== "insert") document.querySelector("#wp-inserter").click(); }); await page.click("#bw-ai-open");
   await page.waitForSelector("#ai-dialog[open]");
   check(/set up yet|saved in the Media Library/.test(await page.textContent("#ai-note")), "AI Image opens its dialog and says whether it is set up");
   await page.click("#ai-dialog [data-ai-close] >> nth=0");
@@ -124,7 +124,7 @@ async function fakeRest(context, published = {}, sent = []) {
   await frame.locator("section#gifts").waitFor();
   check(true, "a link anchor becomes the section's id on the page");
   await page.check('#bw-advanced [data-node-flag="locked"]');
-  await page.click('[data-bw-tab="layers"]');
+  await page.evaluate(() => { const ws = document.querySelector("#builder-workspace"); if (ws.classList.contains("wp-left-closed") || ws.dataset.leftMode !== "list") document.querySelector("#wp-listview").click(); });
   const before = (await types()).length;
   await page.click('#bw-layers .layer:nth-child(1) [data-layer-act="delete"]');
   check((await types()).length === before, "a locked section can't be deleted");
@@ -144,7 +144,7 @@ async function fakeRest(context, published = {}, sent = []) {
   check(await page.isHidden("#bw-insert-note"), "the insertion note clears afterwards");
 
   // ── Templates ──
-  await page.click('.bw-left [data-bw-tab="templates"]');
+  await page.evaluate(() => { const ws = document.querySelector("#builder-workspace"); if (ws.classList.contains("wp-left-closed") || ws.dataset.leftMode !== "insert") document.querySelector("#wp-inserter").click(); }); await page.click('.bw-left [data-bw-tab="templates"]');
   check(await page.$$eval("#bw-templates .tpl-row", (l) => l.length) >= 4, "built-in templates are listed");
   const count = (await types()).length;
   await page.click('#bw-templates [data-template="faq"][data-mode="add"]');
@@ -177,6 +177,36 @@ async function fakeRest(context, published = {}, sent = []) {
   await page.waitForFunction(() => document.querySelector("#bw-title").value === "Gift guide");
   check((await doc()).seo?.title === "Plant gifts", "the page selector opens another page");
   if (shots) await page.screenshot({ path: `${shots}/workspace.png` });
+
+  // ── WordPress-style editing ──
+  check(await page.isHidden(".sidebar") && await page.isHidden(".topbar") && await page.isVisible("#wp-inserter"), "the builder opens full screen with its own top bar");
+  await page.click("#wp-listview");
+  check(await page.isVisible("#bw-layers") && await page.isHidden(".bw-left > .bw-tabs"), "List view shows the page's blocks");
+  await page.click("#wp-listview");
+  check(await page.isHidden(".bw-left"), "List view closes again");
+  await page.click("#wp-inserter");
+  check(await page.isVisible("#bw-library-blocks") && await page.isHidden('.bw-left [data-bw-tab="layers"]'), "+ opens the block inserter");
+  await page.click("#wp-inserter");
+  await frame.locator(".cms-node").first().click();
+  await page.waitForFunction(() => document.querySelector("#builder-workspace").classList.contains("wp-has-block"));
+  await page.click("#wp-settings");
+  check(await page.isHidden(".bw-right"), "the settings panel can be closed");
+  await page.click("#wp-settings");
+  const blocksBefore = (await types()).length;
+  await page.locator("#wp-settings").focus();
+  await page.keyboard.press("Control+c");
+  await page.keyboard.press("Control+v");
+  await page.waitForFunction((n) => window.cmsBuilder.state.doc.sections.length === n + 1, blocksBefore);
+  check(true, "Ctrl+C / Ctrl+V copies and pastes a block");
+  await page.keyboard.press("Control+Shift+D");
+  await page.waitForFunction((n) => window.cmsBuilder.state.doc.sections.length === n + 2, blocksBefore);
+  check(true, "Ctrl+Shift+D duplicates a block");
+  await page.keyboard.press("Control+s");
+  await page.waitForFunction(() => /Draft saved|Saved/.test(document.querySelector("#bw-save-state").textContent));
+  check(true, "Ctrl+S saves the draft");
+  await page.click("#bw-back");
+  await page.waitForSelector("#builder-list:not([hidden])");
+  check(await page.isVisible(".sidebar"), "leaving the editor brings back the admin menu");
 
   check(errors.length === 0, `no script errors${errors.length ? `: ${[...new Set(errors)].join(" | ")}` : ""}`);
   await browser.close();

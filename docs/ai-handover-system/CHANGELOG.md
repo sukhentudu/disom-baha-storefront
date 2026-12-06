@@ -4,6 +4,11 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-06
 
+### Simple admin and a WordPress-style editor
+- Admin opens in Simple mode (`admin/simple-mode.js`): a short menu (Home, Orders, Plants, Stock, Edit website, Banners, Messages, Discounts, Settings), a "what needs doing" home with big task buttons, and "Show all tools" / "Simple menu" to switch (remembered per browser).
+- Website Builder (`admin/builder-wp.js`) works like the WordPress block editor: full screen with a back arrow, "+" block inserter (Blocks / Patterns / Page layouts / My patterns), List view, settings panel (Block / Style) that opens when a block is picked, "Save draft" and Publish; shortcuts `/` (insert), Ctrl+S (save), Ctrl+C / Ctrl+V (copy and paste a block), Ctrl+Shift+D (duplicate), also from inside the page canvas (`shared/cms-page.js`).
+- Tests: `tests/browser/simple-mode.test.js` (9), builder-workspace (35); all 24 browser suites pass.
+
 ### Later roadmap B and C: email, payments, webhooks, apps, AI images, offline app
 - Database (`supabase/upgrade-2026-12-email-webhooks.sql`, applied): newsletter `unsubscribe_token` + `newsletter_unsubscribe()`, `email_campaigns`, `email_sends`, `webhooks` (https only, own secret), `webhook_deliveries`, and an `order_events` trigger that posts signed JSON (no phone, email or address) through pg_net.
 - Shop function (deployed, version 5; also carries round A's receipt lines and ₹0 gift-card orders): admin-only `admin-health`, `send-campaign` (subscribers only, batches of 20, 450 a day, unsubscribe footer), `abandoned-email`, `ai-image` (OpenAI gpt-image-1 with OPENAI_API_KEY, 30 a day).

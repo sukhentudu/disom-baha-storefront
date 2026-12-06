@@ -49,7 +49,7 @@ async function openSignedIn(context) {
   const { page, errors } = await openSignedIn(desktop);
 
   // Sidebar: flat list with icons and expandable groups, like the design reference.
-  const top = await page.$$eval(".sidebar-nav > a .nav-label, .sidebar-nav > details > summary .nav-label", (els) => els.map((e) => e.textContent.trim()));
+  const top = await page.$$eval(".sidebar-nav:not(.simple-nav) > a .nav-label, .sidebar-nav:not(.simple-nav) > details > summary .nav-label", (els) => els.map((e) => e.textContent.trim()));
   check(["Dashboard", "Website", "Products", "Sales & Orders", "Customers", "Marketing", "Content & Blog", "Customer Support", "Analytics & Reports", "SEO", "Integrations & API", "Users & Permissions", "Publish Manager", "System Settings"].join() === top.join(), `sidebar has the grouped menu (${top.join(", ")})`);
   check(await page.$$eval(".sidebar-nav svg.icon", (els) => els.length) >= 17, "menu items have icons");
   check(await page.isVisible("a.btn-live"), "View live storefront link is in the sidebar");
@@ -69,7 +69,7 @@ async function openSignedIn(context) {
   if (shots) await page.screenshot({ path: `${shots}/dashboard.png`, fullPage: true });
 
   // Every screen opens through the menu, with the right page name and no errors.
-  const targets = await page.$$eval(".sidebar-nav a[data-nav]", (els) => els.map((e) => ({ nav: e.dataset.nav, label: e.querySelector(".nav-label").textContent.trim() })));
+  const targets = await page.$$eval(".sidebar-nav:not(.simple-nav) a[data-nav]", (els) => els.map((e) => ({ nav: e.dataset.nav, label: e.querySelector(".nav-label").textContent.trim() })));
   check(targets.length === 78, "78 working screens in the menu (19 existing + API + Roadmap + Categories + Collections + Website Builder + Visual Editor + Media Library + Navigation + Theme Settings + Newsletter + Pending, Processing, Shipped, Delivered Orders + Returns & Refunds + Payments + Product Variants, Inventory, Stock Adjustments, Suppliers, Inventory Reports + 23 platform screens + 5 SEO screens + 5 checkout screens + 5 email & integration screens)");
   for (const t of targets) {
     await page.evaluate((nav) => { const link = document.querySelector(`.sidebar-nav a[data-nav="${nav}"]`); const g = link.closest("details"); if (g) g.open = true; link.click(); }, t.nav);

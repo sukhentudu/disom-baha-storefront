@@ -392,6 +392,13 @@
       if (event.target.isContentEditable) return;
       if ((event.ctrlKey || event.metaKey) && ["z", "y"].includes(event.key.toLowerCase())) { event.preventDefault(); post({ type: "key", key: event.key.toLowerCase(), shift: event.shiftKey }); }
       if ((event.key === "Delete" || event.key === "Backspace") && selected) post({ type: "key", key: "delete" });
+      // WordPress-style shortcuts, handled by the builder (admin/builder-wp.js).
+      const mod = event.ctrlKey || event.metaKey;
+      const k = event.key.toLowerCase();
+      if ((mod && ["s", "c", "v"].includes(k) && !event.shiftKey) || (mod && event.shiftKey && k === "d") || (!mod && event.key === "/")) {
+        event.preventDefault();
+        post({ type: "key", key: k, mod, shift: event.shiftKey });
+      }
     });
     post({ type: "ready" });
   }
