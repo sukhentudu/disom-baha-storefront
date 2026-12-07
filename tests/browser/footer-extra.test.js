@@ -40,12 +40,12 @@ async function open(browser, settings, file = "index.html") {
   const width = await page.$eval(".g-stars", (s) => s.style.getPropertyValue("--rating"));
   check(width === "82.0%", "the stars are filled to the rating");
   const help = await page.$$eval(".footer-help a", (l) => l.map((a) => a.getAttribute("href")));
-  check(help.join() === "about.html,contact.html,help.html,track.html,shipping.html,policies.html#returns,refunds.html,policies.html,privacy.html,terms.html", "the Help column links to about, policies, tracking, shipping, returns, refunds, privacy, terms, help and contact");
+  check(help.join() === "about.html,shop.html,journal.html,contact.html,credits.html,help.html,track.html,shipping.html,policies.html#returns,refunds.html,policies.html,privacy.html,terms.html", "the Help column links to about, policies, tracking, shipping, returns, refunds, privacy, terms, help and contact");
   check(await page.$$eval(".footer-help .footer-col h2", (h) => h.map((x) => x.textContent).join()) === "Company,Help,Shipping & Returns,Legal", "the links sit in four labelled columns");
-  check(await page.$$eval(".site-footer .footer-links a", (l) => l.length) >= 6 && await page.$(".site-footer > small"), "the existing footer links and copyright stay");
+  check(await page.$eval(".site-footer > .footer-links", (l) => getComputedStyle(l).display) === "none" && await page.$(".footer-brand-col .brand-logo") && await page.$(".footer-brand-col .footer-contact") && await page.$(".site-footer > small"), "one layout: logo and contacts in the first column, the old link row folded in, copyright kept");
   check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   const empty = await open(browser, [], "shop.html");
-  check(!(await empty.page.$(".google-badge")) && !(await empty.page.$(".footer-line")) && (await empty.page.$$(".footer-help a")).length === 10, "with nothing set only the Help column shows (no made-up rating)");
+  check(!(await empty.page.$(".google-badge")) && !(await empty.page.$(".footer-line")) && (await empty.page.$$(".footer-help a")).length === 13, "with nothing set only the Help column shows (no made-up rating)");
   const bad = await open(browser, [{ key: "google_rating", value: "4.5" }]);
   check(!(await bad.page.$(".google-badge")), "the badge needs a review count too");
   check(await (await open(browser, [], "policies.html")).page.$("#returns"), "Return Policy has its own anchor");
