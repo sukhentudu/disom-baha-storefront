@@ -4,6 +4,10 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Refund & Cancellation Policy page
+- New `refunds.html` (free cancellation before dispatch, shop cancellations refunded in full, 7-day damaged-plant replacement or refund, what is not refundable, refunds to the original method started within 2 working days, coupons and gift cards). Linked from the footer Help column and the sitemap. Owner should review the timelines.
+- Tests: footer-extra (12).
+
 ### Terms & Conditions page
 - New `terms.html` (orders confirmed before acceptance, living plants vary, prices and Razorpay, codes, delivery, 7-day replacement, cancellation before dispatch, reviews, site content, liability within the Consumer Protection Act 2019, Indian law). Linked from the footer Help column and the sitemap. Owner should review the wording.
 - Tests: footer-extra (11).
