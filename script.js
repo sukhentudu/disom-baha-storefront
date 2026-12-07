@@ -1608,9 +1608,19 @@ function renderFooterExtra() {
         ? `<a class="google-badge" href="${escapeHtml(reviewsUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${rating.toFixed(1)} out of 5 on Google">${inner}</a>`
         : `<div class="google-badge" aria-label="${rating.toFixed(1)} out of 5 on Google">${inner}</div>`;
     }
-    box.innerHTML = `<div class="footer-info">${info}</div><nav class="footer-help" aria-label="Help"><h2>Help</h2><a href="policies.html">Store Policies</a><a href="track.html">Track your Order</a><a href="shipping.html">Shipping Policy</a><a href="policies.html#returns">Return Policy</a><a href="refunds.html">Refund &amp; Cancellation</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="help.html">Help &amp; FAQ</a></nav>`;
+    box.innerHTML = `<div class="footer-info">${info}</div><nav class="footer-help" aria-label="Help"><h2>Help</h2><a href="policies.html">Store Policies</a><a href="track.html">Track your Order</a><a href="shipping.html">Shipping Policy</a><a href="policies.html#returns">Return Policy</a><a href="refunds.html">Refund &amp; Cancellation</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="help.html">Help &amp; FAQ</a><a href="contact.html">Contact Us</a></nav>`;
     const small = footer.querySelector(":scope > small");
     footer.insertBefore(box, small);
+    const details = document.querySelector("[data-contact-details]");
+    if (details && !details.dataset.done && (info.includes("footer-line") || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text("contact_email")))) {
+      details.dataset.done = "1";
+      const email = text("contact_email");
+      details.querySelector(".contact-details").innerHTML = box.querySelectorAll(".footer-line").length ? [...box.querySelectorAll(".footer-line")].map((l) => l.outerHTML).join("") : "";
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) details.querySelector(".contact-details").insertAdjacentHTML("beforeend", `<p class="footer-line"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></span></p>`);
+      details.hidden = false;
+      const n = document.querySelector("[data-contact-number]");
+      if (n) n.textContent = "03";
+    }
     box.querySelector(".g-stars")?.style.setProperty("--rating", `${(rating / 5 * 100).toFixed(1)}%`);
   });
 }

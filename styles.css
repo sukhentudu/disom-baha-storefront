@@ -1453,3 +1453,7 @@ body.drawer-open { overflow: hidden; }
 .footer-help a { color: var(--palette-green-83-3); font-size: 13px; text-decoration: none; }
 .footer-help a:hover { color: var(--color-footer-text); }
 .policy-card ul { padding-left: 18px; }
+.contact-details { display: grid; gap: 12px; }
+.contact-details .footer-line { color: var(--color-text); }
+.contact-details .footer-line a { color: var(--color-text); }
+.contact-page .contact-section { padding-left: 0; padding-right: 0; }
