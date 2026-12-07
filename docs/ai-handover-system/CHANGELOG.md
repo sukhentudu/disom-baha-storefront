@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Footer links in four columns
+- Footer links are now four columns: Company (About Us, Contact Us), Help (Help & FAQ, Track your Order), Shipping & Returns (Shipping, Return, Refund & Cancellation), Legal (Store Policies, Privacy, Terms); 2 × 2 on tablets and phones. Tests: footer-extra (16).
+
 ### Footer links in two columns
 - The footer Help list is now two columns, "Help" (About Us, Track your Order, Help & FAQ, Contact Us) and "Policies" (Store, Shipping, Return, Refund & Cancellation, Privacy, Terms), with small accent-underlined headings and a hover nudge; left-aligned on phones.
 
