@@ -4,6 +4,11 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Staff roles (Packer, Support)
+- Database (`supabase/upgrade-2026-12-staff-roles.sql`, applied): `staff_users` (packer / support), `has_staff_role()` (same two-step login rule as `is_admin()`), `my_admin_role()`, `add_staff_by_email()`. `is_admin()` and all owner rules are unchanged; staff get only extra rules: packers read orders, edit tracking/notes and may set Confirmed/Shipped/Delivered through `set_order_status` (never cancel or delete); support reads orders, handles messages, chat (including `admin_chat_reply`) and reviews. Only the first guard line of those two functions was widened.
+- Admin (`admin/staff-roles.js`): sign-in uses `my_admin_role()`; staff see only their screens (packer: Orders, Inventory; support: Messages, Chat, Reviews, Orders read-only) and land on the first; Team screen adds and removes staff.
+- Tests: `supabase/tests/staff_roles_test.sql`, `tests/browser/staff-roles.test.js` (9); all 29 browser suites pass.
+
 ### Courier tracking links, Google Shopping feed, new-order alerts, daily summary
 - `shared/courier.js`: the order's "Courier / tracking" text (e.g. "Delhivery: 1234567890") becomes a tracking link on the tracking page and in the Dispatched WhatsApp message (Delhivery, Shiprocket, Blue Dart direct; any other number via 17TRACK). No courier API account needed.
 - `scripts/build-seo.js` also writes `google-feed.xml` (Google Merchant Center product feed) at each deploy and daily; demo products and products without a photo are left out.

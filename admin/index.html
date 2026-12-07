@@ -36,6 +36,7 @@
   <script src="../shared/courier.js" defer></script>
   <script src="order-print.js" defer></script>
   <script src="order-alerts.js" defer></script>
+  <script src="staff-roles.js" defer></script>
   <script src="stock-alerts.js" defer></script>
   <script src="simple-mode.js" defer></script>
   <script src="builder-wp.js" defer></script>
@@ -864,6 +865,11 @@
         <div class="card"><h2>Admins</h2><div id="team-list"></div>
           <form class="inline-form" id="team-add"><input name="email" type="email" placeholder="Email of an existing Supabase user" required aria-label="Admin email"><button class="btn btn-primary" type="submit">Add admin</button></form>
           <p class="hint">First create the person's login in Supabase → Authentication → Users → Add user, then add their email here.</p>
+        </div>
+        <div class="card"><h2>Staff (limited access)</h2>
+          <p class="hint"><strong>Packer:</strong> orders, packing slips, labels, tracking, and marking orders Confirmed, Shipped or Delivered (cannot cancel, delete or see money settings). <strong>Support:</strong> messages, chat, reviews, and orders to look up (read-only). Owners above have full access.</p>
+          <div id="staff-list"></div>
+          <form class="inline-form" id="staff-add"><input name="email" type="email" placeholder="Email of an existing Supabase user" required aria-label="Staff email"><select name="role" aria-label="Role"><option value="packer">Packer</option><option value="support">Support</option></select><button class="btn btn-primary" type="submit">Add staff</button></form>
         </div>
         <p class="hint">To change your password or turn on two-step login, open <a href="#security">Security &amp; Profile</a>.</p>
       </section>
