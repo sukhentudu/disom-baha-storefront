@@ -1457,3 +1457,26 @@ body.drawer-open { overflow: hidden; }
 .contact-details .footer-line { color: var(--color-text); }
 .contact-details .footer-line a { color: var(--color-text); }
 .contact-page .contact-section { padding-left: 0; padding-right: 0; }
+
+/* Review photos, Goes well with, back-in-stock form */
+.review-photos { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.review-photos img { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; display: block; }
+.pairs-section { padding: 10px 8% 40px; }
+.pairs-section h2 { margin: 0 0 16px; font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 2.6vw, 32px); }
+.pairs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.pair-card { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+.pair-card img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; display: block; }
+.pair-card div { display: grid; gap: 2px; font-size: 13px; }
+.pair-card div a { color: var(--color-text); text-decoration: none; font-weight: 600; }
+.pair-card span { color: var(--color-text-muted); font-size: 12px; }
+.pair-add { border: 1px solid var(--color-text); background: transparent; color: var(--color-text); border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.pair-add:hover { background: var(--color-text); color: var(--color-surface); }
+.cart-suggest { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.cart-suggest h3 { margin: 0; font-size: 13px; }
+.cart-suggest .pair-card { grid-template-columns: 48px 1fr auto; padding: 8px; }
+.cart-suggest .pair-card img { width: 48px; height: 48px; }
+.stock-alert { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; }
+.stock-alert label { font-weight: 600; }
+.stock-alert div { display: flex; gap: 8px; flex-wrap: wrap; }
+.stock-alert input { flex: 1 1 200px; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font: inherit; }
+.stock-alert-status { margin: 0; color: var(--color-text-muted); }

@@ -848,6 +848,7 @@ function openProduct(id) {
   const known = window.catalogAdmin?.categoryChoices() || KNOWN_CATEGORIES.map((slug) => ({ slug, label: slug.replaceAll("-", " ") }));
   const extra = (p.categories || []).filter((c) => !known.some((k) => k.slug === c)).map((slug) => ({ slug, label: slug.replaceAll("-", " ") }));
   $("#product-categories").innerHTML = `<legend>Categories <small><a href="#categories" data-close>Manage categories</a></small></legend>${[...known, ...extra].map((c) => `<label class="check"><input type="checkbox" name="category" value="${esc(c.slug)}"${(p.categories || []).includes(c.slug) ? " checked" : ""}> ${esc(c.label)}</label>`).join("")}`;
+  $("#product-pairs").innerHTML = `<legend>Goes well with <small>Shown on this plant's page and in the bag, e.g. pots, soil. Leave empty to suggest plants from the same category.</small></legend>${state.products.filter((o) => o.id !== p.id).map((o) => `<label class="check"><input type="checkbox" name="pair" value="${esc(o.id)}"${(p.pairs_with || []).includes(o.id) ? " checked" : ""}> ${esc(o.name)}</label>`).join("") || '<p class="hint">Add more products to pair them.</p>'}`;
   window.catalogAdmin?.loadPhotos(editingProduct ? editingProduct.id : null);
   $("#product-delete").hidden = !editingProduct;
   $(".form-status", form).textContent = "";
@@ -912,6 +913,7 @@ function setupProducts() {
         height: form.height.value.trim(), pot_diameter: form.pot_diameter.value.trim(), includes: form.includes.value.trim(),
         size_options: sizeOptions, pot_colors: form.pot_colors.value.split(",").map((c) => c.trim()).filter(Boolean),
         categories: $$('input[name="category"]:checked', form).map((input) => input.value),
+        pairs_with: $$('input[name="pair"]:checked', form).map((input) => input.value),
         description: form.description.value.trim(), review: form.review.value.trim(), review_by: form.review_by.value.trim(),
         sort_order: Math.round(Number(form.sort_order.value)) || 0, status: form.status.value, is_active: form.status.value === "active", is_demo: form.is_demo.checked,
         sku: form.sku.value.trim() || null, compare_at_price: form.compare_at_price.value === "" ? null : Math.round(Number(form.compare_at_price.value)),
@@ -1044,7 +1046,7 @@ function setupMessages() {
 
 async function loadReviews() {
   const filter = $("#reviews-status").value;
-  let query = db.from("reviews").select("id, product_id, author_name, city, rating, body, status, created_at, orders(reference)")
+  let query = db.from("reviews").select("id, product_id, author_name, city, rating, body, photos, status, created_at, orders(reference)")
     .order("created_at", { ascending: false }).limit(500);
   if (filter) query = query.eq("status", filter);
   const reviews = await run(query);
@@ -1052,7 +1054,7 @@ async function loadReviews() {
   const productName = (id) => state.products.find((p) => p.id === id)?.name || id;
   $("#reviews-list").innerHTML = reviews.length ? reviews.map((r) => `<article class="message${r.status === "pending" ? " is-new" : ""}">
       <div class="message-head"><span><strong>${esc(productName(r.product_id))}</strong> · <span aria-label="${r.rating} out of 5">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span></span><span class="muted">${dateTime(r.created_at)} ${badge(r.status)}</span></div>
-      <p>${esc(r.body)}</p>
+      <p>${esc(r.body)}</p>${(r.photos || []).length ? `<div class="review-thumbs">${r.photos.map((path) => { const url = db.storage.from("review-photos").getPublicUrl(path).data.publicUrl; return `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Customer photo" loading="lazy"></a>`; }).join("")}</div>` : ""}
       <p class="muted">${esc(r.author_name)}${r.city ? `, ${esc(r.city)}` : ""} · order ${esc(r.orders?.reference || "")}</p>
       <div class="message-actions">
         ${r.status !== "approved" ? `<button class="btn btn-small btn-primary" type="button" data-review="${esc(r.id)}" data-set="approved">Approve</button>` : ""}
@@ -1071,7 +1073,11 @@ function setupReviews() {
     const { review: id, set } = button.dataset;
     if (set === "delete" && !window.confirm("Delete this review? This can't be undone.")) return;
     withBusy(button, async () => {
-      if (set === "delete") await run(db.from("reviews").delete().eq("id", id));
+      if (set === "delete") {
+        const { data } = await db.from("reviews").select("photos").eq("id", id).maybeSingle();
+        if (data?.photos?.length) await db.storage.from("review-photos").remove(data.photos);
+        await run(db.from("reviews").delete().eq("id", id));
+      }
       else await run(db.from("reviews").update({ status: set }).eq("id", id));
       await loadReviews();
     });

@@ -4,6 +4,13 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Review photos, 7-day review email, back-in-stock alerts, Goes well with
+- Database (`supabase/upgrade-2026-12-reviews-stock-pairs.sql`, applied): `products.pairs_with`; `reviews.photos` (max 3) with a public `review-photos` bucket that accepts uploads only into a pending review's folder within an hour (max 3, 3 MB, JPEG/PNG/WebP); `submit_review` returns the review id; `attach_review_photos()`; `orders.review_asked_at` + `claim_review_requests()` / `finish_review_request()`; `stock_alerts` (admin-only) + `request_stock_alert()` (visitors, sold-out plants only, email or phone) + `claim_stock_alerts()` / `finish_stock_alert()`.
+- Shop function (deployed, version 6): the notify route (every 2 minutes) also sends "How is your plant settling in?" 7 days after delivery (orders with an email and no review) and back-in-stock emails.
+- Website: review form takes up to 3 photos (shrunk to 1600 px JPEG in the browser); approved review photos on product pages; "Tell me when it's back" on sold-out plants; "Goes well with" on product pages and in the bag (admin pairs, else same-category in-stock plants) with one-tap add. Product page no longer says free delivery.
+- Admin: product editor "Goes well with"; Reviews show photos (deleting a review removes them); Inventory lists customers waiting for a plant (WhatsApp button once back, Done) (`admin/stock-alerts.js`).
+- Tests: `supabase/tests/reviews_stock_pairs_test.sql`, shop function (14), `tests/browser/shop-extras.test.js` (16); all 27 browser suites pass.
+
 ### Policy page cleanup, WhatsApp order updates, packing slips and labels
 - `policies.html` no longer says "demo": delivery (charges at checkout, 1-3 day dispatch, 3-7 day delivery), safe packing, 7-day replacement (`#returns`), payment & confirmation, cancellations & refunds, linking the Shipping and Refund pages. `about.html` no longer promises free delivery. (An unpublished admin draft overlay of the policies page still edits the old badge text; it does nothing unless published.)
 - Admin order view: "Send an update on WhatsApp" buttons (Order confirmed, Dispatched with the tracking number, Delivered) open WhatsApp with a ready message and the tracking link (`orderUpdateMessage()` in `admin/admin.js`). Automatic sending would need the paid WhatsApp Business API.

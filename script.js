@@ -140,7 +140,7 @@ function updateCart() {
       </div>
       <span class="cart-line-price">${formatPrice(line.unitPrice * line.quantity)}</span>
     </article>`;
-  }).join("");
+  }).join("") + cartSuggestionsMarkup();
   persistCart();
 }
 
@@ -257,7 +257,8 @@ function catalogFromRows(rows) {
     height: row.height, potDiameter: row.pot_diameter, includes: row.includes, stock: row.stock,
     categories: Array.isArray(row.categories) ? row.categories : [],
     description: row.description, review: row.review, reviewBy: row.review_by, sku: row.sku || "",
-    isFeatured: Boolean(row.is_featured), featuredOrder: Number(row.featured_order) || 0
+    isFeatured: Boolean(row.is_featured), featuredOrder: Number(row.featured_order) || 0,
+    pairsWith: Array.isArray(row.pairs_with) ? row.pairs_with : []
   }]));
 }
 
@@ -947,6 +948,8 @@ function renderProductDetail() {
   updateDetailPrice();
   document.querySelector("#detail-price-note").textContent = product.isDemo ? "Demo price · final amount confirmed in WhatsApp" : "Current catalog price · final amount confirmed in WhatsApp";
   loadProductReviews(productId);
+  renderPairs(productId);
+  if (soldOut) setupStockAlert(productId);
   document.querySelector("#product-add").addEventListener("click", () => {
     const selected = sizePicker.selectedOptions[0];
     if (!selected) return;
@@ -965,7 +968,7 @@ async function loadProductReviews(productId) {
   try {
     const id = encodeURIComponent(productId);
     [reviews, [summary]] = await Promise.all([
-      supabaseRequest(`reviews?select=author_name,city,rating,body,created_at&product_id=eq.${id}&status=eq.approved&order=created_at.desc&limit=20`),
+      supabaseRequest(`reviews?select=author_name,city,rating,body,photos,created_at&product_id=eq.${id}&status=eq.approved&order=created_at.desc&limit=20`),
       supabaseRequest(`product_ratings?select=average_rating,review_count&product_id=eq.${id}`)
     ]);
   } catch { return; /* Keep the page as it is. */ }
@@ -977,7 +980,7 @@ async function loadProductReviews(productId) {
   snippet.innerHTML = `<div><span class="review-stars" aria-label="${average.toFixed(1)} out of 5">${stars(average)}</span><h2>Verified reviews</h2></div>
     <ul class="review-list">${reviews.map((review) => `<li>
       <span class="review-stars" aria-label="${Number(review.rating)} out of 5">${stars(Number(review.rating))}</span>
-      <p>${escapeHtml(review.body)}</p>
+      <p>${escapeHtml(review.body)}</p>${reviewPhotosMarkup(review.photos)}
       <small>${escapeHtml(review.author_name)}${review.city ? `, ${escapeHtml(review.city)}` : ""} · ${escapeHtml(new Date(review.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" }))} · Verified buyer</small>
     </li>`).join("")}</ul>`;
 }
@@ -1497,10 +1500,118 @@ function reviewSectionMarkup(order) {
           <div class="rating-picker" role="radiogroup" aria-labelledby="rating-label-${escapeHtml(line.product_id)}">${[5, 4, 3, 2, 1].map((value) => `<input type="radio" name="rating" value="${value}" id="rate-${escapeHtml(line.product_id)}-${value}" required><label for="rate-${escapeHtml(line.product_id)}-${value}" title="${value} out of 5">★</label>`).join("")}</div>
           <label>Your review<textarea name="body" rows="3" minlength="10" maxlength="1000" required placeholder="How did it arrive? How is it settling in?"></textarea></label>
           <label>Name to show <small>optional, first name is fine</small><input name="name" maxlength="60" autocomplete="given-name"></label>
+          <label>Photos <small>optional, up to 3</small><input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
           <p class="review-form-status" role="status" aria-live="polite"></p>
           <button class="button button-dark" type="submit">Send review</button>
         </form>`).join("")}
   </section>`;
+}
+
+// Review photos: shrunk in the browser (max 1600 px, JPEG), uploaded to the
+// review-photos bucket under the new review's id, then attached to it.
+async function shrinkPhoto(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (blob) return { blob, ext: "jpg", type: "image/jpeg" };
+  } catch { /* Fall back to the original file. */ }
+  const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[file.type];
+  return ext && file.size <= 3 * 1024 * 1024 ? { blob: file, ext, type: file.type } : null;
+}
+
+async function uploadReviewPhotos(reviewId, files, who) {
+  const paths = [];
+  for (const file of files) {
+    const photo = await shrinkPhoto(file);
+    if (!photo) continue;
+    const name = `${reviewId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${photo.ext}`;
+    try {
+      const response = await fetch(`${SUPABASE_URL}/storage/v1/object/review-photos/${name}`, { method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": photo.type, "x-upsert": "false" }, body: photo.blob });
+      if (response.ok) paths.push(name);
+    } catch { /* Skip this photo. */ }
+  }
+  if (!paths.length) return 0;
+  try { return Number(await supabaseRpc("attach_review_photos", { p_reference: who.reference, p_phone: who.phone, p_product_id: who.product, p_paths: paths })) || 0; } catch { return 0; }
+}
+
+const reviewPhotoUrl = (path) => `${SUPABASE_URL}/storage/v1/object/public/review-photos/${path.split("/").map(encodeURIComponent).join("/")}`;
+function reviewPhotosMarkup(photos) {
+  const list = (Array.isArray(photos) ? photos : []).filter((p) => /^[0-9a-f-]{36}\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/.test(p)).slice(0, 3);
+  return list.length ? `<div class="review-photos">${list.map((p) => `<a href="${reviewPhotoUrl(p)}" target="_blank" rel="noopener"><img src="${reviewPhotoUrl(p)}" alt="Customer photo" loading="lazy" width="88" height="88"></a>`).join("")}</div>` : "";
+}
+
+// ─── Goes well with ──────────────────────────────────────────────────────────
+// Plants the admin paired with a plant (Admin → product → Goes well with);
+// without pairs, other in-stock plants from the same category.
+function isSoldOut(product) {
+  return product.stock !== null && product.stock !== undefined && product.stock !== "" && Number(product.stock) === 0;
+}
+function pairedProducts(ids, limit = 4) {
+  const own = new Set(ids);
+  const ok = (pid) => catalog[pid] && !own.has(pid) && !isSoldOut(catalog[pid]);
+  let picks = [...new Set(ids.flatMap((id) => catalog[id]?.pairsWith || []))].filter(ok);
+  if (!picks.length) {
+    const cats = new Set(ids.flatMap((id) => catalog[id]?.categories || []));
+    picks = Object.keys(catalog).filter((pid) => ok(pid) && (catalog[pid].categories || []).some((c) => cats.has(c)));
+  }
+  return picks.slice(0, limit);
+}
+function quickAddMarkup(pid) {
+  const p = catalog[pid];
+  return `<article class="pair-card"><a href="product.html?product=${encodeURIComponent(pid)}"><img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy"></a>
+    <div><a href="product.html?product=${encodeURIComponent(pid)}">${escapeHtml(p.name)}</a><span>${formatPrice(p.price)}</span></div>
+    <button type="button" class="pair-add" data-quick-add="${escapeHtml(pid)}" aria-label="Add ${escapeHtml(p.name)} to bag">+ Add</button></article>`;
+}
+function renderPairs(productId) {
+  const box = document.querySelector("#pairs");
+  if (!box) return;
+  const ids = pairedProducts([productId]);
+  box.hidden = !ids.length;
+  box.querySelector(".pairs-grid").innerHTML = ids.map(quickAddMarkup).join("");
+}
+function cartSuggestionsMarkup() {
+  const ids = pairedProducts([...new Set([...cart.values()].map((line) => line.id))], 3);
+  return ids.length ? `<div class="cart-suggest"><h3>Goes well with your plants</h3>${ids.map(quickAddMarkup).join("")}</div>` : "";
+}
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-quick-add]");
+  if (!button) return;
+  const p = catalog[button.dataset.quickAdd];
+  if (!p) return;
+  const size = p.sizeOptions?.[0] || { label: "Standard", extra: 0 };
+  const color = Array.isArray(p.potColors) ? (p.potColors[0] || "As shown") : DEFAULT_POT_COLORS[0];
+  addProductToCart(button.dataset.quickAdd, size.label, Number(size.extra) || 0, color);
+});
+
+// ─── Back in stock ───────────────────────────────────────────────────────────
+function setupStockAlert(productId) {
+  if (!supabaseReady || document.querySelector("#stock-alert")) return;
+  const form = document.createElement("form");
+  form.id = "stock-alert";
+  form.className = "stock-alert";
+  form.innerHTML = `<label for="stock-alert-contact">Tell me when it's back</label>
+    <div><input id="stock-alert-contact" name="contact" required maxlength="120" placeholder="Email or WhatsApp number" autocomplete="email"><button class="button button-dark" type="submit">Notify me</button></div>
+    <p class="stock-alert-status" role="status" aria-live="polite"></p>`;
+  document.querySelector("#product-add").after(form);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = form.querySelector(".stock-alert-status");
+    const button = form.querySelector("button");
+    button.disabled = true;
+    status.textContent = "Saving…";
+    try {
+      const result = await supabaseRpc("request_stock_alert", { p_product_id: productId, p_contact: form.contact.value });
+      status.textContent = result?.kind === "email" ? "Done! We'll email you when it's back." : "Done! We'll message you on WhatsApp when it's back.";
+      form.contact.value = "";
+    } catch (error) {
+      status.textContent = error.message || "Please try again, or message us on WhatsApp.";
+    } finally { button.disabled = false; }
+  });
 }
 
 function setupReviewForms(trackForm) {
@@ -1514,12 +1625,19 @@ function setupReviewForms(trackForm) {
     button.disabled = true;
     status.textContent = "Sending…";
     try {
-      await supabaseRpc("submit_review", {
+      const result = await supabaseRpc("submit_review", {
         p_reference: trackForm.reference.value.trim(), p_phone: trackForm.phone.value, p_product_id: form.dataset.product,
         p_rating: Number(form.elements.rating.value), p_body: form.elements.body.value, p_name: form.elements.name.value
       });
+      const files = [...(form.elements.photos?.files || [])].slice(0, 3);
+      let photoNote = "";
+      if (files.length && result?.review_id) {
+        status.textContent = "Uploading your photos…";
+        const added = await uploadReviewPhotos(result.review_id, files, { reference: trackForm.reference.value.trim(), phone: trackForm.phone.value, product: form.dataset.product });
+        photoNote = added === files.length ? "" : " Some photos could not be added; please send them on WhatsApp.";
+      }
       form.classList.add("is-done");
-      form.innerHTML = `<strong>${escapeHtml(form.querySelector("strong").textContent)}</strong><span>Thank you! Your review will appear once it's checked.</span>`;
+      form.innerHTML = `<strong>${escapeHtml(form.querySelector("strong").textContent)}</strong><span>Thank you! Your review will appear once it's checked.${photoNote}</span>`;
     } catch (error) {
       status.textContent = error.message || "We couldn't send your review. Please try again.";
       button.disabled = false;

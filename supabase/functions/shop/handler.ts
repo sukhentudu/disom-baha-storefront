@@ -11,7 +11,9 @@
 //   /shop/send-campaign     (admin) send a newsletter campaign in batches
 //   /shop/abandoned-email   (admin) email a reminder about an unfinished order
 //   /shop/ai-image          (admin) create a plant image with AI (OPENAI_API_KEY)
-//   /shop/notify            send queued order-status emails (called by a
+//   /shop/notify            send queued order-status emails, the 7-day
+//                           "How is your plant?" email and back-in-stock
+//                           emails (called by a
 //                           database cron job every 2 minutes; safe to call
 //                           any time, it only sends what is waiting)
 //
@@ -508,7 +510,48 @@ async function notify() {
     if (done.error) console.error("notify finish", done.error.message);
     if (ok) sent += 1; else failed += 1;
   }
+  // 7 days after delivery: "How is your plant?" with the review link.
+  const asks = await client.rpc("claim_review_requests", { p_limit: 10 });
+  if (asks.error) console.error("review requests", asks.error.message);
+  for (const order of (asks.data ?? []) as ReviewAsk[]) {
+    let ok = false;
+    try { const m = reviewRequestEmail(order); ok = await sendMail(order.email, m.subject, m.text); } catch (e) { console.error("review request", order.reference, (e as Error).message); }
+    await client.rpc("finish_review_request", { p_order_id: order.id, p_sent: ok });
+    if (ok) sent += 1; else failed += 1;
+  }
+  // Back in stock: email the people who asked (WhatsApp requests are in the admin).
+  const alerts = await client.rpc("claim_stock_alerts", { p_limit: 20 });
+  if (alerts.error) console.error("stock alerts", alerts.error.message);
+  for (const alert of (alerts.data ?? []) as StockAlert[]) {
+    let ok = false;
+    try { const m = backInStockEmail(alert); ok = await sendMail(alert.email, m.subject, m.text); } catch (e) { console.error("stock alert", (e as Error).message); }
+    await client.rpc("finish_stock_alert", { p_id: alert.id, p_sent: ok });
+    if (ok) sent += 1; else failed += 1;
+  }
   return json({ sent, failed });
+}
+
+type ReviewAsk = { id: string; reference: string; customer_name: string; email: string; items: OrderLine[] };
+type StockAlert = { id: string; product_id: string; email: string; name: string };
+
+export function reviewRequestEmail(o: ReviewAsk): { subject: string; text: string } {
+  const first = String(o.customer_name || "").trim().split(/\s+/)[0];
+  const plants = [...new Set((o.items || []).map((l) => l.name).filter(Boolean))].join(", ");
+  return { subject: `How is your plant settling in? (${o.reference})`, text: [
+    `Hi${first ? ` ${first}` : ""},`, "",
+    `It's been a week since your ${plants || "plants"} arrived. We hope ${plants.includes(",") ? "they're" : "it's"} happy in the new spot!`, "",
+    "Would you share a short review, with a photo if you like? It takes a minute and helps other plant lovers choose:",
+    `${siteUrl()}track.html?ref=${encodeURIComponent(o.reference)}#review`, "(You'll need this order number and your phone number.)", "",
+    "Any yellow leaves or questions about care? Just reply to this email or message us on WhatsApp.", "", "Disom Baha",
+  ].join("\n") };
+}
+
+export function backInStockEmail(a: StockAlert): { subject: string; text: string } {
+  return { subject: `${a.name} is back in stock at Disom Baha`, text: [
+    "Hi,", "", `Good news: ${a.name} is back in stock. You asked us to tell you.`, "",
+    `Order it here: ${siteUrl()}product.html?product=${encodeURIComponent(a.product_id)}`, "",
+    "Stock is limited, so it may sell out again. You won't get more emails about this plant.", "", "Disom Baha",
+  ].join("\n") };
 }
 
 export async function handle(req: Request): Promise<Response> {
