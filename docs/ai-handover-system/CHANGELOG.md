@@ -4,6 +4,13 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Courier tracking links, Google Shopping feed, new-order alerts, daily summary
+- `shared/courier.js`: the order's "Courier / tracking" text (e.g. "Delhivery: 1234567890") becomes a tracking link on the tracking page and in the Dispatched WhatsApp message (Delhivery, Shiprocket, Blue Dart direct; any other number via 17TRACK). No courier API account needed.
+- `scripts/build-seo.js` also writes `google-feed.xml` (Google Merchant Center product feed) at each deploy and daily; demo products and products without a photo are left out.
+- Admin: "Turn on order alerts" on Orders (`admin/order-alerts.js`): while the admin is open, a chime, a browser notification and the count in the tab title for each new order (unfinished checkouts ignored).
+- Shop function (deployed, version 7): the notify route sends the owner a morning summary once a day after 8 am IST (yesterday's orders and sales, orders to pack, low stock, unanswered messages and chats, pending reviews, customers waiting for stock). Admin → Content → Daily summary email turns it off (`site_settings` `daily_summary`, `daily_summary_sent`).
+- Tests: `tests/browser/courier-alerts.test.js` (9), shop function (15); fake-supabase models `gt`; all 28 browser suites pass.
+
 ### Review photos, 7-day review email, back-in-stock alerts, Goes well with
 - Database (`supabase/upgrade-2026-12-reviews-stock-pairs.sql`, applied): `products.pairs_with`; `reviews.photos` (max 3) with a public `review-photos` bucket that accepts uploads only into a pending review's folder within an hour (max 3, 3 MB, JPEG/PNG/WebP); `submit_review` returns the review id; `attach_review_photos()`; `orders.review_asked_at` + `claim_review_requests()` / `finish_review_request()`; `stock_alerts` (admin-only) + `request_stock_alert()` (visitors, sold-out plants only, email or phone) + `claim_stock_alerts()` / `finish_stock_alert()`.
 - Shop function (deployed, version 6): the notify route (every 2 minutes) also sends "How is your plant settling in?" 7 days after delivery (orders with an email and no review) and back-in-stock emails.

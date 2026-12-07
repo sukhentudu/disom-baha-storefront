@@ -588,7 +588,7 @@ function openOrder(id) {
       <div class="contact-actions"><button class="btn btn-small" type="button" data-wa-update="confirmed">Order confirmed</button><button class="btn btn-small" type="button" data-wa-update="shipped">Dispatched</button><button class="btn btn-small" type="button" data-wa-update="delivered">Delivered</button></div></div>
     <form class="form-grid" id="order-form">
       <label>Status<select name="status">${ORDER_STATUSES.map((s) => `<option value="${s}"${s === order.status ? " selected" : ""}>${s[0].toUpperCase()}${s.slice(1)}</option>`).join("")}</select></label>
-      <label>Tracking / courier<input name="tracking" maxlength="200" value="${esc(order.tracking)}"></label>
+      <label>Tracking / courier <small>e.g. Delhivery: 1234567890 (Delhivery, Shiprocket and Blue Dart get a direct tracking link)</small><input name="tracking" maxlength="200" value="${esc(order.tracking)}"></label>
       <label class="form-wide">Private note<textarea name="admin_note" rows="3" maxlength="2000">${esc(order.admin_note)}</textarea></label>
       <p class="hint form-wide">${stockHint(order)}${order.email ? " When you change the status to Confirmed, Shipped, Delivered or Cancelled, the customer is emailed about a minute later, with the tracking number if you've added it." : ""} Customers see the status and tracking on the <a href="${esc(trackUrl)}" target="_blank" rel="noopener">tracking page</a>.</p>
       <footer class="modal-foot form-wide"><button class="btn btn-danger" type="button" id="order-delete">Delete</button><span></span><button class="btn" type="button" data-close>Close</button><button class="btn btn-primary" type="submit">Save changes</button></footer>
@@ -629,7 +629,7 @@ function openOrder(id) {
 function orderUpdateMessage(order, kind, tracking, trackUrl) {
   const hi = `Hi ${order.customer_name}, this is Disom Baha 🌿`;
   if (kind === "confirmed") return `${hi}\n\nYour order ${order.reference} is confirmed. We'll pack your plants with care and let you know when they're on the way.\n\nTrack your order: ${trackUrl}`;
-  if (kind === "shipped") return `${hi}\n\nGood news: your order ${order.reference} has been dispatched!${tracking ? `\nCourier / tracking: ${tracking}` : ""}\n\nTrack your order: ${trackUrl}\nPlease open the box as soon as it arrives.`;
+  if (kind === "shipped") return `${hi}\n\nGood news: your order ${order.reference} has been dispatched!${tracking ? `\nCourier / tracking: ${tracking}` : ""}${window.courierLink?.(tracking) ? `\nTrack the parcel: ${window.courierLink(tracking).url}` : ""}\n\nTrack your order: ${trackUrl}\nPlease open the box as soon as it arrives.`;
   return `${hi}\n\nYour order ${order.reference} has been delivered. We hope your plants love their new home! Reply here any time for care tips. If anything arrived damaged, send us photos within 7 days.`;
 }
 
@@ -1513,6 +1513,7 @@ async function loadContent() {
   form.checkout_mode.value = state.settings.checkout_mode === "razorpay" ? "razorpay" : "whatsapp";
   form.chat_enabled.value = state.settings.chat_enabled === "true" ? "true" : "false";
   ["contact_email", "contact_city", "instagram_url", "contact_address", "contact_phone", "google_rating", "google_review_count", "google_reviews_url"].forEach((key) => { form[key].value = state.settings[key] || ""; });
+  form.daily_summary.value = state.settings.daily_summary === "off" ? "off" : "on";
   $("#posts-table").innerHTML = `<thead><tr><th>Guide</th><th class="hide-sm">Updated</th><th>Status</th></tr></thead><tbody>${
     posts.length ? posts.map((p) => `<tr class="clickable" data-post="${esc(p.id)}" tabindex="0"><td><strong>${esc(p.title)}</strong><span class="cell-sub">${esc(p.meta_line || p.slug)}</span></td><td class="hide-sm">${dateOnly(p.updated_at)}</td><td>${p.is_published ? '<span class="badge badge-ok">published</span>' : '<span class="badge">draft</span>'}</td></tr>`).join("")
     : emptyRow(3, "No guides yet. The home page keeps showing its built-in guide cards until you publish one.")}</tbody>`;
@@ -1545,7 +1546,8 @@ function setupContent() {
         { key: "contact_email", value: form.contact_email.value.trim() },
         { key: "contact_city", value: form.contact_city.value.trim() },
         { key: "instagram_url", value: form.instagram_url.value.trim() },
-        ...["contact_address", "contact_phone", "google_rating", "google_review_count", "google_reviews_url"].map((key) => ({ key, value: form[key].value.trim() }))
+        ...["contact_address", "contact_phone", "google_rating", "google_review_count", "google_reviews_url"].map((key) => ({ key, value: form[key].value.trim() })),
+        { key: "daily_summary", value: form.daily_summary.value }
       ]));
       toast("Site text saved");
     });

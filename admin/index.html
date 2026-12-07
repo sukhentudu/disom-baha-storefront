@@ -33,7 +33,9 @@
   <script src="builder.js" defer></script>
   <script src="visual-editor.js" defer></script>
   <script src="website-screens.js" defer></script>
+  <script src="../shared/courier.js" defer></script>
   <script src="order-print.js" defer></script>
+  <script src="order-alerts.js" defer></script>
   <script src="stock-alerts.js" defer></script>
   <script src="simple-mode.js" defer></script>
   <script src="builder-wp.js" defer></script>
@@ -332,7 +334,7 @@
       </section>
 
       <section class="panel" data-section="orders" hidden>
-        <header class="panel-head"><h1 id="orders-title">Orders</h1><div class="head-actions"><button class="btn" type="button" id="orders-print-slips">Print packing slips</button><button class="btn" type="button" id="orders-print-labels">Print address labels</button><button class="btn" type="button" id="orders-export">Export CSV</button></div></header>
+        <header class="panel-head"><h1 id="orders-title">Orders</h1><div class="head-actions"><button class="btn" type="button" id="order-alerts-toggle">Turn on order alerts</button><button class="btn" type="button" id="orders-print-slips">Print packing slips</button><button class="btn" type="button" id="orders-print-labels">Print address labels</button><button class="btn" type="button" id="orders-export">Export CSV</button></div></header>
         <p class="hint"><strong>Paid online</strong> orders are ready to pack: stock is already taken off. <strong>Pay later</strong> orders came through WhatsApp: confirm them once you've agreed payment, which takes the items off stock. Cancelling puts stock back. Checkouts that were started but never paid are hidden; choose "Unfinished checkouts" to see them.</p>
         <div class="toolbar">
           <input type="search" id="orders-search" placeholder="Search reference, name, phone, city" aria-label="Search orders">
@@ -736,6 +738,8 @@
           <label class="form-wide">Instagram page link<input name="instagram_url" type="url" maxlength="120" placeholder="https://www.instagram.com/yourpage"></label>
           <label class="form-wide">Shop address<input name="contact_address" maxlength="200" placeholder="Street, town, district, state, PIN"></label>
           <label>Phone ("Talk to us")<input name="contact_phone" type="tel" maxlength="16" placeholder="+91 98765 43210"></label>
+          <h2 class="form-wide">Daily summary email</h2>
+          <label class="form-wide">Morning summary <small>Every morning after 8 am: yesterday's orders and sales, plants running low, unanswered messages, reviews and customers waiting for stock. Sent to the shop's Gmail.</small><select name="daily_summary"><option value="on">On</option><option value="off">Off</option></select></label>
           <h2 class="form-wide">Google rating badge</h2>
           <p class="hint form-wide">Copy these from your Google Business Profile. The badge is hidden until both rating and number of reviews are filled.</p>
           <label>Google rating (1–5)<input name="google_rating" type="number" min="1" max="5" step="0.1"></label>

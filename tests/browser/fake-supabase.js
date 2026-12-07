@@ -76,6 +76,7 @@
           case "eq": return (c, v) => { q.filters.push((r) => r[c] === v); return builder; };
           case "neq": return (c, v) => { q.filters.push((r) => r[c] !== v); return builder; };
           case "gte": return (c, v) => { q.filters.push((r) => r[c] == null || String(r[c]) >= String(v)); return builder; };
+          case "gt": return (c, v) => { q.filters.push((r) => r[c] != null && String(r[c]) > String(v)); return builder; };
           case "in": return (c, v) => { q.filters.push((r) => v.includes(r[c])); return builder; };
           case "ilike": return (c, v) => { const re = new RegExp(`^${String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*")}$`, "i"); q.filters.push((r) => re.test(String(r[c] ?? ""))); return builder; };
           case "order": return (c, o) => { q.order.push([c, o?.ascending !== false]); return builder; };

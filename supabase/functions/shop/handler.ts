@@ -13,7 +13,7 @@
 //   /shop/ai-image          (admin) create a plant image with AI (OPENAI_API_KEY)
 //   /shop/notify            send queued order-status emails, the 7-day
 //                           "How is your plant?" email and back-in-stock
-//                           emails (called by a
+//                           emails, and the owner's morning summary (called by a
 //                           database cron job every 2 minutes; safe to call
 //                           any time, it only sends what is waiting)
 //
@@ -528,7 +528,47 @@ async function notify() {
     await client.rpc("finish_stock_alert", { p_id: alert.id, p_sent: ok });
     if (ok) sent += 1; else failed += 1;
   }
+  try { if (await dailySummary(client)) sent += 1; } catch (e) { console.error("daily summary", (e as Error).message); }
   return json({ sent, failed });
+}
+
+// ─── Morning summary for the owner (Admin → Content → Daily summary) ────────
+export type Summary = { day: string; orders: number; sales: number; toPack: number; low: { name: string; stock: number }[]; messages: number; chats: number; reviews: number; waiting: number };
+
+export function summaryEmail(s: Summary): { subject: string; text: string } {
+  const lines = [
+    `Good morning! Here is Disom Baha for ${s.day}.`, "",
+    `Orders yesterday: ${s.orders}${s.orders ? ` (${rupees(s.sales)})` : ""}`,
+    `Orders to pack now: ${s.toPack}`, "",
+    s.low.length ? `Plants running low:\n${s.low.map((p) => `- ${p.name}: ${p.stock} left`).join("\n")}` : "No plants running low.", "",
+    `Unanswered messages: ${s.messages}`, `Unread chats: ${s.chats}`, `Reviews waiting for approval: ${s.reviews}`, `Customers waiting for a plant: ${s.waiting}`, "",
+    `Open the admin panel: ${siteUrl()}admin/`, "", "(Turn this email off in Admin → Content → Daily summary email.)",
+  ];
+  return { subject: `Disom Baha daily summary: ${s.orders} order${s.orders === 1 ? "" : "s"} yesterday`, text: lines.join("\n") };
+}
+
+async function dailySummary(client: SupabaseClient) {
+  const ist = new Date(Date.now() + 5.5 * 3600000);
+  if (ist.getUTCHours() < 8 || !env("GMAIL_USER") || !env("GMAIL_APP_PASSWORD")) return false;
+  const today = ist.toISOString().slice(0, 10);
+  const { data: rows } = await client.from("site_settings").select("key, value").in("key", ["daily_summary", "daily_summary_sent", "low_stock_threshold"]);
+  const set = Object.fromEntries((rows ?? []).map((r: { key: string; value: string }) => [r.key, r.value]));
+  if (set.daily_summary === "off" || set.daily_summary_sent === today) return false;
+  await client.from("site_settings").upsert({ key: "daily_summary_sent", value: today });
+  const yesterday = new Date(ist.getTime() - 86400000).toISOString().slice(0, 10);
+  const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
+  const [{ data: orders }, toPack, { data: low }, messages, chats, reviews, waiting] = await Promise.all([
+    client.from("orders").select("subtotal, status, payment_status").gte("created_at", `${yesterday}T00:00:00+05:30`).lt("created_at", `${today}T00:00:00+05:30`),
+    count(client.from("orders").select("id", { count: "exact", head: true }).in("status", ["confirmed", "paid"])),
+    client.from("products").select("name, stock").eq("is_active", true).not("stock", "is", null).lte("stock", Number(set.low_stock_threshold) || 5).order("stock").limit(15),
+    count(client.from("contact_messages").select("id", { count: "exact", head: true }).eq("status", "new")),
+    count(client.from("chat_threads").select("id", { count: "exact", head: true }).eq("admin_unread", true)),
+    count(client.from("reviews").select("id", { count: "exact", head: true }).eq("status", "pending")),
+    count(client.from("stock_alerts").select("id", { count: "exact", head: true }).is("notified_at", null)),
+  ]);
+  const real = (orders ?? []).filter((o: { payment_status: string; status: string }) => !["pending", "failed"].includes(o.payment_status) && o.status !== "cancelled");
+  const message = summaryEmail({ day: yesterday, orders: real.length, sales: real.reduce((n: number, o: { subtotal: number }) => n + Number(o.subtotal || 0), 0), toPack, low: (low ?? []) as { name: string; stock: number }[], messages, chats, reviews, waiting });
+  return await sendMail(ownerEmail(), message.subject, message.text);
 }
 
 type ReviewAsk = { id: string; reference: string; customer_name: string; email: string; items: OrderLine[] };
