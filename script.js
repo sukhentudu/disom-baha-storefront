@@ -1581,6 +1581,38 @@ function renderFooterContact() {
       line.append(place);
     }
   });
+  renderFooterExtra();
+}
+
+// Footer row: address, "Talk to us" phone, Google rating badge (only when set
+// in Admin → Content) and a Help column. Keeps the existing footer as it is.
+function renderFooterExtra() {
+  const text = (k) => String(siteSettings[k] || "").trim();
+  const address = text("contact_address");
+  const phone = text("contact_phone");
+  const rating = Number(text("google_rating"));
+  const count = parseInt(text("google_review_count"), 10);
+  const reviewsUrl = text("google_reviews_url");
+  const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+  const tel = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
+  document.querySelectorAll(".site-footer").forEach((footer) => {
+    if (footer.querySelector(".footer-extra")) return;
+    const box = document.createElement("div");
+    box.className = "footer-extra";
+    let info = "";
+    if (address) info += `<p class="footer-line">${pin}<span>${escapeHtml(address)}</span></p>`;
+    if (/^\+?[\d\s-]{8,16}$/.test(phone)) info += `<p class="footer-line">${tel}<span>Talk to us<br><a href="tel:${phone.replace(/[^\d+]/g, "")}">${escapeHtml(phone)}</a></span></p>`;
+    if (rating > 0 && rating <= 5 && count > 0) {
+      const inner = `<span class="g-word">Google</span><span class="g-stars" aria-hidden="true"></span><small>${rating.toFixed(1)} rating from ${count.toLocaleString("en-IN")} reviews</small>`;
+      info += /^https:\/\/(www\.)?(google\.[a-z.]+|g\.page|maps\.app\.goo\.gl|goo\.gl)\//.test(reviewsUrl)
+        ? `<a class="google-badge" href="${escapeHtml(reviewsUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${rating.toFixed(1)} out of 5 on Google">${inner}</a>`
+        : `<div class="google-badge" aria-label="${rating.toFixed(1)} out of 5 on Google">${inner}</div>`;
+    }
+    box.innerHTML = `<div class="footer-info">${info}</div><nav class="footer-help" aria-label="Help"><h2>Help</h2><a href="policies.html">Store Policies</a><a href="track.html">Track your Order</a><a href="policies.html#returns">Return Policy</a><a href="help.html">Help &amp; FAQ</a></nav>`;
+    const small = footer.querySelector(":scope > small");
+    footer.insertBefore(box, small);
+    box.querySelector(".g-stars")?.style.setProperty("--rating", `${(rating / 5 * 100).toFixed(1)}%`);
+  });
 }
 
 // Shows up to three recent approved 4- and 5-star reviews on the home page.

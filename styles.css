@@ -1435,3 +1435,20 @@ body.drawer-open { overflow: hidden; }
 .install-banner small { color: var(--color-text-muted); font-size: 12px; }
 .install-banner .button { padding: 9px 14px; min-height: 0; }
 .install-close { border: 0; background: none; font-size: 22px; color: var(--color-text-muted); cursor: pointer; padding: 4px 6px; }
+
+/* Footer extra row: address, phone, Google rating, Help column */
+.footer-extra { grid-column: 1 / -1; order: 3; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 22px 40px; padding-top: 18px; }
+.footer-info { display: grid; gap: 16px; align-content: start; }
+.footer-line { display: flex; gap: 14px; align-items: flex-start; margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-footer-text); }
+.footer-line svg { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.footer-line a { color: var(--color-footer-text); text-decoration: none; }
+.google-badge { display: inline-grid; grid-template-columns: auto auto; align-items: center; gap: 4px 10px; justify-self: start; padding: 10px 14px; border-radius: 8px; background: var(--color-surface); color: var(--color-text); text-decoration: none; }
+.google-badge .g-word { font-weight: 700; font-size: 15px; }
+.google-badge small { grid-column: 1 / -1; font-size: 11px; }
+.g-stars { position: relative; font-size: 22px; line-height: 1; letter-spacing: 2px; }
+.g-stars::before { content: "★★★★★"; color: var(--color-border); }
+.g-stars::after { content: "★★★★★"; position: absolute; inset: 0; width: var(--rating); overflow: hidden; color: var(--color-accent); white-space: nowrap; }
+.footer-help { display: grid; gap: 10px; align-content: start; min-width: 160px; }
+.footer-help h2 { margin: 0 0 4px; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-footer-text); }
+.footer-help a { color: var(--palette-green-83-3); font-size: 13px; text-decoration: none; }
+.footer-help a:hover { color: var(--color-footer-text); }

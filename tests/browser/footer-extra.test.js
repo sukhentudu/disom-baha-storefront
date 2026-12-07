@@ -1,0 +1,53 @@
+// Footer extra row: address, "Talk to us" phone, Google rating badge (from
+// Admin → Content settings) and the Help column, added below the existing footer.
+//
+//   python3 -m http.server 8765 &        # from the repository root
+//   node tests/browser/footer-extra.test.js http://localhost:8765
+const { chromium } = require("playwright");
+
+const base = (process.argv[2] || "http://localhost:8765").replace(/\/$/, "");
+let passed = 0;
+function check(cond, what) {
+  if (!cond) throw new Error(`FAILED: ${what}`);
+  passed += 1;
+  console.log(`  ok - ${what}`);
+}
+const settingsWith = [
+  { key: "contact_address", value: "Main Road, Bolpur, West Bengal 731204" },
+  { key: "contact_phone", value: "+91 98765 43210" },
+  { key: "google_rating", value: "4.1" },
+  { key: "google_review_count", value: "834" },
+  { key: "google_reviews_url", value: "https://g.page/r/example" }
+];
+
+async function open(browser, settings, file = "index.html") {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.route("**/rest/v1/**", (route) => route.fulfill({ contentType: "application/json", body: route.request().url().includes("site_settings") ? JSON.stringify(settings) : "[]" }));
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${base}/${file}`, { waitUntil: "networkidle" });
+  await page.waitForSelector(".site-footer .footer-extra");
+  return { page, errors, context };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const { page, errors } = await open(browser, settingsWith);
+  const extra = await page.textContent(".footer-extra");
+  check(extra.includes("Main Road, Bolpur") && extra.includes("Talk to us") && await page.getAttribute(".footer-extra a[href^='tel:']", "href") === "tel:+919876543210", "address and Talk to us phone are shown");
+  check((await page.textContent(".google-badge")).includes("4.1 rating from 834 reviews") && await page.getAttribute(".google-badge", "href") === "https://g.page/r/example", "the Google badge shows the rating and opens the reviews link");
+  const width = await page.$eval(".g-stars", (s) => s.style.getPropertyValue("--rating"));
+  check(width === "82.0%", "the stars are filled to the rating");
+  const help = await page.$$eval(".footer-help a", (l) => l.map((a) => a.getAttribute("href")));
+  check(help.join() === "policies.html,track.html,policies.html#returns,help.html", "the Help column links to policies, tracking, returns and help");
+  check(await page.$$eval(".site-footer .footer-links a", (l) => l.length) >= 6 && await page.$(".site-footer > small"), "the existing footer links and copyright stay");
+  check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
+  const empty = await open(browser, [], "shop.html");
+  check(!(await empty.page.$(".google-badge")) && !(await empty.page.$(".footer-line")) && (await empty.page.$$(".footer-help a")).length === 4, "with nothing set only the Help column shows (no made-up rating)");
+  const bad = await open(browser, [{ key: "google_rating", value: "4.5" }]);
+  check(!(await bad.page.$(".google-badge")), "the badge needs a review count too");
+  check(await (await open(browser, [], "policies.html")).page.$("#returns"), "Return Policy has its own anchor");
+  await browser.close();
+  console.log(`ALL ${passed} FOOTER CHECKS PASSED`);
+})().catch((e) => { console.error(e.message); process.exit(1); });
