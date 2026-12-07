@@ -300,6 +300,13 @@ Deno.test("notify: the 7-day review email and back-in-stock emails", async () =>
   assertEquals(state.finishedOther, [["finish_review_request", { p_order_id: "o1", p_sent: false }], ["finish_stock_alert", { p_id: "a1", p_sent: false }]]);
 });
 
+Deno.test("the morning summary lists orders, low stock and what is waiting", async () => {
+  const { summaryEmail } = await import("./handler.ts");
+  const m = summaryEmail({ day: "2026-12-07", orders: 2, sales: 798, toPack: 3, low: [{ name: "Tulsi", stock: 1 }], messages: 1, chats: 0, reviews: 2, waiting: 4 });
+  assert(m.subject.includes("2 orders yesterday") && m.text.includes("₹798") && m.text.includes("Tulsi: 1 left") && m.text.includes("Customers waiting for a plant: 4") && m.text.includes("admin/"));
+  assert(summaryEmail({ day: "x", orders: 0, sales: 0, toPack: 0, low: [], messages: 0, chats: 0, reviews: 0, waiting: 0 }).text.includes("No plants running low"));
+});
+
 Deno.test("receipts show the delivery charge and any discount", async () => {
   const { priceLines } = await import("./handler.ts");
   assertEquals(priceLines({ shipping_fee: 0, discount: 0, coupon_code: "" }), ["Delivery: Free"]);

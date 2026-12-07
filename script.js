@@ -1476,7 +1476,7 @@ function renderTrackedOrder(order) {
       ${stopped
         ? `<p class="track-stopped">${order.payment_status === "refunded" ? "This order was cancelled and refunded." : "This order was cancelled."}</p>`
         : `<ol class="track-steps">${ORDER_STEPS.map(([key, label]) => `<li class="${reached[key] ? "is-done" : ""}">${label}${reached[key] && stepAt[key] ? `<small>${escapeHtml(shortDate(stepAt[key]))}</small>` : ""}</li>`).join("")}</ol>`}
-      ${order.tracking ? `<p class="track-courier"><strong>Courier / tracking:</strong> ${escapeHtml(order.tracking)}</p>` : ""}
+      ${order.tracking ? `<p class="track-courier"><strong>Courier / tracking:</strong> ${escapeHtml(order.tracking)}${window.courierLink?.(order.tracking) ? ` <a class="text-link" href="${escapeHtml(window.courierLink(order.tracking).url)}" target="_blank" rel="noopener noreferrer">Track parcel ↗</a>` : ""}</p>` : ""}
       <div class="order-review-items">${items}</div>
       <div class="order-review-totals"><div><span>Delivery</span><strong>Free</strong></div><div class="review-total"><span>Total</span><strong>${formatPrice(order.subtotal)}</strong></div></div>
     </div>${stopped ? "" : reviewSectionMarkup(order)}`;
