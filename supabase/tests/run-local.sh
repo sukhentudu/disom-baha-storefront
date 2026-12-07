@@ -75,7 +75,15 @@ run -c "create schema if not exists extensions; create extension if not exists p
 sed -n '/^create table if not exists public.order_events (/,/^);/p' schema.sql | run
 run -f upgrade-2026-12-email-webhooks.sql
 run -f upgrade-2026-12-email-webhooks.sql
-for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql tests/returns_test.sql tests/inventory_test.sql tests/platform_test.sql tests/checkout_extras_test.sql tests/email_webhooks_test.sql; do
+# Supabase storage (buckets + objects, simplified) and reviews, as in schema.sql.
+run -c "create schema if not exists storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]); create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, created_at timestamptz not null default now()); alter table storage.objects enable row level security; grant usage on schema storage to anon, authenticated; grant select, insert, delete on storage.objects to anon, authenticated; create policy \"Anyone reads objects\" on storage.objects for select using (true);"
+{ sed -n '/^create table if not exists public.reviews (/,/^);/p' schema.sql
+  echo "alter table public.reviews enable row level security; grant select on public.reviews to anon, authenticated;"
+  sed -n '/^drop policy if exists "Anyone reads approved reviews"/,+2p' schema.sql
+} | run
+run -f upgrade-2026-12-reviews-stock-pairs.sql
+run -f upgrade-2026-12-reviews-stock-pairs.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql tests/returns_test.sql tests/inventory_test.sql tests/platform_test.sql tests/checkout_extras_test.sql tests/email_webhooks_test.sql tests/reviews_stock_pairs_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done
 # Every page the Website Builder can make passes the database's checks.

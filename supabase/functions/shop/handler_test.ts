@@ -19,6 +19,9 @@ const state = {
   chatCount: {} as Record<string, number>,
   queue: [] as Row[],
   finished: [] as Row[],
+  asks: [] as Row[],
+  alerts: [] as Row[],
+  finishedOther: [] as unknown[],
 };
 const CUSTOMER_JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJjdXN0b21lciJ9.sig";
 const ADMIN_JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiJ9.sig";
@@ -86,6 +89,9 @@ globalThis.fetch = async (input: string | URL | Request, init: RequestInit = {})
       return respond({ message: { id: crypto.randomUUID(), sender, body: args.p_body }, [sender === "customer" ? "notify_owner" : "notify_customer"]: state.chatCount[sender] === 1, customer_name: "Priya", customer_email: "priya@example.com" });
     }
     if (fn === "claim_order_notifications") return respond(state.queue.splice(0));
+    if (fn === "claim_review_requests") return respond(state.asks.splice(0));
+    if (fn === "claim_stock_alerts") return respond(state.alerts.splice(0));
+    if (fn === "finish_review_request" || fn === "finish_stock_alert") { state.finishedOther.push([fn, args]); return respond(null, 204); }
     if (fn === "finish_order_notification") { state.finished.push(args); return respond(null, 204); }
     if (fn === "submit_contact_message") return args.p_message ? respond(null, 204) : respond({ message: "Please fill in your name, phone or email, and a message" }, 400);
   }
@@ -279,6 +285,19 @@ Deno.test("notify: sends what is queued and reports each result back", async () 
   assertEquals(await res.json(), { sent: 1, failed: 1 });
   assertEquals(state.finished, [{ p_event_id: 7, p_sent: false }, { p_event_id: 8, p_sent: true }]);
   assertEquals((await (await post("notify", {})).json()), { sent: 0, failed: 0 });
+});
+
+Deno.test("notify: the 7-day review email and back-in-stock emails", async () => {
+  const { reviewRequestEmail, backInStockEmail } = await import("./handler.ts");
+  const ask = reviewRequestEmail({ id: "o1", reference: "DBH-20261207-RV1", customer_name: "Meera Das", email: "m@example.com", items: [{ name: "Tulsi", size: "", color: "", quantity: 1, line_total: 149 }] as never });
+  assert(ask.text.startsWith("Hi Meera,") && ask.text.includes("track.html?ref=DBH-20261207-RV1#review") && ask.text.includes("Tulsi"));
+  const back = backInStockEmail({ id: "a1", product_id: "tulsi", email: "x@example.com", name: "Tulsi" });
+  assert(back.subject.includes("Tulsi is back in stock") && back.text.includes("product.html?product=tulsi"));
+  Deno.env.delete("GMAIL_USER");
+  state.asks = [{ id: "o1", reference: "DBH-20261207-RV1", customer_name: "Meera", email: "m@example.com", items: [] }];
+  state.alerts = [{ id: "a1", product_id: "tulsi", email: "x@example.com", name: "Tulsi" }];
+  assertEquals(await (await post("notify", {})).json(), { sent: 0, failed: 2 });
+  assertEquals(state.finishedOther, [["finish_review_request", { p_order_id: "o1", p_sent: false }], ["finish_stock_alert", { p_id: "a1", p_sent: false }]]);
 });
 
 Deno.test("receipts show the delivery charge and any discount", async () => {

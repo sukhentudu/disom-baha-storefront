@@ -34,6 +34,7 @@
   <script src="visual-editor.js" defer></script>
   <script src="website-screens.js" defer></script>
   <script src="order-print.js" defer></script>
+  <script src="stock-alerts.js" defer></script>
   <script src="simple-mode.js" defer></script>
   <script src="builder-wp.js" defer></script>
 </head>
@@ -387,6 +388,11 @@
         </div>
         <form class="card form-grid" id="adjust-form" hidden></form>
         <div class="table-wrap"><table class="data-table" id="inventory-table"></table></div>
+        <div class="card" id="stock-alerts-card">
+          <div class="card-head"><h2>Customers waiting for a plant</h2></div>
+          <p class="hint">People who asked to hear when a sold-out plant is back. Email requests are sent automatically a few minutes after you add stock; message the WhatsApp ones yourself, then press Done.</p>
+          <div class="table-wrap"><table class="data-table" id="stock-alerts-table"></table></div>
+        </div>
       </section>
 
       <section class="panel" data-section="adjustments" hidden>
@@ -992,6 +998,7 @@
       <label class="form-wide">Sizes <small>One per line, written as <code>label : extra price</code>, for example <code>6 inch fuller plant : 250</code></small><textarea name="size_options" rows="3"></textarea></label>
       <label class="form-wide">Pot colours <small>Separate with commas. Leave blank for "As shown".</small><input name="pot_colors" maxlength="300"></label>
       <fieldset class="form-wide checks" id="product-categories"><legend>Categories</legend></fieldset>
+      <fieldset class="form-wide checks" id="product-pairs"><legend>Goes well with <small>Shown on this plant's page and in the bag, e.g. pots, soil. Leave empty to suggest plants from the same category.</small></legend></fieldset>
       <label class="form-wide">Description<textarea name="description" rows="3" maxlength="2000"></textarea></label>
       <label>Review <small>Only a genuine review shared with permission</small><input name="review" maxlength="400"></label>
       <label>Review by<input name="review_by" maxlength="80"></label>

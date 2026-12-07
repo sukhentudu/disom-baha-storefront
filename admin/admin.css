@@ -1266,3 +1266,7 @@ button.bw-ai-card:hover { border-color: var(--color-forest-600); }
   .print-label .ref { margin: 4px 0; font-weight: 700; }
   .print-label .from { margin: 0; font-size: 10px; color: var(--color-ink-600); }
 }
+
+.review-thumbs { display: flex; gap: 6px; margin: 6px 0; }
+.review-thumbs img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; display: block; }
+#stock-alerts-card { margin-top: 16px; }
