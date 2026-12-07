@@ -1608,7 +1608,7 @@ function renderFooterExtra() {
         ? `<a class="google-badge" href="${escapeHtml(reviewsUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${rating.toFixed(1)} out of 5 on Google">${inner}</a>`
         : `<div class="google-badge" aria-label="${rating.toFixed(1)} out of 5 on Google">${inner}</div>`;
     }
-    box.innerHTML = `<div class="footer-info">${info}</div><nav class="footer-help" aria-label="Help"><h2>Help</h2><a href="policies.html">Store Policies</a><a href="track.html">Track your Order</a><a href="policies.html#returns">Return Policy</a><a href="privacy.html">Privacy Policy</a><a href="help.html">Help &amp; FAQ</a></nav>`;
+    box.innerHTML = `<div class="footer-info">${info}</div><nav class="footer-help" aria-label="Help"><h2>Help</h2><a href="policies.html">Store Policies</a><a href="track.html">Track your Order</a><a href="policies.html#returns">Return Policy</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="help.html">Help &amp; FAQ</a></nav>`;
     const small = footer.querySelector(":scope > small");
     footer.insertBefore(box, small);
     box.querySelector(".g-stars")?.style.setProperty("--rating", `${(rating / 5 * 100).toFixed(1)}%`);
