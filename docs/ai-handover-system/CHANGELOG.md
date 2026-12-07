@@ -4,6 +4,10 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Shipping Policy page
+- New `shipping.html` (India only, charges shown at checkout from shipping zones or free, dispatch in 1-3 working days, delivery in 3-7 working days, packing, tracking, receiving, transit damage). Linked from the footer Help column and the sitemap. Owner should review the timelines.
+- Tests: footer-extra (13).
+
 ### Refund & Cancellation Policy page
 - New `refunds.html` (free cancellation before dispatch, shop cancellations refunded in full, 7-day damaged-plant replacement or refund, what is not refundable, refunds to the original method started within 2 working days, coupons and gift cards). Linked from the footer Help column and the sitemap. Owner should review the timelines.
 - Tests: footer-extra (12).
