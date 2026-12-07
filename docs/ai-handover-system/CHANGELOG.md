@@ -4,6 +4,10 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Terms & Conditions page
+- New `terms.html` (orders confirmed before acceptance, living plants vary, prices and Razorpay, codes, delivery, 7-day replacement, cancellation before dispatch, reviews, site content, liability within the Consumer Protection Act 2019, Indian law). Linked from the footer Help column and the sitemap. Owner should review the wording.
+- Tests: footer-extra (11).
+
 ### Privacy Policy page
 - New `privacy.html` (what is collected for orders, payments, messages, reviews, newsletter and visit counts; who it is shared with; browser storage; retention; rights under the DPDP Act 2023; security; grievance contact). Linked from the footer Help column and added to the sitemap (`scripts/build-seo.js`). Owner should review the wording.
 - Tests: footer-extra (10).
