@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Footer links in two columns
+- The footer Help list is now two columns, "Help" (About Us, Track your Order, Help & FAQ, Contact Us) and "Policies" (Store, Shipping, Return, Refund & Cancellation, Privacy, Terms), with small accent-underlined headings and a hover nudge; left-aligned on phones.
+
 ### WordPress block editor (Gutenberg) for Website Builder pages
 - `admin/gutenberg.html` + `gutenberg.js` + `gutenberg.css`: the WordPress block editor (Automattic's Isolated Block Editor 2.31.0, GPL, with React 18.3.1, from jsDelivr with integrity hashes; about 4 MB, loaded only on this page). Owners only (`my_admin_role()`). Safe core blocks only (paragraph, heading, list, quote, image, gallery, buttons, columns, group, cover, media & text, table, details, separator, spacer, code…); no Custom HTML or embeds. Image Upload saves to `site-images/wordpress/` and the Media Library. Save draft (revision-checked), Publish (normal `cms_publish_page`), Ctrl+S.
 - Storage: each top-level block is a `wp-block` section (`props.html`, max 20,000 characters) in `cms_pages.draft`; sections from the normal builder are kept above. No database change. `shared/cms-components.js` renders `wp-block` through an allowlist sanitizer (`sanitizeWpHtml`); `shared/cms-page.js` loads `@wordpress/block-library@9.24.0` styles only on pages with WordPress blocks. The normal builder shows these blocks but does not offer them in its library.
