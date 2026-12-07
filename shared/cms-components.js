@@ -64,7 +64,46 @@
     F.select(`${prefix}Style`, `${label} style`, [["solid", "Solid green"], ["outline", "Outline"]]),
   ];
 
+  // WordPress (Gutenberg) blocks keep their saved HTML. Only plain content
+  // tags and attributes survive: no scripts, frames, forms or event handlers.
+  const WP_TAGS = new Set("p h1 h2 h3 h4 h5 h6 ul ol li a strong em b i u s sub sup br hr blockquote cite figure figcaption img picture source div span table thead tbody tfoot tr th td caption code pre mark small details summary abbr time".split(" "));
+  const WP_ATTRS = new Set(["class", "href", "src", "srcset", "sizes", "alt", "title", "width", "height", "target", "rel", "colspan", "rowspan", "style", "loading", "datetime", "id", "open", "start", "reversed", "type"]);
+  function sanitizeWpHtml(html) {
+    const raw = String(html || "");
+    if (typeof document === "undefined" || !document.createElement) return esc(raw.replace(/<[^>]*>/g, " "));
+    const tpl = document.createElement("template");
+    tpl.innerHTML = raw;
+    const clean = (node) => {
+      [...node.childNodes].forEach((child) => {
+        if (child.nodeType === 8) { child.remove(); return; }
+        if (child.nodeType !== 1) return;
+        const tag = child.tagName.toLowerCase();
+        if (!WP_TAGS.has(tag)) { if (["script", "style", "iframe", "object", "embed", "form", "input", "button", "textarea", "select", "svg", "math", "template", "link", "meta", "base"].includes(tag)) child.remove(); else { clean(child); child.replaceWith(...child.childNodes); } return; }
+        [...child.attributes].forEach((a) => {
+          const name = a.name.toLowerCase();
+          const v = a.value;
+          const bad = !WP_ATTRS.has(name)
+            || ((name === "href") && !safeLink(v))
+            || ((name === "src" || name === "srcset") && !/^(https:\/\/|\/|[a-z0-9._-]+\/)[^"'<>\s]*( [0-9.]+[wx])?(, ?(https:\/\/|\/)[^"'<>\s]* [0-9.]+[wx])*$/i.test(v.trim()))
+            || (name === "style" && /expression|javascript:|url\(\s*['"]?\s*(?!https:\/\/|\/)/i.test(v))
+            || (name === "target" && v !== "_blank")
+            || (name === "id" && !ANCHOR_RE.test(v));
+          if (bad) child.removeAttribute(a.name);
+        });
+        if (tag === "a" && child.getAttribute("target") === "_blank") child.setAttribute("rel", "noopener noreferrer");
+        clean(child);
+      });
+    };
+    clean(tpl.content);
+    return tpl.innerHTML;
+  }
+
   const COMPONENTS = {
+    "wp-block": {
+      label: "WordPress block", category: "WordPress", icon: "file", wordpress: true,
+      defaults: { html: "" }, fields: [],
+      render: (p) => `<div class="cms-wp entry-content">${sanitizeWpHtml(p.html)}</div>`,
+    },
     hero: {
       label: "Hero banner", category: "Hero", icon: "image",
       defaults: { eyebrow: "Plants for a greener life", heading: "Bring *nature* home", text: "Premium indoor and outdoor plants for a greener, healthier life.", image: "", imageAlt: "", layout: "split", buttonLabel: "Shop plants", buttonLink: "index.html#shop", buttonStyle: "solid" },
@@ -399,5 +438,5 @@
   // Blocks that can go inside Columns and Grid.
   const CHILD_TYPES = ["heading", "text", "image", "button", "video", "spacer", "features", "faq", "cta", "contact-form", "newsletter"];
 
-  window.DisomCMS = { bindType, ANCHOR_RE, COMPONENTS, STYLE_FIELDS, DEVICES, CHILD_TYPES, esc, rich, safeLink, safeImage, renderNode, renderPage, pageCss, collectionsUsed, needs, flat, createNode, newId };
+  window.DisomCMS = { sanitizeWpHtml, bindType, ANCHOR_RE, COMPONENTS, STYLE_FIELDS, DEVICES, CHILD_TYPES, esc, rich, safeLink, safeImage, renderNode, renderPage, pageCss, collectionsUsed, needs, flat, createNode, newId };
 })();

@@ -52,7 +52,7 @@
     $("#builder-pages").innerHTML = b.pages.length
       ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Page</th><th>Address</th><th>Status</th><th>Version</th><th>Last edited</th><th></th></tr></thead><tbody>${b.pages.map((p) => `
         <tr data-page="${esc(p.id)}"><td><strong>${esc(p.title || "Untitled")}</strong></td><td><code>/page.html?p=${esc(p.slug)}</code></td><td>${pill(p.status)}</td><td>${p.published_version ? `v${p.published_version}` : "—"}</td><td>${esc(dateTime(p.updated_at))}</td>
-        <td class="row-actions"><button class="btn btn-small btn-primary" type="button" data-page-act="edit">Edit</button><button class="btn btn-small" type="button" data-page-act="duplicate">Duplicate</button>${p.status === "published" ? `<a class="btn btn-small" href="../page.html?p=${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">View ↗</a><button class="btn btn-small" type="button" data-page-act="unpublish">Unpublish</button>` : `<button class="btn btn-small btn-danger" type="button" data-page-act="delete">Delete</button>`}</td></tr>`).join("")}</tbody></table></div>`
+        <td class="row-actions"><button class="btn btn-small btn-primary" type="button" data-page-act="edit">Edit</button><a class="btn btn-small" href="gutenberg.html?id=${encodeURIComponent(p.id)}" title="Edit with the WordPress block editor">WordPress editor</a><button class="btn btn-small" type="button" data-page-act="duplicate">Duplicate</button>${p.status === "published" ? `<a class="btn btn-small" href="../page.html?p=${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">View ↗</a><button class="btn btn-small" type="button" data-page-act="unpublish">Unpublish</button>` : `<button class="btn btn-small btn-danger" type="button" data-page-act="delete">Delete</button>`}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="empty">${icon("builder")}No pages yet. Create your first page, for example “About us” or “Plant care guide”.</p>`;
   }
 
@@ -188,7 +188,7 @@
     const term = $("#bw-search").value.trim().toLowerCase();
     const groups = {};
     Object.entries(CMS.COMPONENTS).forEach(([type, def]) => {
-      if (def.bind || !filter(type) || (term && !`${def.label} ${def.category}`.toLowerCase().includes(term))) return;
+      if (def.bind || def.wordpress || !filter(type) || (term && !`${def.label} ${def.category}`.toLowerCase().includes(term))) return;
       (groups[def.category] = groups[def.category] || []).push([type, def]);
     });
     return Object.entries(groups).map(([group, items]) => `<h4>${esc(group)}</h4><div class="lib-grid">${items.map(([type, def]) =>
