@@ -40,11 +40,11 @@ async function open(browser, settings, file = "index.html") {
   const width = await page.$eval(".g-stars", (s) => s.style.getPropertyValue("--rating"));
   check(width === "82.0%", "the stars are filled to the rating");
   const help = await page.$$eval(".footer-help a", (l) => l.map((a) => a.getAttribute("href")));
-  check(help.join() === "policies.html,track.html,policies.html#returns,refunds.html,privacy.html,terms.html,help.html", "the Help column links to policies, tracking, returns, refunds, privacy, terms and help");
+  check(help.join() === "policies.html,track.html,shipping.html,policies.html#returns,refunds.html,privacy.html,terms.html,help.html", "the Help column links to policies, tracking, shipping, returns, refunds, privacy, terms and help");
   check(await page.$$eval(".site-footer .footer-links a", (l) => l.length) >= 6 && await page.$(".site-footer > small"), "the existing footer links and copyright stay");
   check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   const empty = await open(browser, [], "shop.html");
-  check(!(await empty.page.$(".google-badge")) && !(await empty.page.$(".footer-line")) && (await empty.page.$$(".footer-help a")).length === 7, "with nothing set only the Help column shows (no made-up rating)");
+  check(!(await empty.page.$(".google-badge")) && !(await empty.page.$(".footer-line")) && (await empty.page.$$(".footer-help a")).length === 8, "with nothing set only the Help column shows (no made-up rating)");
   const bad = await open(browser, [{ key: "google_rating", value: "4.5" }]);
   check(!(await bad.page.$(".google-badge")), "the badge needs a review count too");
   check(await (await open(browser, [], "policies.html")).page.$("#returns"), "Return Policy has its own anchor");
@@ -54,6 +54,8 @@ async function open(browser, settings, file = "index.html") {
   check((await terms.page.textContent("h1")).includes("Terms") && (await terms.page.$$(".policy-card")).length === 12 && terms.errors.length === 0, "the Terms & Conditions page loads with its sections");
   const refunds = await open(browser, [], "refunds.html");
   check((await refunds.page.textContent("h1")).includes("Refund") && (await refunds.page.$$(".policy-card")).length === 7 && refunds.errors.length === 0, "the Refund & Cancellation page loads with its sections");
+  const ship = await open(browser, [], "shipping.html");
+  check((await ship.page.textContent("h1")).includes("Shipping") && (await ship.page.$$(".policy-card")).length === 9 && ship.errors.length === 0, "the Shipping Policy page loads with its sections");
   await browser.close();
   console.log(`ALL ${passed} FOOTER CHECKS PASSED`);
 })().catch((e) => { console.error(e.message); process.exit(1); });
