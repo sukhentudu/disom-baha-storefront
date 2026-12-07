@@ -10,7 +10,7 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const SITE = "https://disombaha.com/";
-const STATIC_PAGES = ["", "shop.html", "categories.html", "collections.html", "journal.html", "help.html", "about.html", "policies.html", "track.html", "credits.html"];
+const STATIC_PAGES = ["", "shop.html", "categories.html", "collections.html", "journal.html", "help.html", "about.html", "policies.html", "privacy.html", "track.html", "credits.html"];
 const config = fs.readFileSync(path.join(root, "site-config.js"), "utf8");
 const url = (config.match(/supabaseUrl:\s*"([^"]+)"/) || [])[1];
 const key = (config.match(/supabaseAnonKey:\s*"([^"]+)"/) || [])[1];
