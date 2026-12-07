@@ -711,7 +711,7 @@ body.drawer-open { overflow: hidden; }
 .policy-card { padding: 22px 0; display: grid; grid-template-columns: 45px 1fr; gap: 10px; border-top: 1px solid var(--line); }
 .policy-number { color: var(--terracotta); font-family: var(--serif); font-size: 16px; }
 .policy-card h2 { margin: 0 0 8px; font-family: var(--serif); font-size: 23px; font-weight: 500; }
-.policy-card p { margin: 0 0 9px; color: var(--ink-soft); font-size: 11px; line-height: 1.8; }
+.policy-card p, .policy-card ul { margin: 0 0 9px; color: var(--ink-soft); font-size: 11px; line-height: 1.8; }
 .policy-contact { margin-top: 22px; padding: 22px; display: flex; justify-content: space-between; align-items: center; gap: 18px; background: var(--color-surface-alt); }
 .policy-contact p { margin: 0; color: var(--ink); font-family: var(--serif); font-size: 18px; }
 
@@ -732,7 +732,7 @@ body.drawer-open { overflow: hidden; }
   .policy-breadcrumb { margin-bottom: 27px; }
   .policy-card { grid-template-columns: 29px 1fr; gap: 7px; padding: 18px 0; }
   .policy-card h2 { font-size: 20px; }
-  .policy-card p { font-size: 12px; }
+  .policy-card p, .policy-card ul { font-size: 12px; }
   .policy-contact { padding: 17px; align-items: flex-start; flex-direction: column; }
   .order-review-address { grid-template-columns: 1fr 1fr; }
 }
@@ -778,7 +778,7 @@ body.drawer-open { overflow: hidden; }
   .order-reference strong { overflow-wrap: anywhere; text-align: right; }
 
   .policy-intro { font-size: 14px; }
-  .policy-card p { font-size: 13px; line-height: 1.7; }
+  .policy-card p, .policy-card ul { font-size: 13px; line-height: 1.7; }
   .policy-demo-label { font-size: 11px; }
   .footer-links a { min-height: 40px; display: inline-flex; align-items: center; font-size: 13px; }
   .journal-meta { font-size: 11px; }
@@ -1452,3 +1452,4 @@ body.drawer-open { overflow: hidden; }
 .footer-help h2 { margin: 0 0 4px; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-footer-text); }
 .footer-help a { color: var(--palette-green-83-3); font-size: 13px; text-decoration: none; }
 .footer-help a:hover { color: var(--color-footer-text); }
+.policy-card ul { padding-left: 18px; }

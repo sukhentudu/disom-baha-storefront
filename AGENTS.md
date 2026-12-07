@@ -23,7 +23,7 @@ Disom Baha (https://disombaha.com) is an Indian online plant shop. The website i
 | --- | --- |
 | `index.html` | Homepage. Text with `data-c="key"` can be overridden from admin (stored in `site_settings`). |
 | `product.html` | Product detail page (`product.html?product=snake`). |
-| `journal.html`, `policies.html`, `track.html` | Plant care journal, delivery & policies, order tracking. |
+| `journal.html`, `policies.html`, `privacy.html`, `track.html` | Plant care journal, delivery & policies, privacy policy, order tracking. |
 | `shop.html`, `collections.html`, `categories.html`, `help.html`, `about.html`, `favourites.html`, `credits.html` | Shop all page (collection links `shop.html?light=low` etc. title the page), (search, filters, category chips; `?category=<slug>`) collections landing page, and photo credits for Wikimedia Commons images. |
 | `styles.css` | All storefront styles. **Every colour is a token** in `:root`: brand roles `--color-*` (text, bg, surface, primary, accent, border, …) and palette shades `--palette-*`. Never add a hard-coded colour outside `:root` (the token test fails); reuse a role, or add a palette token. |
 | `script.js` | Storefront logic: catalogue loading from Supabase, filters, cart, checkout (`place_order`), settings-driven text, breadcrumbs. |

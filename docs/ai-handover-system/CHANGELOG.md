@@ -4,6 +4,10 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Privacy Policy page
+- New `privacy.html` (what is collected for orders, payments, messages, reviews, newsletter and visit counts; who it is shared with; browser storage; retention; rights under the DPDP Act 2023; security; grievance contact). Linked from the footer Help column and added to the sitemap (`scripts/build-seo.js`). Owner should review the wording.
+- Tests: footer-extra (10).
+
 ### Footer: address, phone, Google rating badge, Help column
 - Every page's footer keeps its links and adds a row (`renderFooterExtra()` in `script.js`): shop address with a pin icon, "Talk to us" phone (tap to call), a Google rating badge (stars filled to the rating, opens the reviews link) and a Help column (Store Policies, Track your Order, Return Policy → `policies.html#returns`, Help & FAQ).
 - Admin → Content → "Contact details in the footer" has the new fields (`contact_address`, `contact_phone`, `google_rating`, `google_review_count`, `google_reviews_url` in `site_settings`). Anything blank stays hidden; the badge needs both rating and review count, so no made-up rating is shown.
