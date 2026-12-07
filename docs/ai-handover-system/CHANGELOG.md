@@ -4,6 +4,13 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### WordPress block editor (Gutenberg) for Website Builder pages
+- `admin/gutenberg.html` + `gutenberg.js` + `gutenberg.css`: the WordPress block editor (Automattic's Isolated Block Editor 2.31.0, GPL, with React 18.3.1, from jsDelivr with integrity hashes; about 4 MB, loaded only on this page). Owners only (`my_admin_role()`). Safe core blocks only (paragraph, heading, list, quote, image, gallery, buttons, columns, group, cover, media & text, table, details, separator, spacer, code…); no Custom HTML or embeds. Image Upload saves to `site-images/wordpress/` and the Media Library. Save draft (revision-checked), Publish (normal `cms_publish_page`), Ctrl+S.
+- Storage: each top-level block is a `wp-block` section (`props.html`, max 20,000 characters) in `cms_pages.draft`; sections from the normal builder are kept above. No database change. `shared/cms-components.js` renders `wp-block` through an allowlist sanitizer (`sanitizeWpHtml`); `shared/cms-page.js` loads `@wordpress/block-library@9.24.0` styles only on pages with WordPress blocks. The normal builder shows these blocks but does not offer them in its library.
+- This page's CSP allows inline styles (the WordPress editor needs them); the rest of the admin keeps its stricter CSP.
+- Website Builder: "WordPress editor" on each page and "New page in WordPress editor". To go back, just use Edit / Create page as before.
+- Tests: `tests/browser/gutenberg.test.js` (11, needs internet for the editor files); all 30 browser suites pass.
+
 ### Staff roles (Packer, Support)
 - Database (`supabase/upgrade-2026-12-staff-roles.sql`, applied): `staff_users` (packer / support), `has_staff_role()` (same two-step login rule as `is_admin()`), `my_admin_role()`, `add_staff_by_email()`. `is_admin()` and all owner rules are unchanged; staff get only extra rules: packers read orders, edit tracking/notes and may set Confirmed/Shipped/Delivered through `set_order_status` (never cancel or delete); support reads orders, handles messages, chat (including `admin_chat_reply`) and reviews. Only the first guard line of those two functions was widened.
 - Admin (`admin/staff-roles.js`): sign-in uses `my_admin_role()`; staff see only their screens (packer: Orders, Inventory; support: Messages, Chat, Reviews, Orders read-only) and land on the first; Team screen adds and removes staff.

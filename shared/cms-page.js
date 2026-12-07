@@ -129,6 +129,14 @@
     if (!doc) return;
     if (!sheet) { sheet = document.createElement("style"); sheet.id = "cms-styles"; document.head.append(sheet); }
     sheet.textContent = CMS.pageCss(doc);
+    // WordPress blocks need WordPress's own block styles (columns, buttons, cover…).
+    if (CMS.flat(doc).some((n) => n.type === "wp-block") && !document.getElementById("wp-block-styles")) {
+      const link = document.createElement("link");
+      link.id = "wp-block-styles";
+      link.rel = "stylesheet";
+      link.href = "https://cdn.jsdelivr.net/npm/@wordpress/block-library@9.24.0/build-style/style.min.css";
+      document.head.prepend(link);
+    }
     root.innerHTML = CMS.renderPage(doc, ctx) || (builder ? '<p class="cms-status">Drag a section here from the library, or click one to add it.</p>' : "");
     if (!builder) wireSections();
     if (builder) {

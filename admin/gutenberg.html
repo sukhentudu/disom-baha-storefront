@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- The WordPress editor sets some styles inline, so this page alone allows inline styles. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https: wss:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>WordPress editor · Disom Baha Admin</title>
+  <link rel="icon" type="image/png" href="../assets/brand/favicon.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@automattic/isolated-block-editor@2.31.0/build-browser/core.css" integrity="sha384-w1tMvH05ZOSXcEK2IuEjRefUh9oiBQvr55GhW+oxxDz4npmNk2ZIF78HPq0cDBKW" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@automattic/isolated-block-editor@2.31.0/build-browser/isolated-block-editor.css" integrity="sha384-HeXgBuz3v7aSGMAqCxSRhgS0DGNp7rN3S4nmV7eMFnZS4hmT8EJK8K3JUpDREglc" crossorigin="anonymous">
+  <link rel="stylesheet" href="gutenberg.css">
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@automattic/isolated-block-editor@2.31.0/build-browser/isolated-block-editor.js" integrity="sha384-DLByCqdqbHLYbaOxsmEJUsSoSSL5Fe0o1jBGdc8nPclpSrZegz+1Ul46kFv0rRkb" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
+  <script src="../site-config.js" defer></script>
+  <script src="gutenberg.js" defer></script>
+</head>
+<body>
+  <header class="gb-bar">
+    <a class="gb-back" href="./#builder" aria-label="Back to the Website Builder">← Pages</a>
+    <input id="gb-title" aria-label="Page title" placeholder="Page title" maxlength="120">
+    <span id="gb-status" class="gb-status" role="status" aria-live="polite">Loading…</span>
+    <a id="gb-view" class="gb-btn" href="#" target="_blank" rel="noopener" hidden>View page ↗</a>
+    <a id="gb-builder" class="gb-btn" href="#" hidden>Open in the normal builder</a>
+    <button id="gb-save" class="gb-btn" type="button" disabled>Save draft</button>
+    <button id="gb-publish" class="gb-btn gb-primary" type="button" disabled>Publish</button>
+  </header>
+  <p id="gb-note" class="gb-note" hidden></p>
+  <main class="gb-main"><textarea id="gb-content" hidden></textarea></main>
+</body>
+</html>

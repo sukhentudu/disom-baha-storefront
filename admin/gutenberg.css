@@ -1,0 +1,15 @@
+/* WordPress (Gutenberg) editor page: admin/gutenberg.html */
+:root { --gb-ink: #1f2a22; --gb-line: #ebe5d9; --gb-bg: #fbf8f2; --gb-green: #24532f; --gb-white: #ffffff; --gb-muted: #4d5a51; }
+body { margin: 0; background: var(--gb-bg); color: var(--gb-ink); font-family: "DM Sans", -apple-system, "Segoe UI", Roboto, sans-serif; }
+.gb-bar { position: sticky; top: 0; z-index: 40; display: flex; gap: 10px; align-items: center; padding: 10px 16px; background: var(--gb-white); border-bottom: 1px solid var(--gb-line); }
+.gb-back { color: var(--gb-ink); text-decoration: none; font-weight: 600; white-space: nowrap; }
+#gb-title { flex: 1; min-width: 160px; font: inherit; font-size: 18px; font-weight: 600; border: 1px solid transparent; border-radius: 6px; padding: 6px 8px; background: transparent; color: var(--gb-ink); }
+#gb-title:focus { border-color: var(--gb-line); outline: none; }
+.gb-status { color: var(--gb-muted); font-size: 13px; white-space: nowrap; }
+.gb-btn { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--gb-line); background: var(--gb-white); color: var(--gb-ink); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.gb-btn[disabled] { opacity: .5; cursor: default; }
+.gb-primary { background: var(--gb-green); border-color: var(--gb-green); color: var(--gb-white); }
+.gb-note { margin: 0; padding: 10px 16px; background: var(--gb-white); border-bottom: 1px solid var(--gb-line); font-size: 14px; }
+.gb-main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.gb-main .editor { background: var(--gb-white); border: 1px solid var(--gb-line); border-radius: 8px; min-height: 70vh; }
+.gb-main .editor-styles-wrapper { font-family: "DM Sans", -apple-system, "Segoe UI", Roboto, sans-serif; }
