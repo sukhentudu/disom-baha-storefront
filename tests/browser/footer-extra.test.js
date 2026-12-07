@@ -40,11 +40,11 @@ async function open(browser, settings, file = "index.html") {
   const width = await page.$eval(".g-stars", (s) => s.style.getPropertyValue("--rating"));
   check(width === "82.0%", "the stars are filled to the rating");
   const help = await page.$$eval(".footer-help a", (l) => l.map((a) => a.getAttribute("href")));
-  check(help.join() === "policies.html,track.html,shipping.html,policies.html#returns,refunds.html,privacy.html,terms.html,help.html,contact.html", "the Help column links to policies, tracking, shipping, returns, refunds, privacy, terms, help and contact");
+  check(help.join() === "about.html,policies.html,track.html,shipping.html,policies.html#returns,refunds.html,privacy.html,terms.html,help.html,contact.html", "the Help column links to about, policies, tracking, shipping, returns, refunds, privacy, terms, help and contact");
   check(await page.$$eval(".site-footer .footer-links a", (l) => l.length) >= 6 && await page.$(".site-footer > small"), "the existing footer links and copyright stay");
   check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   const empty = await open(browser, [], "shop.html");
-  check(!(await empty.page.$(".google-badge")) && !(await empty.page.$(".footer-line")) && (await empty.page.$$(".footer-help a")).length === 9, "with nothing set only the Help column shows (no made-up rating)");
+  check(!(await empty.page.$(".google-badge")) && !(await empty.page.$(".footer-line")) && (await empty.page.$$(".footer-help a")).length === 10, "with nothing set only the Help column shows (no made-up rating)");
   const bad = await open(browser, [{ key: "google_rating", value: "4.5" }]);
   check(!(await bad.page.$(".google-badge")), "the badge needs a review count too");
   check(await (await open(browser, [], "policies.html")).page.$("#returns"), "Return Policy has its own anchor");
