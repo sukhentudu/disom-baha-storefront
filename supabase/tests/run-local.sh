@@ -83,7 +83,28 @@ run -c "create schema if not exists storage; create table storage.buckets (id te
 } | run
 run -f upgrade-2026-12-reviews-stock-pairs.sql
 run -f upgrade-2026-12-reviews-stock-pairs.sql
-for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql tests/returns_test.sql tests/inventory_test.sql tests/platform_test.sql tests/checkout_extras_test.sql tests/email_webhooks_test.sql tests/reviews_stock_pairs_test.sql; do
+# Messages and chat tables, and stand-ins for the two guarded functions, as in schema.sql.
+{ sed -n '/^create table if not exists public.contact_messages (/,/^);/p' schema.sql
+  sed -n '/^create table if not exists public.chat_threads (/,/^);/p' schema.sql
+  sed -n '/^create table if not exists public.chat_messages (/,/^);/p' schema.sql
+  echo "alter table public.contact_messages enable row level security; alter table public.chat_threads enable row level security; alter table public.chat_messages enable row level security;"
+  echo "grant select, update on public.contact_messages, public.chat_threads to authenticated; grant select on public.chat_messages to authenticated; grant select on public.orders to authenticated; grant update (admin_note, tracking) on public.orders to authenticated;"
+  echo "alter table public.orders enable row level security;"
+  echo "create or replace function public.set_order_status(p_order_id uuid, p_status text) returns void language plpgsql security definer set search_path = public as \$f\$ begin
+  if not public.is_admin() then
+    raise exception 'Not authorised';
+  end if;
+  update public.orders set status = p_status where id = p_order_id; end \$f\$;"
+  echo "create or replace function public.admin_chat_reply(p_thread_id uuid, p_body text) returns jsonb language plpgsql security definer set search_path = public as \$f\$ begin
+  if not public.is_admin() then
+    raise exception 'Not authorised';
+  end if;
+  return '{}'::jsonb; end \$f\$;"
+  echo "grant execute on function public.set_order_status(uuid, text), public.admin_chat_reply(uuid, text) to authenticated;"
+} | run
+run -f upgrade-2026-12-staff-roles.sql
+run -f upgrade-2026-12-staff-roles.sql
+for t in tests/cms_core_test.sql tests/admin_mfa_test.sql tests/catalog_test.sql tests/overlays_test.sql tests/media_test.sql tests/newsletter_test.sql tests/banner_analytics_test.sql tests/returns_test.sql tests/inventory_test.sql tests/platform_test.sql tests/checkout_extras_test.sql tests/email_webhooks_test.sql tests/reviews_stock_pairs_test.sql tests/staff_roles_test.sql; do
   run -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /"
 done
 # Every page the Website Builder can make passes the database's checks.

@@ -1270,3 +1270,7 @@ button.bw-ai-card:hover { border-color: var(--color-forest-600); }
 .review-thumbs { display: flex; gap: 6px; margin: 6px 0; }
 .review-thumbs img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; display: block; }
 #stock-alerts-card { margin-top: 16px; }
+
+/* Staff roles: hide owner-only controls (the database refuses them anyway). */
+.role-packer #order-delete, .role-support #order-delete, .role-support #order-form .modal-foot button[type=submit], .role-support .wa-updates { display: none; }
+.role-packer .simple-mode-toggle, .role-support .simple-mode-toggle, .role-packer [data-mode], .role-support [data-mode] { display: none; }

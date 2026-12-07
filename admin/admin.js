@@ -129,10 +129,15 @@ async function handleSession(session) {
     $("#mfa-form input[name=code]").focus();
     return;
   }
-  let isAdmin = false;
-  try { isAdmin = await run(db.rpc("is_admin")); }
-  catch (error) { toast(`Could not check admin access: ${error.message}`, true); }
-  if (!isAdmin) {
+  let role = null;
+  try { role = await run(db.rpc("my_admin_role")); }
+  catch {
+    // Before the staff-roles upgrade only owners exist.
+    try { role = (await run(db.rpc("is_admin"))) ? "owner" : null; } catch (error) { toast(`Could not check admin access: ${error.message}`, true); }
+  }
+  state.role = role;
+  window.staffRoles?.apply(role);
+  if (!role) {
     $("#denied-email").textContent = currentUser.email || "this account";
     showOnly("denied-view");
     return;
@@ -239,7 +244,10 @@ function route() {
   const name = window.location.hash.replace("#", "") || "dashboard";
   const view = ORDER_VIEWS[name];
   const alias = VIEW_ALIASES[name];
-  const section = view ? "orders" : alias ? alias.section : sections[name] ? name : "dashboard";
+  let section = view ? "orders" : alias ? alias.section : sections[name] ? name : "dashboard";
+  // Staff (packer / support) only open their own screens (staff-roles.js).
+  const allowed = window.staffRoles?.allowed(state.role);
+  if (allowed && !allowed.includes(section)) { window.location.hash = allowed[0]; return; }
   // A menu item that opens another screen under its own name (e.g. Contact
   // Form Submissions → Messages) shows that name as the screen's heading.
   $$("[data-section] .panel-head h1[data-alias-title]").forEach((h) => { h.textContent = h.dataset.aliasTitle; delete h.dataset.aliasTitle; });
