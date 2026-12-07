@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Footer clean-up
+- One layout: logo, tagline and all contact details (WhatsApp, phone, email, city/address, Google badge) in the first column, then Company (now also Shop, Plant Care Journal, Photo Credits), Help, Shipping & Returns and Legal. The old row of links is hidden; any extra link added in Admin → Site settings is folded into Company. Stacks on smaller screens. Tests: footer-extra (16).
+
 ### Footer links in four columns
 - Footer links are now four columns: Company (About Us, Contact Us), Help (Help & FAQ, Track your Order), Shipping & Returns (Shipping, Return, Refund & Cancellation), Legal (Store Policies, Privacy, Terms); 2 × 2 on tablets and phones. Tests: footer-extra (16).
 

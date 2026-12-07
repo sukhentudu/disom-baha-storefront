@@ -1726,9 +1726,35 @@ function renderFooterExtra() {
         ? `<a class="google-badge" href="${escapeHtml(reviewsUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${rating.toFixed(1)} out of 5 on Google">${inner}</a>`
         : `<div class="google-badge" aria-label="${rating.toFixed(1)} out of 5 on Google">${inner}</div>`;
     }
-    box.innerHTML = `<div class="footer-info">${info}</div><nav class="footer-help" aria-label="Help and policies"><div class="footer-col"><h2>Company</h2><a href="about.html">About Us</a><a href="contact.html">Contact Us</a></div><div class="footer-col"><h2>Help</h2><a href="help.html">Help &amp; FAQ</a><a href="track.html">Track your Order</a></div><div class="footer-col"><h2>Shipping &amp; Returns</h2><a href="shipping.html">Shipping Policy</a><a href="policies.html#returns">Return Policy</a><a href="refunds.html">Refund &amp; Cancellation</a></div><div class="footer-col"><h2>Legal</h2><a href="policies.html">Store Policies</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a></div></nav>`;
+    box.innerHTML = `<div class="footer-info">${info}</div><nav class="footer-help" aria-label="Help and policies"><div class="footer-col" data-footer-company><h2>Company</h2><a href="about.html">About Us</a><a href="shop.html">Shop</a><a href="journal.html">Plant Care Journal</a><a href="contact.html">Contact Us</a><a href="credits.html">Photo Credits</a></div><div class="footer-col"><h2>Help</h2><a href="help.html">Help &amp; FAQ</a><a href="track.html">Track your Order</a></div><div class="footer-col"><h2>Shipping &amp; Returns</h2><a href="shipping.html">Shipping Policy</a><a href="policies.html#returns">Return Policy</a><a href="refunds.html">Refund &amp; Cancellation</a></div><div class="footer-col"><h2>Legal</h2><a href="policies.html">Store Policies</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a></div></nav>`;
     const small = footer.querySelector(":scope > small");
     footer.insertBefore(box, small);
+    // One tidy layout: logo, tagline and every contact detail in the first
+    // column; the old row of links is folded into the columns (links added in
+    // Admin → Site settings that the columns don't have go under Company).
+    const brandCol = document.createElement("div");
+    brandCol.className = "footer-brand-col";
+    [footer.querySelector(":scope > .footer-brand"), footer.querySelector(":scope > p[data-c='footer_tagline']"), footer.querySelector(":scope > .footer-contact")].forEach((el) => { if (el) brandCol.append(el); });
+    brandCol.append(box.querySelector(".footer-info"));
+    box.prepend(brandCol);
+    footer.classList.add("has-footer-columns");
+    const merge = () => {
+      const company = box.querySelector("[data-footer-company]");
+      const have = new Set([...box.querySelectorAll(".footer-help a")].map((a) => a.getAttribute("href")));
+      footer.querySelectorAll(":scope > .footer-links a:not([data-whatsapp])").forEach((a) => {
+        const href = a.getAttribute("href");
+        if (!href || have.has(href) || href === "policies.html") return;
+        have.add(href);
+        const copy = document.createElement("a");
+        copy.href = href;
+        copy.textContent = a.textContent;
+        if (a.target) { copy.target = a.target; copy.rel = "noopener noreferrer"; }
+        company.append(copy);
+      });
+    };
+    merge();
+    const links = footer.querySelector(":scope > .footer-links");
+    if (links) new MutationObserver(merge).observe(links, { childList: true, subtree: true });
     const details = document.querySelector("[data-contact-details]");
     if (details && !details.dataset.done && (info.includes("footer-line") || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text("contact_email")))) {
       details.dataset.done = "1";
