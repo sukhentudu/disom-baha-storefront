@@ -4,6 +4,10 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Contact Us page
+- New `contact.html`: WhatsApp button, phone / email / address from Admin → Content (hidden until set), order-help links and the existing message form (saved to Messages in the admin). Linked from the footer Help column and the sitemap.
+- Tests: footer-extra (15).
+
 ### Shipping Policy page
 - New `shipping.html` (India only, charges shown at checkout from shipping zones or free, dispatch in 1-3 working days, delivery in 3-7 working days, packing, tracking, receiving, transit damage). Linked from the footer Help column and the sitemap. Owner should review the timelines.
 - Tests: footer-extra (13).
