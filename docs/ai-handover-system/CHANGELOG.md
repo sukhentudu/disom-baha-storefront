@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### About Us in the footer Help column
+- The existing `about.html` is now also the first link in the footer Help column.
+
 ### Contact Us page
 - New `contact.html`: WhatsApp button, phone / email / address from Admin → Content (hidden until set), order-help links and the existing message form (saved to Messages in the admin). Linked from the footer Help column and the sitemap.
 - Tests: footer-extra (15).
