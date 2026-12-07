@@ -541,14 +541,15 @@ function filteredOrders() {
 
 function renderOrders() {
   const orders = filteredOrders();
-  $("#orders-table").innerHTML = `<thead><tr><th>Order</th><th class="hide-sm">Date</th><th>Customer</th><th class="hide-sm">Items</th><th class="num">Total</th><th>Status</th><th class="hide-sm">Payment</th></tr></thead><tbody>${
+  $("#orders-table").innerHTML = `<thead><tr><th class="pick-col"><input type="checkbox" id="orders-pick-all" aria-label="Tick all orders shown"></th><th>Order</th><th class="hide-sm">Date</th><th>Customer</th><th class="hide-sm">Items</th><th class="num">Total</th><th>Status</th><th class="hide-sm">Payment</th></tr></thead><tbody>${
     orders.length ? orders.map((order) => `<tr class="clickable" data-order="${esc(order.id)}" tabindex="0">
+      <td class="pick-col"><input type="checkbox" data-pick="${esc(order.id)}" aria-label="Tick ${esc(order.reference)}"${state.picked?.has(order.id) ? " checked" : ""}></td>
       <td><strong>${esc(order.reference)}</strong></td>
       <td class="hide-sm">${dateTime(order.created_at)}</td>
       <td>${esc(order.customer_name)}<span class="cell-sub">${esc(order.city)}, ${esc(order.state)}</span></td>
       <td class="hide-sm">${order.items.reduce((sum, line) => sum + line.quantity, 0)}</td>
       <td class="num">${money(order.subtotal)}</td><td>${badge(order.status)}</td><td class="hide-sm">${paymentBadge(order.payment_status)}</td></tr>`).join("")
-    : emptyRow(7, state.orders.length ? "No orders match these filters." : "No orders yet.")}</tbody>`;
+    : emptyRow(8, state.orders.length ? "No orders match these filters." : "No orders yet.")}</tbody>`;
 }
 
 function stockHint(order) {
@@ -583,6 +584,8 @@ function openOrder(id) {
         <div class="contact-actions"><a class="btn btn-small" href="${esc(whatsappLink(order.phone, greeting))}" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="btn btn-small" href="tel:${esc(digits(order.phone))}">Call</a>${emailLink ? `<a class="btn btn-small" href="${esc(emailLink)}">Email</a>` : ""}</div></div>
       <div><h3>Deliver to</h3><p>${esc(order.address)}<br>${esc(order.city)}, ${esc(order.state)} ${esc(order.pincode)}</p><h3>Payment</h3><p>${paymentInfo}</p></div>
     </div>
+    <div class="wa-updates"><h3>Send an update on WhatsApp</h3><p class="hint">Opens WhatsApp with a ready message and the tracking link. Save the tracking number first for "Dispatched".</p>
+      <div class="contact-actions"><button class="btn btn-small" type="button" data-wa-update="confirmed">Order confirmed</button><button class="btn btn-small" type="button" data-wa-update="shipped">Dispatched</button><button class="btn btn-small" type="button" data-wa-update="delivered">Delivered</button></div></div>
     <form class="form-grid" id="order-form">
       <label>Status<select name="status">${ORDER_STATUSES.map((s) => `<option value="${s}"${s === order.status ? " selected" : ""}>${s[0].toUpperCase()}${s.slice(1)}</option>`).join("")}</select></label>
       <label>Tracking / courier<input name="tracking" maxlength="200" value="${esc(order.tracking)}"></label>
@@ -592,6 +595,10 @@ function openOrder(id) {
     </form>`;
   const dialog = $("#order-dialog");
   dialog.showModal();
+  $$("[data-wa-update]", $("#order-detail")).forEach((button) => button.addEventListener("click", () => {
+    const tracking = $("#order-form").tracking.value.trim();
+    window.open(whatsappLink(order.phone, orderUpdateMessage(order, button.dataset.waUpdate, tracking, trackUrl)), "_blank", "noopener");
+  }));
 
   $("#order-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -618,13 +625,21 @@ function openOrder(id) {
   });
 }
 
+// Ready-made WhatsApp messages for order updates (sent by the admin from WhatsApp).
+function orderUpdateMessage(order, kind, tracking, trackUrl) {
+  const hi = `Hi ${order.customer_name}, this is Disom Baha 🌿`;
+  if (kind === "confirmed") return `${hi}\n\nYour order ${order.reference} is confirmed. We'll pack your plants with care and let you know when they're on the way.\n\nTrack your order: ${trackUrl}`;
+  if (kind === "shipped") return `${hi}\n\nGood news: your order ${order.reference} has been dispatched!${tracking ? `\nCourier / tracking: ${tracking}` : ""}\n\nTrack your order: ${trackUrl}\nPlease open the box as soon as it arrives.`;
+  return `${hi}\n\nYour order ${order.reference} has been delivered. We hope your plants love their new home! Reply here any time for care tips. If anything arrived damaged, send us photos within 7 days.`;
+}
+
 function setupOrders() {
   $("#orders-search").addEventListener("input", renderOrders);
   $("#orders-status").addEventListener("change", renderOrders);
   $("#orders-payment").addEventListener("change", renderOrders);
   const table = $("#orders-table");
-  table.addEventListener("click", (event) => { const row = event.target.closest("[data-order]"); if (row) openOrder(row.dataset.order); });
-  table.addEventListener("keydown", (event) => { const row = event.target.closest("[data-order]"); if (row && event.key === "Enter") openOrder(row.dataset.order); });
+  table.addEventListener("click", (event) => { if (event.target.closest(".pick-col")) return; const row = event.target.closest("[data-order]"); if (row) openOrder(row.dataset.order); });
+  table.addEventListener("keydown", (event) => { if (event.target.closest(".pick-col")) return; const row = event.target.closest("[data-order]"); if (row && event.key === "Enter") openOrder(row.dataset.order); });
   $("#orders-export").addEventListener("click", () => {
     const rows = [["Reference", "Date", "Status", "Payment status", "Razorpay payment", "Name", "Phone", "Email", "Address", "City", "State", "PIN", "Payment", "Items", "Total", "Tracking", "Note"]];
     filteredOrders().forEach((o) => rows.push([o.reference, o.created_at, o.status, o.payment_status, o.razorpay_payment_id || "", o.customer_name, o.phone, o.email || "", o.address, o.city, o.state, o.pincode, o.payment_preference,

@@ -33,6 +33,7 @@
   <script src="builder.js" defer></script>
   <script src="visual-editor.js" defer></script>
   <script src="website-screens.js" defer></script>
+  <script src="order-print.js" defer></script>
   <script src="simple-mode.js" defer></script>
   <script src="builder-wp.js" defer></script>
 </head>
@@ -330,7 +331,7 @@
       </section>
 
       <section class="panel" data-section="orders" hidden>
-        <header class="panel-head"><h1 id="orders-title">Orders</h1><button class="btn" type="button" id="orders-export">Export CSV</button></header>
+        <header class="panel-head"><h1 id="orders-title">Orders</h1><div class="head-actions"><button class="btn" type="button" id="orders-print-slips">Print packing slips</button><button class="btn" type="button" id="orders-print-labels">Print address labels</button><button class="btn" type="button" id="orders-export">Export CSV</button></div></header>
         <p class="hint"><strong>Paid online</strong> orders are ready to pack: stock is already taken off. <strong>Pay later</strong> orders came through WhatsApp: confirm them once you've agreed payment, which takes the items off stock. Cancelling puts stock back. Checkouts that were started but never paid are hidden; choose "Unfinished checkouts" to see them.</p>
         <div class="toolbar">
           <input type="search" id="orders-search" placeholder="Search reference, name, phone, city" aria-label="Search orders">
@@ -341,6 +342,7 @@
             <option value="">All payments</option><option value="paid">Paid online</option><option value="unpaid">Pay later (WhatsApp)</option><option value="refunded">Refunded</option><option value="unfinished">Unfinished checkouts</option>
           </select>
         </div>
+        <p class="hint">Tick orders to print their packing slips or address labels. With nothing ticked, every order shown that is ready to pack (confirmed or paid) is printed.</p>
         <div class="table-wrap"><table class="data-table" id="orders-table"></table></div>
       </section>
 

@@ -4,6 +4,12 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-07
 
+### Policy page cleanup, WhatsApp order updates, packing slips and labels
+- `policies.html` no longer says "demo": delivery (charges at checkout, 1-3 day dispatch, 3-7 day delivery), safe packing, 7-day replacement (`#returns`), payment & confirmation, cancellations & refunds, linking the Shipping and Refund pages. `about.html` no longer promises free delivery. (An unpublished admin draft overlay of the policies page still edits the old badge text; it does nothing unless published.)
+- Admin order view: "Send an update on WhatsApp" buttons (Order confirmed, Dispatched with the tracking number, Delivered) open WhatsApp with a ready message and the tracking link (`orderUpdateMessage()` in `admin/admin.js`). Automatic sending would need the paid WhatsApp Business API.
+- Orders list: tick boxes, "Print packing slips" and "Print address labels" (`admin/order-print.js`, A4, two labels across). With nothing ticked, orders shown that are confirmed or paid are printed. The shop's address and phone come from Admin → Content.
+- Tests: `tests/browser/order-tools.test.js` (10).
+
 ### About Us in the footer Help column
 - The existing `about.html` is now also the first link in the footer Help column.
 
