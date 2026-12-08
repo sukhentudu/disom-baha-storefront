@@ -1915,3 +1915,18 @@ async function startStorefront() {
 }
 
 startStorefront();
+
+// Header: underline the current page in the menu and add a soft shadow once
+// the page is scrolled.
+(() => {
+  const header = document.querySelector(".site-header");
+  if (!header) return;
+  const here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+  header.querySelectorAll(".primary-nav > a[href]").forEach((a) => {
+    const target = (a.getAttribute("href").split(/[?#]/)[0] || "").toLowerCase();
+    if (target && target === here && !a.getAttribute("href").includes("#")) a.setAttribute("aria-current", "page");
+  });
+  const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 8);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+})();

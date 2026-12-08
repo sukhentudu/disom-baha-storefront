@@ -46,6 +46,10 @@ async function open(browser, settings, file = "index.html") {
   check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   const empty = await open(browser, [], "shop.html");
   check(!(await empty.page.$(".google-badge")) && !(await empty.page.$(".footer-line")) && (await empty.page.$$(".footer-help a")).length === 13, "with nothing set only the Help column shows (no made-up rating)");
+  check(await empty.page.getAttribute('.primary-nav a[href="shop.html"]', "aria-current") === "page" && await empty.page.$eval(".favourites-count", (c) => getComputedStyle(c).display) === "none", "header: the current page is marked and an empty favourites badge stays hidden");
+  await empty.page.mouse.wheel(0, 400);
+  await empty.page.waitForFunction(() => document.querySelector(".site-header").classList.contains("is-scrolled"));
+  check(true, "header: a soft shadow appears once the page scrolls");
   const bad = await open(browser, [{ key: "google_rating", value: "4.5" }]);
   check(!(await bad.page.$(".google-badge")), "the badge needs a review count too");
   check(await (await open(browser, [], "policies.html")).page.$("#returns"), "Return Policy has its own anchor");

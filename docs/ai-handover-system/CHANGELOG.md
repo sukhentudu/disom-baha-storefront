@@ -2,6 +2,11 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-08
+
+### Header polish
+- Header: hairline and soft shadow once scrolled, accent underline on menu hover and for the current page (`aria-current`, set in `script.js`), round hover on icons, accent count badges, tagline hidden below 1280 px (it repeats the hero), one-line announcement bar on phones. Tests: footer-extra (18).
+
 ## 2026-12-07
 
 ### Footer clean-up
