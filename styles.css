@@ -1500,3 +1500,22 @@ body.drawer-open { overflow: hidden; }
 .footer-brand-col .footer-info { gap: 12px; }
 .has-footer-columns > small { display: block; margin-top: 32px; padding-top: 18px; }
 @media (max-width: 1100px) { .has-footer-columns .footer-extra { grid-template-columns: 1fr; } }
+
+/* Header polish: hairline + soft shadow once scrolled, underline on hover and
+   for the current page, round hover on icons, one-line top bar on phones. */
+.site-header { border-bottom: 1px solid transparent; transition: box-shadow .25s, border-color .25s, background-color .25s; }
+.site-header.is-scrolled { border-bottom-color: var(--color-border); box-shadow: 0 8px 16px -16px var(--color-text); }
+.header-tagline { opacity: .75; }
+@media (max-width: 1280px) { .header-tagline { display: none; } }
+.primary-nav > a { position: relative; padding: 6px 0; }
+.primary-nav > a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: var(--color-accent); transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+.primary-nav > a:hover::after, .primary-nav > a[aria-current="page"]::after { transform: scaleX(1); }
+.primary-nav > a[aria-current="page"] { color: var(--terracotta); }
+.header-actions .icon-button { position: relative; width: 42px; height: 42px; border-radius: 50%; transition: background-color .2s, color .2s; }
+.header-actions .icon-button:hover { background: var(--color-surface); color: var(--terracotta); }
+.header-actions .cart-count { position: absolute; top: 3px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; background: var(--color-accent); color: var(--color-surface); font-size: 10px; font-weight: 700; line-height: 1; }
+.header-actions .cart-count[hidden] { display: none; }
+@media (max-width: 760px) {
+  .announcement { min-height: 30px; padding: 0 12px; font-size: 9px; }
+  .announcement > span:not(:first-child) { display: none; }
+}
