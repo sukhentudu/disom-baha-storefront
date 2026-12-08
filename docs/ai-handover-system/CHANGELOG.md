@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-08
 
+### Universal search
+- The header search icon, the phone app's Search tab, "/" and Ctrl+K open one search box (end of `script.js`, styles in `styles.css`) instead of jumping to the shop: plants (from the loaded catalogue), categories and plant-care guides (loaded on first open), and the site's pages (shipping, refunds, track order, contact…). Enter opens the first result; "See all plants" opens `shop.html?q=`. Tests: `tests/browser/site-search.test.js` (10); all 31 browser suites pass.
+
 ### Homepage polish
 - Hero: soft cream wash behind the text on wide screens so the headline stays readable over photos; larger, clearer trust strip; rounded category tiles, product photos and journal images with gentle hover lifts; the "Plant questions?" band is a rounded card. CSS only (`styles.css`, tokens only).
 

@@ -727,13 +727,6 @@ function setupCatalogFilters() {
       document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
     }, 0);
   }));
-  // The search icon jumps to the plant search box.
-  document.querySelectorAll("[data-search-link]").forEach((link) => link.addEventListener("click", (event) => {
-    if (!document.querySelector("#shop-page")) return; // other pages: go to the shop page
-    event.preventDefault();
-    document.querySelector("#shop")?.scrollIntoView({ behavior: "smooth" });
-    setTimeout(() => document.querySelector("#filter-search")?.focus({ preventScroll: true }), 450);
-  }));
   document.querySelector("#product-grid")?.addEventListener("click", (event) => {
     const favorite = event.target.closest(".favorite-button");
     if (!favorite) return;
@@ -1929,4 +1922,94 @@ startStorefront();
   const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 8);
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+})();
+
+
+// ─── Universal search ───────────────────────────────────────────────────────
+// The search icon (header and app tab) opens one search box for everything:
+// plants, categories, plant-care guides and the site's pages. Enter goes to
+// the first result; "See all plants" opens the shop filtered by the words.
+(() => {
+  if (!document.querySelector(".site-header") || /[?&](visual-edit|builder)=1/.test(location.search)) return;
+  const PAGES = [
+    ["Home", "index.html", "home start"], ["Shop all plants", "shop.html", "shop buy plants all products"], ["Categories", "categories.html", "categories types"],
+    ["Collections", "collections.html", "collections gifts sets"], ["Plant care journal", "journal.html", "guides blog care tips watering light repot"],
+    ["Help & FAQ", "help.html", "help faq questions"], ["About us", "about.html", "about story who we are"], ["Contact us", "contact.html", "contact phone email whatsapp address call"],
+    ["Track your order", "track.html", "track order status delivery where is my order reference"], ["Shipping policy", "shipping.html", "shipping delivery charges time courier dispatch"],
+    ["Refund & cancellation", "refunds.html", "refund cancel cancellation money back"], ["Return policy", "policies.html#returns", "return replacement damaged 7 day promise"],
+    ["Store policies", "policies.html", "policy delivery plant promise payment"], ["Privacy policy", "privacy.html", "privacy data personal information"],
+    ["Terms & conditions", "terms.html", "terms conditions rules"], ["Your favourites", "favourites.html", "favourites wishlist saved hearts"],
+  ];
+  let extra = null; // categories and guides, loaded on first open
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  const dialog = document.createElement("dialog");
+  dialog.className = "site-search";
+  dialog.setAttribute("aria-label", "Search Disom Baha");
+  dialog.innerHTML = `<form class="site-search-bar" method="dialog" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+    <input type="search" name="q" placeholder="Search plants, care guides, orders, policies…" aria-label="Search" autocomplete="off" maxlength="80">
+    <button type="button" class="site-search-close" aria-label="Close search">Esc</button></form>
+    <div class="site-search-results" aria-live="polite"></div>`;
+  document.body.append(dialog);
+  const input = dialog.querySelector("input");
+  const out = dialog.querySelector(".site-search-results");
+
+  async function loadExtra() {
+    if (extra || !supabaseReady) return;
+    extra = { categories: [], posts: [] };
+    try {
+      const [cats, posts] = await Promise.all([
+        supabaseRequest("categories?select=slug,name&order=sort_order.asc").catch(() => []),
+        supabaseRequest("posts?select=slug,title,excerpt,category&is_published=eq.true&limit=200").catch(() => []),
+      ]);
+      extra = { categories: cats || [], posts: posts || [] };
+      if (input.value.trim()) render();
+    } catch { /* Search still covers plants and pages. */ }
+  }
+
+  const matches = (hay, words) => words.every((w) => hay.includes(w));
+  const rank = (title, q) => (norm(title).startsWith(q) ? 0 : norm(title).includes(q) ? 1 : 2);
+
+  function render() {
+    const q = norm(input.value.trim());
+    const words = q.split(/\s+/).filter(Boolean);
+    if (!words.length) {
+      out.innerHTML = `<p class="site-search-hint">Try “snake plant”, “low light”, “watering”, “track order” or “refund”.</p><div class="site-search-quick">${PAGES.slice(1, 9).map(([t, h]) => `<a href="${h}">${escapeHtml(t)}</a>`).join("")}</div>`;
+      return;
+    }
+    const plants = Object.entries(catalog).filter(([, p]) => matches(norm(`${p.name} ${p.botanical} ${p.tag} ${(p.categories || []).join(" ")} ${p.light} ${p.water} ${p.description}`), words))
+      .sort((a, b) => rank(a[1].name, q) - rank(b[1].name, q)).slice(0, 6);
+    const cats = (extra?.categories || []).filter((c) => matches(norm(`${c.name} ${c.slug}`), words)).slice(0, 4);
+    const posts = (extra?.posts || []).filter((x) => matches(norm(`${x.title} ${x.excerpt} ${x.category}`), words)).slice(0, 4);
+    const pages = PAGES.filter(([t, , k]) => matches(norm(`${t} ${k}`), words)).slice(0, 5);
+    const group = (title, items) => (items.length ? `<section><h3>${title}</h3>${items.join("")}</section>` : "");
+    const html = group("Plants", plants.map(([id, p]) => `<a class="ss-item ss-plant" href="product.html?product=${encodeURIComponent(id)}"><img src="${escapeHtml(p.image)}" alt="" loading="lazy"><span><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.botanical || "")}</small></span><em>${formatPrice(p.price)}</em></a>`))
+      + (plants.length ? `<a class="ss-all" href="shop.html?q=${encodeURIComponent(input.value.trim())}#shop">See all plants for “${escapeHtml(input.value.trim())}” →</a>` : "")
+      + group("Categories", cats.map((c) => `<a class="ss-item" href="shop.html?category=${encodeURIComponent(c.slug)}"><span><strong>${escapeHtml(c.name)}</strong></span></a>`))
+      + group("Plant care guides", posts.map((x) => `<a class="ss-item" href="journal.html?post=${encodeURIComponent(x.slug)}"><span><strong>${escapeHtml(x.title)}</strong><small>${escapeHtml(String(x.excerpt || "").slice(0, 90))}</small></span></a>`))
+      + group("Pages & help", pages.map(([t, h]) => `<a class="ss-item" href="${h}"><span><strong>${escapeHtml(t)}</strong></span></a>`));
+    out.innerHTML = html || `<p class="site-search-hint">Nothing found for “${escapeHtml(input.value.trim())}”. Try another word, or <a href="contact.html">ask us</a>.</p>`;
+  }
+
+  function open(event) {
+    event?.preventDefault();
+    if (!dialog.open) dialog.showModal();
+    document.body.classList.add("search-open");
+    render();
+    loadExtra();
+    setTimeout(() => input.focus(), 30);
+  }
+  input.addEventListener("input", render);
+  dialog.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); const first = out.querySelector("a.ss-item, a.ss-all"); if (first) location.href = first.href; });
+  dialog.querySelector(".site-search-close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", () => document.body.classList.remove("search-open"));
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest("[data-search-link], .app-tabbar a[href=\"shop.html\"]");
+    if (trigger) open(e);
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    const typing = /input|textarea|select/i.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable;
+    if ((e.key === "/" && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) open(e);
+  });
+  window.siteSearch = { open };
 })();
