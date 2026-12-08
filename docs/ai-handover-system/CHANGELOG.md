@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-08
 
+### Homepage polish
+- Hero: soft cream wash behind the text on wide screens so the headline stays readable over photos; larger, clearer trust strip; rounded category tiles, product photos and journal images with gentle hover lifts; the "Plant questions?" band is a rounded card. CSS only (`styles.css`, tokens only).
+
 ### Header polish
 - Header: hairline and soft shadow once scrolled, accent underline on menu hover and for the current page (`aria-current`, set in `script.js`), round hover on icons, accent count badges, tagline hidden below 1280 px (it repeats the hero), one-line announcement bar on phones. Tests: footer-extra (18).
 
