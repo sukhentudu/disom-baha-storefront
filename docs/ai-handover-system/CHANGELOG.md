@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-09
 
+### Removed: slide preview cards and "How it works"
+- Homepage no longer has the slide preview cards under the banner or the "How it works (Auto Slider)" strip (`index.html`); their admin settings are gone too (Homepage sections list, "Show slide preview cards" option, "How it works" text fields, `homepage.js` default order). The hero slider itself is unchanged.
+
 ### Shop filters like a shopping app
 - Shop page: a bar with a round search box, a "Filters" button (badge = number of chosen filters) and Sort (Recommended, price low/high, name). Filters open in a side panel on computers and a bottom sheet on phones, with Clear all and "Show N plants" (`buildFilterSheet()` in `script.js`; the fields stay in the same form). Category chips scroll in one row on phones. Tests: shop-page (44).
 
