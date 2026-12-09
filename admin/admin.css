@@ -1183,8 +1183,10 @@ button.bw-ai-card { width: 100%; font: inherit; color: inherit; text-align: left
 button.bw-ai-card:hover { border-color: var(--color-forest-600); }
 #ai-result { grid-column: 1 / -1; width: 100%; max-height: 320px; object-fit: contain; border-radius: var(--radius-sm); background: var(--color-cream-100); }
 /* Simple mode (admin/simple-mode.js): short menu, plain home page, fewer editor tabs. */
-.app:not(.is-simple) .simple-nav, .app:not(.is-simple) .simple-home { display: none; }
-.app.is-simple .sidebar-nav:not(.simple-nav), .app.is-simple [data-section="dashboard"] .dash { display: none; }
+/* Simple mode keeps the short menu; Home shows the full dashboard. */
+.simple-home { display: none; }
+.app:not(.is-simple) .simple-nav { display: none; }
+.app.is-simple .sidebar-nav:not(.simple-nav) { display: none; }
 .app.is-simple #builder-workspace [data-bw-tab="templates"], .app.is-simple #builder-workspace [data-bw-tab="layers"], .app.is-simple #builder-workspace [data-bw-tab="saved"],
 .app.is-simple [data-bw-tab="responsive"], .app.is-simple [data-bw-tab="advanced"] { display: none; }
 .simple-nav { display: flex; flex-direction: column; gap: 2px; }
