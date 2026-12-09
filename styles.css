@@ -1615,3 +1615,9 @@ body.filter-sheet-open { overflow: hidden; }
 .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gallery-thumb[aria-current="true"] { border-color: var(--color-strong); opacity: 1; }
 .gallery-thumb:hover { opacity: 1; }
+
+/* Photo labels (e.g. "Air purifying") sit at the bottom-left so the logo in
+   the top-left of product photos stays visible. */
+.product-tag { top: auto; bottom: 12px; left: 12px; border-radius: 999px; padding: 6px 11px; }
+.detail-image-wrap .product-tag { top: auto; bottom: 17px; left: 17px; }
+@media (max-width: 720px) { .product-tag { top: auto; bottom: 8px; left: 8px; } }
