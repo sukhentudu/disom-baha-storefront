@@ -22,12 +22,24 @@ check(pages.every((f) => fs.readFileSync(path.join(root, f), "utf8").includes('r
 
 (async () => {
   const browser = await chromium.launch();
+  // A visitor arriving from outside lands on Shop All (shared/phone-landing.js).
+  const visitor = await browser.newContext({ ...devices["iPhone 13"] });
+  await visitor.route("**/rest/v1/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+  const v = await visitor.newPage();
+  await v.goto(`${base}/index.html`, { waitUntil: "networkidle" });
+  check(/shop\.html$/.test(v.url()), "on a phone, opening the site from outside lands on Shop All");
+  await v.click('.app-tab[href="index.html"]');
+  await v.waitForURL(/index\.html$/);
+  await v.waitForTimeout(300);
+  check(/index\.html$/.test(v.url()), "the Home tab still opens the home page");
+  await visitor.close();
   const phone = await browser.newContext({ ...devices["iPhone 13"] });
+  await phone.addInitScript(() => { try { sessionStorage.setItem("disom-landed", "1"); } catch {} });
   await phone.route("**/rest/v1/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
   const page = await phone.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  for (const [file, active] of [["index.html", "Home"], ["categories.html", "Categories"], ["shop.html", "Search"], ["help.html", "Help"], ["about.html", "Help"], ["favourites.html", null], ["journal.html", null]]) {
+  for (const [file, active] of [["index.html", "Home"], ["categories.html", "Shop All"], ["shop.html", "Shop All"], ["help.html", "Help"], ["about.html", "Help"], ["favourites.html", null], ["journal.html", null]]) {
     await page.goto(`${base}/${file}`, { waitUntil: "networkidle" });
     const bar = await page.$eval(".app-tabbar", (b) => { const r = b.getBoundingClientRect(); return { shown: getComputedStyle(b).display !== "none", bottom: Math.round(r.bottom) === innerHeight, tabs: b.querySelectorAll(".app-tab").length }; });
     const on = await page.$$eval(".app-tab.is-active span", (s) => s.map((x) => x.textContent));

@@ -4,6 +4,10 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-09
 
+### Phones: Shop All first
+- The phone app bar's Categories tab is now Shop All (`shop.html`, active on shop, categories, collections and product pages); the Search tab is `#search` and opens the universal search.
+- `shared/phone-landing.js` (loaded first on `index.html`): on screens up to 720 px, a visitor arriving from outside (link, Google, typed address) is sent to `shop.html` once per visit; links inside the site, URLs with ?/# and search-engine bots are left alone. Tests: mobile-app (20), site-search.
+
 ### Simple mode: Home shows the full dashboard
 - In Simple mode, Home now shows the full dashboard (sales and visitors, inventory alerts, recent orders, content status, quick actions, live preview) instead of the short to-do page; the menu item keeps the name Home (`admin/admin.css`). Tests: simple-mode (8).
 

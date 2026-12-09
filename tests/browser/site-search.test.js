@@ -52,10 +52,11 @@ const route = (ctx) => ctx.route("**/rest/v1/**", (r) => {
 
   const phone = await browser.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
   await route(phone);
+  await phone.addInitScript(() => { try { sessionStorage.setItem("disom-landed", "1"); } catch {} });
   const m = await phone.newPage();
   m.on("pageerror", (e) => errors.push(e.message));
   await m.goto(`${base}/index.html`, { waitUntil: "networkidle" });
-  await m.click('.app-tabbar a[href="shop.html"]');
+  await m.click('.app-tabbar a[href="#search"]');
   await m.waitForSelector("dialog.site-search[open]");
   check(m.url().endsWith("/index.html"), "the phone app's Search tab opens the same search");
   check(errors.length === 0, `no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
