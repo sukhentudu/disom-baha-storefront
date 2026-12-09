@@ -1003,6 +1003,7 @@ function renderProductDetail() {
   document.querySelector("#detail-price-note").textContent = product.isDemo ? "Demo price · final amount confirmed in WhatsApp" : "Current catalog price · final amount confirmed in WhatsApp";
   loadProductReviews(productId);
   renderPairs(productId);
+  setupProductGallery(productId, product);
   if (soldOut) setupStockAlert(productId);
   document.querySelector("#product-add").addEventListener("click", () => {
     const selected = sizePicker.selectedOptions[0];
@@ -1597,6 +1598,41 @@ const reviewPhotoUrl = (path) => `${SUPABASE_URL}/storage/v1/object/public/revie
 function reviewPhotosMarkup(photos) {
   const list = (Array.isArray(photos) ? photos : []).filter((p) => /^[0-9a-f-]{36}\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/.test(p)).slice(0, 3);
   return list.length ? `<div class="review-photos">${list.map((p) => `<a href="${reviewPhotoUrl(p)}" target="_blank" rel="noopener"><img src="${reviewPhotoUrl(p)}" alt="Customer photo" loading="lazy" width="88" height="88"></a>`).join("")}</div>` : "";
+}
+
+// ─── Product photo gallery ─────────────────────────────────────────────────
+// The main photo plus the extra photos added in Admin → product → Extra
+// photos (table product_images): arrows, thumbnails, swipe and arrow keys.
+async function setupProductGallery(productId, product) {
+  const main = document.querySelector("#product-main-image");
+  const wrap = main?.closest(".detail-gallery");
+  if (!wrap || !supabaseReady) return;
+  let extra = [];
+  try { extra = await supabaseRequest(`product_images?select=url,alt&product_id=eq.${encodeURIComponent(productId)}&order=position.asc`) || []; } catch { return; }
+  const photos = [{ url: product.image, alt: main.alt }, ...extra.filter((x) => /^https:\/\//.test(x.url || "")).map((x) => ({ url: x.url, alt: x.alt || `Photo of ${product.name}` }))]
+    .filter((x, i, all) => x.url && all.findIndex((y) => y.url === x.url) === i);
+  if (photos.length < 2) return;
+  let at = 0;
+  const count = document.querySelector("#gallery-count");
+  const thumbs = document.querySelector("#gallery-thumbs");
+  thumbs.innerHTML = photos.map((x, i) => `<button type="button" class="gallery-thumb" data-photo="${i}" aria-label="Photo ${i + 1} of ${photos.length}"><img src="${escapeHtml(x.url)}" alt="" loading="lazy"></button>`).join("");
+  thumbs.hidden = false;
+  wrap.querySelectorAll(".gallery-arrow").forEach((b) => { b.hidden = false; });
+  const show = (i) => {
+    at = (i + photos.length) % photos.length;
+    main.src = photos[at].url;
+    main.alt = photos[at].alt;
+    count.textContent = `${String(at + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`;
+    thumbs.querySelectorAll(".gallery-thumb").forEach((t, n) => t.setAttribute("aria-current", n === at ? "true" : "false"));
+  };
+  thumbs.addEventListener("click", (e) => { const t = e.target.closest("[data-photo]"); if (t) show(Number(t.dataset.photo)); });
+  wrap.querySelector(".gallery-prev").addEventListener("click", () => show(at - 1));
+  wrap.querySelector(".gallery-next").addEventListener("click", () => show(at + 1));
+  let startX = null;
+  main.addEventListener("touchstart", (e) => { startX = e.touches[0].clientX; }, { passive: true });
+  main.addEventListener("touchend", (e) => { if (startX === null) return; const dx = e.changedTouches[0].clientX - startX; if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1)); startX = null; });
+  document.addEventListener("keydown", (e) => { if (/input|select|textarea/i.test(document.activeElement?.tagName || "")) return; if (e.key === "ArrowRight") show(at + 1); if (e.key === "ArrowLeft") show(at - 1); });
+  show(0);
 }
 
 // ─── Goes well with ──────────────────────────────────────────────────────────

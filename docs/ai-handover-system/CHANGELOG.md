@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-09
 
+### Product photo gallery
+- Product pages now show the extra photos saved in Admin (table `product_images`, which the site never loaded before): arrows on the photo, thumbnails below, swipe on phones, arrow keys, and the "01 / 07" count (`setupProductGallery()` in `script.js`). Plants with one photo look as before. Tests: `tests/browser/product-gallery.test.js` (6).
+
 ### Removed: slide preview cards and "How it works"
 - Homepage no longer has the slide preview cards under the banner or the "How it works (Auto Slider)" strip (`index.html`); their admin settings are gone too (Homepage sections list, "Show slide preview cards" option, "How it works" text fields, `homepage.js` default order). The hero slider itself is unchanged.
 
