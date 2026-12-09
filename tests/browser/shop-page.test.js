@@ -93,6 +93,17 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   const homeIds = await page.$$eval("#product-grid > [data-product]", (els) => els.map((e) => e.dataset.product));
   check(homeIds.join() === featuredRows.map((r) => r.id).reverse().join(), "home bestsellers show only the featured plants, in featured order");
   check(await page.$eval("#catalog-filters", (f) => getComputedStyle(f).display === "none"), "home page hides the full-catalogue filters");
+  // Shop page: Filters button opens the panel, the badge counts chosen filters, Sort orders the plants.
+  await page.goto(`${base}/shop.html`, { waitUntil: "networkidle" });
+  await page.click(".filter-open");
+  await page.waitForFunction(() => document.querySelector("#catalog-filters").classList.contains("sheet-open"));
+  await page.selectOption("#filter-light", "bright");
+  check(await page.textContent(".filter-count") === "1" && /^Show \d+ plants?$/.test(await page.textContent(".filter-apply")), "Filters opens a panel; the badge counts chosen filters and the button shows how many plants match");
+  await page.click(".filter-apply");
+  await page.click(".clear-filters").catch(async () => { await page.click(".filter-open"); await page.click(".clear-filters"); });
+  await page.selectOption("#filter-sort", "price-asc");
+  const prices = await page.$$eval("#product-grid .product-price", (p) => p.map((x) => Number(x.textContent.replace(/[^0-9]/g, "").slice(0, 5))));
+  check(prices.length > 1 && prices.every((v, i) => i === 0 || prices[i - 1] <= v), "Sort: price low to high orders the plants");
 
   await page.goto(`${base}/categories.html`, { waitUntil: "networkidle" });
   const catLinks = await page.$$eval(".category-card", (a) => a.map((x) => x.getAttribute("href")));
