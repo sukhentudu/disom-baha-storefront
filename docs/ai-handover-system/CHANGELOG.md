@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-09
 
+### Demo notes removed from the shop
+- No "demo" wording for shoppers: price note is "Final amount confirmed in WhatsApp", stock reads "In stock", no DEMO tag on cards or "demo plants" count, no automatic catalogue note, no "demo order request" at checkout or in the WhatsApp message. Sample reviews on demo plants are not shown (no fake reviews); the product page shows "No verified reviews yet". Product text that itself says "(demo)" is product content, edited in Admin → Products.
+
 ### Product photos: no "Demo product image" box
 - The "Demo product image" label on product photos is hidden (`styles.css`); the demo price note beside the price still marks demo products.
 
