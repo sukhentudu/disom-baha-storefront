@@ -181,7 +181,7 @@ function addProductToCart(id, size, sizeExtra, color) {
   if (!product) return;
   const currentCount = [...cart.values()].filter((line) => line.id === id).reduce((sum, line) => sum + line.quantity, 0);
   if (product.stock !== null && product.stock !== "" && Number.isFinite(Number(product.stock)) && currentCount >= Number(product.stock)) {
-    announce("Demo stock limit reached. Ask the concierge about availability.");
+    announce("Stock limit reached. Ask the concierge about availability.");
     return;
   }
   const unitPrice = Number(product.price) + sizeExtra;
@@ -287,7 +287,7 @@ async function loadCatalogSource() {
       if (liveCatalog) {
         catalog = liveCatalog;
         const hasDemo = Object.values(catalog).some((product) => product.isDemo);
-        setCatalogNote(siteSettings.catalog_note || (hasDemo ? "Some plants still show demo photos, prices, or stock." : ""));
+        setCatalogNote(siteSettings.catalog_note || "");
         return;
       }
     } catch { /* Fall back to the sheet or the demo catalog below. */ }
@@ -648,15 +648,15 @@ function renderCatalog() {
   grid.innerHTML = products.map(([id, product]) => `<article class="product-card" data-product="${escapeHtml(id)}">
     ${productImageMarkup(product, id)}
     <button class="favorite-button" type="button" aria-label="Save ${escapeHtml(product.name)} to favourites" aria-pressed="${favourites.has(id)}">${favourites.has(id) ? "♥" : "♡"}</button>
-    <div class="product-info"><div><span class="product-category">${escapeHtml(product.botanical)}</span><h3><a href="product.html?product=${encodeURIComponent(id)}">${escapeHtml(product.name)}</a></h3></div><span class="product-price">${formatPrice(product.price)}${product.isDemo ? "<small>demo</small>" : ""}</span></div>
-    <p class="product-stock">${product.isDemo ? "Demo stock" : "Current stock"}: ${escapeHtml(product.stock ?? "confirm with concierge")}</p>
+    <div class="product-info"><div><span class="product-category">${escapeHtml(product.botanical)}</span><h3><a href="product.html?product=${encodeURIComponent(id)}">${escapeHtml(product.name)}</a></h3></div><span class="product-price">${formatPrice(product.price)}</span></div>
+    <p class="product-stock">In stock: ${escapeHtml(product.stock ?? "confirm with concierge")}</p>
     <div class="product-bottom"><span class="care-note"><span aria-hidden="true">☼</span> ${escapeHtml(product.light)}</span><a class="add-button" href="product.html?product=${encodeURIComponent(id)}">View plant <span aria-hidden="true">↗</span></a></div>
   </article>`).join("");
   grid.querySelectorAll(".product-image img").forEach((image) => image.addEventListener("error", () => {
     image.hidden = true;
     image.closest(".photo-frame")?.classList.add("photo-missing");
   }, { once: true }));
-  const demoWord = products.some(([, product]) => product.isDemo) ? "demo " : "";
+  const demoWord = "";
   document.querySelector("#filter-result").textContent = `${products.length} ${demoWord}${products.length === 1 ? "plant" : "plants"}${selectedCategory ? ` in ${selectedCategory.replaceAll("-", " ")}` : selectedCollection ? ` in ${selectedCollection.name}` : ""}`;
   document.querySelector("#empty-results").hidden = products.length > 0;
   document.querySelectorAll(".shop-chip").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.categoryFilter === selectedCategory));
@@ -965,7 +965,7 @@ function renderProductDetail() {
   document.querySelector("#product-name").textContent = product.name;
   document.querySelector("#product-botanical").textContent = product.botanical;
   document.querySelector("#product-description").textContent = product.description;
-  document.querySelector("#product-rating").textContent = product.review ? "Demo review · sample only" : "No verified reviews yet";
+  document.querySelector("#product-rating").textContent = product.review && !product.isDemo ? "Customer review" : "No verified reviews yet";
   document.querySelector("#product-tag").textContent = product.tag || "Plant";
   const image = document.querySelector("#product-main-image");
   markPhotoFallback(image);
@@ -979,15 +979,16 @@ function renderProductDetail() {
   document.querySelector("#product-pot-diameter").textContent = product.potDiameter || "Confirm with concierge";
   document.querySelector("#product-includes").textContent = product.includes || "Confirm with concierge";
   const soldOut = Number(product.stock) === 0 && product.stock !== null && product.stock !== "";
-  document.querySelector("#product-stock").textContent = product.stock === null || product.stock === undefined ? "Confirm with concierge" : soldOut ? "Sold out for now" : `${product.isDemo ? "Demo stock" : "In stock"}: ${product.stock}`;
+  document.querySelector("#product-stock").textContent = product.stock === null || product.stock === undefined ? "Confirm with concierge" : soldOut ? "Sold out for now" : `In stock: ${product.stock}`;
   if (soldOut) {
     const addButton = document.querySelector("#product-add");
     addButton.disabled = true;
     addButton.textContent = "Sold out";
   }
-  document.querySelector("#review-title").textContent = product.review ? (product.isDemo ? "Demo review" : "Customer review") : "Customer reviews";
-  document.querySelector("#review-quote").textContent = product.review || "No verified reviews have been added yet.";
-  document.querySelector("#review-by").textContent = product.reviewBy || "Verified reviews will appear here.";
+  const showReview = product.review && !product.isDemo; // sample reviews on demo plants are not shown
+  document.querySelector("#review-title").textContent = showReview ? "Customer review" : "Customer reviews";
+  document.querySelector("#review-quote").textContent = showReview ? product.review : "No verified reviews have been added yet.";
+  document.querySelector("#review-by").textContent = showReview ? product.reviewBy || "" : "Verified reviews will appear here.";
   const sizePicker = document.querySelector("#plant-size");
   const sizeOptions = product.sizeOptions?.length ? product.sizeOptions : [{ label: "Standard", extra: 0 }];
   sizePicker.innerHTML = sizeOptions.map((option) => `<option value="${escapeHtml(option.label)}" data-extra="${Number(option.extra) || 0}">${escapeHtml(option.label)}${option.extra ? ` · + ${formatPrice(option.extra)}` : ""}</option>`).join("");
@@ -1000,7 +1001,7 @@ function renderProductDetail() {
   };
   sizePicker.addEventListener("change", updateDetailPrice);
   updateDetailPrice();
-  document.querySelector("#detail-price-note").textContent = product.isDemo ? "Demo price · final amount confirmed in WhatsApp" : "Current catalog price · final amount confirmed in WhatsApp";
+  document.querySelector("#detail-price-note").textContent = "Final amount confirmed in WhatsApp";
   loadProductReviews(productId);
   renderPairs(productId);
   setupProductGallery(productId, product);
@@ -1057,7 +1058,7 @@ function renderOrderReview() {
   const online = checkoutMode === "razorpay";
   document.querySelector("#review-confirmation-note").textContent = online
     ? "Your order is confirmed as soon as your payment goes through. We’ll email your receipt and order number. If we can’t deliver to your PIN code, we’ll refund you in full."
-    : `${hasDemoItem ? "This is a demo order request. " : ""}It is not accepted until the concierge confirms it. Clicking opens WhatsApp with your items, address, phone, and payment preference prefilled; review and send the message there.`;
+    : `It is not accepted until the concierge confirms it. Clicking opens WhatsApp with your items, address, phone, and payment preference prefilled; review and send the message there.`;
   const payButton = document.querySelector("#send-order-whatsapp");
   if (payButton) payButton.innerHTML = online ? `Pay ${formatPrice(subtotal)} securely <span aria-hidden="true">→</span>` : 'Proceed via WhatsApp <span aria-hidden="true">↗</span>';
   document.querySelector("#order-reference").textContent = pendingOrder.reference;
@@ -1185,7 +1186,7 @@ document.querySelector("#send-order-whatsapp")?.addEventListener("click", async 
   }).join("\n");
   const hasDemoItem = [...cart.values()].some((line) => catalog[line.id]?.isDemo);
   const message = [
-    `Disom Baha ${hasDemoItem ? "demo " : ""}order request ${pendingOrder.reference}`, "", itemLines, "",
+    `Disom Baha order request ${pendingOrder.reference}`, "", itemLines, "",
     `Subtotal: ${formatPrice(subtotal)}`,
     `Delivery: ${pendingOrder.quote?.shipping ? formatPrice(pendingOrder.quote.shipping) : "Free"}${pendingOrder.quote?.days ? ` (${pendingOrder.quote.days})` : ""}`,
     ...(pendingOrder.quote?.discount ? [`Discount (${pendingOrder.quote.coupon}): −${formatPrice(pendingOrder.quote.discount)}`] : []),
