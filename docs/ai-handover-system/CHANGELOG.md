@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-09
 
+### Photo labels moved to the bottom-left
+- Product photo labels (e.g. "Air purifying", "Easy care") now sit at the bottom-left as small rounded pills on product pages and shop cards, so the logo in the top-left of product photos stays visible (`styles.css`).
+
 ### Product photo gallery
 - Product pages now show the extra photos saved in Admin (table `product_images`, which the site never loaded before): arrows on the photo, thumbnails below, swipe on phones, arrow keys, and the "01 / 07" count (`setupProductGallery()` in `script.js`). Plants with one photo look as before. Tests: `tests/browser/product-gallery.test.js` (6).
 
