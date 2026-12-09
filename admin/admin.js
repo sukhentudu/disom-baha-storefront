@@ -1107,7 +1107,6 @@ const HOMEPAGE_TEXT = {
     T("hero_button", "Main button"), T("hero_link", "Second link"), T("hero_note", "Note"), T("hero_note_strong", "Note, bold line"),
     I("hero_image", "Banner photo", "A tall or square photo works best."), T("hero_caption_small", "Photo caption, small"), T("hero_caption_big", "Photo caption, large"),
     T("hero_stamp_top", "Round stamp, top word"), T("hero_stamp_bottom", "Round stamp, bottom words")],
-  how: [L("how_title", "Heading"), ...[1, 2, 3, 4].map((n) => L(`how_${n}`, `Point ${n}`))],
   promises: [1, 2, 3].flatMap((n) => [T(`promise_${n}_title`, `Promise ${n}`), T(`promise_${n}_text`, `Promise ${n}, small text`)]),
   categories: [
     T("categories_eyebrow", "Small line above the heading"), L("categories_title", "Heading"),

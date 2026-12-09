@@ -267,7 +267,7 @@
   hsList?.insertAdjacentHTML("beforebegin", `<div class="card ws-table-card"><div class="ws-tabs-bar"><div class="ws-tabs" id="hs-tabs"></div><div class="ws-tools"><input type="search" id="hs-search" placeholder="Search section…" aria-label="Search sections"></div></div><div id="hs-table"></div></div>`);
   if (hsSave) $("#hs-table").closest(".card").querySelector(".ws-tools").append(hsSave);
   hsList?.classList.add("ws-editor-list");
-  const HS_TYPE = { hero: ["Hero", "green"], previews: ["Slider", "green"], how: ["Features", "sky"], promises: ["Features", "sky"], categories: ["Categories", "sky"], promo: ["Promotion", "sand"], shop: ["Products", "lilac"], reviews: ["Reviews", "peach"], care: ["Content", "green"], journal: ["Blog", "green"], help: ["Content", "green"], contact: ["Form", "sky"] };
+  const HS_TYPE = { hero: ["Hero", "green"], promises: ["Features", "sky"], categories: ["Categories", "sky"], promo: ["Promotion", "sand"], shop: ["Products", "lilac"], reviews: ["Reviews", "peach"], care: ["Content", "green"], journal: ["Blog", "green"], help: ["Content", "green"], contact: ["Form", "sky"] };
   const hs = { tab: "all", term: "", open: null };
   function hsTable() {
     const rows = $$(".section-row", hsList);

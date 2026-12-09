@@ -13,12 +13,10 @@
 (() => {
   const SLIDER_DEFAULTS = {
     autoplay: true, duration: 7, transition: "fade", speed: 900, loop: true,
-    pause_hover: true, pause_interaction: true, arrows: true, dots: true, previews: true
+    pause_hover: true, pause_interaction: true, arrows: true, dots: true
   };
   const SECTION_INFO = [
     { key: "hero", name: "Hero slider", note: "The slides are edited in Hero Slider. The words below are the original banner, shown only if no slide is active." },
-    { key: "previews", name: "Slide preview cards", note: "Small cards for each slide, under the banner. They follow the slides automatically." },
-    { key: "how", name: "How it works" },
     { key: "promises", name: "Three promises" },
     { key: "categories", name: "Categories" },
     { key: "promo", name: "Promotional banner", note: "Its words are edited in Promotional Banners." },
@@ -54,7 +52,7 @@
     return {
       autoplay: s.autoplay !== false, duration: n(s.duration, 3, 30, 7), transition: s.transition === "slide" ? "slide" : "fade",
       speed: n(s.speed, 200, 2000, 900), loop: s.loop !== false, pause_hover: s.pause_hover !== false,
-      pause_interaction: s.pause_interaction !== false, arrows: s.arrows !== false, dots: s.dots !== false, previews: s.previews !== false
+      pause_interaction: s.pause_interaction !== false, arrows: s.arrows !== false, dots: s.dots !== false
     };
   }
 

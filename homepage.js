@@ -20,7 +20,7 @@
     pause_hover: true, pause_interaction: true, arrows: true, dots: true, previews: true
   };
   // Home page sections, top to bottom. "on: false" sections start hidden.
-  const DEFAULT_SECTIONS = ["hero", "previews", "how", "promises", "categories", "promo", "shop", "reviews", "care", "journal", "help", "contact"]
+  const DEFAULT_SECTIONS = ["hero", "promises", "categories", "promo", "shop", "reviews", "care", "journal", "help", "contact"]
     .map((key) => ({ key, on: key !== "promo" }));
 
   const params = new URLSearchParams(window.location.search);
