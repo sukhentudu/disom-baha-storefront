@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-09
 
+### Shop filters like a shopping app
+- Shop page: a bar with a round search box, a "Filters" button (badge = number of chosen filters) and Sort (Recommended, price low/high, name). Filters open in a side panel on computers and a bottom sheet on phones, with Clear all and "Show N plants" (`buildFilterSheet()` in `script.js`; the fields stay in the same form). Category chips scroll in one row on phones. Tests: shop-page (44).
+
 ### Phones: Shop All first
 - The phone app bar's Categories tab is now Shop All (`shop.html`, active on shop, categories, collections and product pages); the Search tab is `#search` and opens the universal search.
 - `shared/phone-landing.js` (loaded first on `index.html`): on screens up to 720 px, a visitor arriving from outside (link, Google, typed address) is sent to `shop.html` once per visit; links inside the site, URLs with ?/# and search-engine bots are left alone. Tests: mobile-app (20), site-search.

@@ -640,6 +640,11 @@ function renderCatalog() {
   if (document.querySelector("#favourites-page")) products.splice(0, products.length, ...products.filter(([id]) => favourites.has(id)));
   // Featured plants (Admin → Homepage Management → Featured Plants) come first.
   if (!selectedCollection) products.sort(([, a], [, b]) => (Number(b.isFeatured) - Number(a.isFeatured)) || (a.isFeatured && b.isFeatured ? a.featuredOrder - b.featuredOrder : 0));
+  const sortBy = document.querySelector("#filter-sort")?.value || "";
+  if (sortBy === "price-asc") products.sort(([, a], [, b]) => a.price - b.price);
+  if (sortBy === "price-desc") products.sort(([, a], [, b]) => b.price - a.price);
+  if (sortBy === "name") products.sort(([, a], [, b]) => String(a.name).localeCompare(String(b.name)));
+  window.filterSheet?.update(products.length);
   grid.innerHTML = products.map(([id, product]) => `<article class="product-card" data-product="${escapeHtml(id)}">
     ${productImageMarkup(product, id)}
     <button class="favorite-button" type="button" aria-label="Save ${escapeHtml(product.name)} to favourites" aria-pressed="${favourites.has(id)}">${favourites.has(id) ? "♥" : "♡"}</button>
@@ -685,6 +690,61 @@ function applyFilterParams(params) {
   });
 }
 
+// Shop filters like other shopping sites: a bar with search, a "Filters"
+// button (with a count of chosen filters) and Sort; the filters open in a
+// panel (side panel on computers, bottom sheet on phones) with Clear all and
+// "Show N plants". Everything stays inside the same form, so filtering works
+// as before.
+function buildFilterSheet(form) {
+  if (form.querySelector(".filter-bar")) return;
+  const search = form.querySelector(".search-filter");
+  const fields = [...form.querySelectorAll(":scope > label:not(.search-filter)")];
+  const clear = form.querySelector(".clear-filters");
+  const bar = document.createElement("div");
+  bar.className = "filter-bar";
+  bar.innerHTML = `<button type="button" class="filter-open" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Filters</span><b class="filter-count" hidden>0</b></button>
+    <label class="sort-filter"><span>Sort</span><select id="filter-sort" aria-label="Sort plants"><option value="">Recommended</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="name">Name: A to Z</option></select></label>`;
+  if (search) { search.childNodes[0].textContent = ""; search.setAttribute("aria-label", "Search plants"); bar.prepend(search); }
+  const sheet = document.createElement("div");
+  sheet.className = "filter-sheet";
+  sheet.setAttribute("role", "dialog");
+  sheet.setAttribute("aria-modal", "true");
+  sheet.setAttribute("aria-label", "Filters");
+  sheet.innerHTML = '<div class="filter-sheet-head"><strong>Filters</strong><button type="button" class="filter-close" aria-label="Close filters">×</button></div><div class="filter-sheet-body"></div><div class="filter-sheet-foot"></div>';
+  fields.forEach((f) => sheet.querySelector(".filter-sheet-body").append(f));
+  const show = document.createElement("button");
+  show.type = "button";
+  show.className = "filter-apply";
+  show.textContent = "Show plants";
+  if (clear) { clear.textContent = "Clear all"; sheet.querySelector(".filter-sheet-foot").append(clear); }
+  sheet.querySelector(".filter-sheet-foot").append(show);
+  const scrim = document.createElement("div");
+  scrim.className = "filter-scrim";
+  form.prepend(bar);
+  form.append(scrim, sheet);
+  const openBtn = bar.querySelector(".filter-open");
+  const setOpen = (open) => {
+    form.classList.toggle("sheet-open", open);
+    document.body.classList.toggle("filter-sheet-open", open);
+    openBtn.setAttribute("aria-expanded", String(open));
+    if (open) setTimeout(() => sheet.querySelector("select")?.focus(), 50); else openBtn.focus({ preventScroll: true });
+  };
+  openBtn.addEventListener("click", () => setOpen(true));
+  sheet.querySelector(".filter-close").addEventListener("click", () => setOpen(false));
+  scrim.addEventListener("click", () => setOpen(false));
+  show.addEventListener("click", () => setOpen(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && form.classList.contains("sheet-open")) setOpen(false); });
+  window.filterSheet = {
+    update(count) {
+      const chosen = fields.filter((f) => f.querySelector("select")?.value).length;
+      const badge = bar.querySelector(".filter-count");
+      badge.textContent = chosen;
+      badge.hidden = !chosen;
+      show.textContent = `Show ${count} plant${count === 1 ? "" : "s"}`;
+    },
+  };
+}
+
 function setupCatalogFilters() {
   const form = document.querySelector("#catalog-filters");
   if (!form) return;
@@ -702,6 +762,7 @@ function setupCatalogFilters() {
     document.title = `${collection[2]} — Disom Baha`;
   }
   if (linkedCategory && /^[a-z0-9-]{1,40}$/.test(linkedCategory)) selectedCategory = linkedCategory;
+  buildFilterSheet(form);
   form.addEventListener("input", renderCatalog);
   form.addEventListener("change", renderCatalog);
   form.addEventListener("reset", () => { selectedCategory = ""; setTimeout(() => { renderCatalog(); syncCategoryAddress(); }, 0); });
