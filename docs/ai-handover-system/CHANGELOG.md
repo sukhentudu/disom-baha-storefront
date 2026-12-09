@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-09
 
+### Product photos: no "Demo product image" box
+- The "Demo product image" label on product photos is hidden (`styles.css`); the demo price note beside the price still marks demo products.
+
 ### Updates show at once
 - `sw.js` (cache v2): styles and scripts now load from the network first (saved copy only offline), so visitors who installed the offline helper see site updates immediately instead of an older saved copy. Images keep the fast cache.
 

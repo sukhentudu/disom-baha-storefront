@@ -1621,3 +1621,6 @@ body.filter-sheet-open { overflow: hidden; }
 .product-tag { top: auto; bottom: 12px; left: 12px; border-radius: 999px; padding: 6px 11px; }
 .detail-image-wrap .product-tag { top: auto; bottom: 17px; left: 17px; }
 @media (max-width: 720px) { .product-tag { top: auto; bottom: 8px; left: 8px; } }
+
+/* The "Demo product image" box no longer covers product photos. */
+.detail-image-note { display: none; }
