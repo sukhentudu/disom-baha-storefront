@@ -2,6 +2,11 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-09
+
+### Simple mode: Home shows the full dashboard
+- In Simple mode, Home now shows the full dashboard (sales and visitors, inventory alerts, recent orders, content status, quick actions, live preview) instead of the short to-do page; the menu item keeps the name Home (`admin/admin.css`). Tests: simple-mode (8).
+
 ## 2026-12-08
 
 ### Universal search

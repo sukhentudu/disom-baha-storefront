@@ -38,13 +38,8 @@ function check(cond, what) {
 
   const menu = await page.$$eval(".simple-nav a .nav-label", (l) => l.map((x) => x.textContent));
   check(menu.join() === "Home,Orders,Plants,Stock,Edit website,Banners,Messages,Discounts,Settings" && await page.isHidden(".sidebar-nav:not(.simple-nav)"), "simple mode is the default: nine everyday menu items, the full menu hidden");
-  const todo = await page.$$eval("#simple-todo .todo strong", (s) => s.map((x) => x.textContent));
-  check(todo[0] === "1" && todo[1] === "1" && await page.isHidden('[data-section="dashboard"] .dash'), "the home page shows 1 order and 1 message waiting instead of charts");
-  check(await page.$$eval(".task-grid .task", (t) => t.length) === 8, "eight big task buttons");
-  await page.click('.task[data-quick="add-product"]');
-  await page.waitForSelector("#product-dialog[open], dialog[open]");
-  check(true, "Add a plant opens the product form");
-  await page.keyboard.press("Escape");
+  check(await page.isVisible('[data-section="dashboard"] .dash') && await page.isHidden(".simple-home"), "Home shows the full dashboard in simple mode");
+  check(await page.isVisible('.simple-nav [data-nav="dashboard"]') && (await page.textContent('.simple-nav [data-nav="dashboard"]')).includes("Home"), "the menu item is still called Home");
 
   await page.click(".simple-nav [data-nav='visual-editor']");
   await page.waitForSelector('[data-section="visual-editor"]:not([hidden])');
