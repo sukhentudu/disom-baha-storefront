@@ -1065,8 +1065,8 @@ document.querySelector(".cart-items")?.addEventListener("click", (event) => {
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const tabs = [
     ["index.html", "Home", icon('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>'), ["index.html", ""]],
-    ["categories.html", "Categories", icon('<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>'), ["categories.html", "collections.html"]],
-    ["shop.html", "Search", icon('<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>'), ["shop.html", "product.html"]],
+    ["shop.html", "Shop All", icon('<path d="M4 9h16l-1.2 10.2a1 1 0 0 1-1 .8H6.2a1 1 0 0 1-1-.8L4 9Z"/><path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9"/><path d="M9 13h6"/>'), ["shop.html", "categories.html", "collections.html", "product.html"]],
+    ["#search", "Search", icon('<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>'), []],
     ["#cart", "Bag", icon('<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>'), []],
     ["help.html", "Help", icon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01"/>'), ["help.html", "about.html", "track.html", "policies.html"]]
   ];
@@ -2004,7 +2004,7 @@ startStorefront();
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => document.body.classList.remove("search-open"));
   document.addEventListener("click", (e) => {
-    const trigger = e.target.closest("[data-search-link], .app-tabbar a[href=\"shop.html\"]");
+    const trigger = e.target.closest("[data-search-link], .app-tabbar a[href=\"#search\"]");
     if (trigger) open(e);
   }, true);
   document.addEventListener("keydown", (e) => {
