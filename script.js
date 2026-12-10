@@ -965,7 +965,7 @@ function renderProductDetail() {
   document.querySelector("#product-name").textContent = product.name;
   document.querySelector("#product-botanical").textContent = product.botanical;
   document.querySelector("#product-description").textContent = product.description;
-  document.querySelector("#product-rating").textContent = product.review ? "Customer review" : "No verified reviews yet";
+  document.querySelector("#product-rating").textContent = product.review && !product.isDemo ? "Customer review" : "No verified reviews yet";
   document.querySelector("#product-tag").textContent = product.tag || "Plant";
   const image = document.querySelector("#product-main-image");
   markPhotoFallback(image);
@@ -985,7 +985,7 @@ function renderProductDetail() {
     addButton.disabled = true;
     addButton.textContent = "Sold out";
   }
-  const showReview = Boolean(product.review);
+  const showReview = Boolean(product.review) && !product.isDemo; // a sheet or database row marked demo may still carry a placeholder review
   document.querySelector("#review-title").textContent = showReview ? "Customer review" : "Customer reviews";
   document.querySelector("#review-quote").textContent = showReview ? product.review : "No verified reviews have been added yet.";
   document.querySelector("#review-by").textContent = showReview ? product.reviewBy || "" : "Verified reviews will appear here.";

@@ -10,7 +10,7 @@ This changelog records meaningful project and development-process changes. Add n
 ## 2026-12-10
 
 ### Sample reviews removed from demo plants
-- The placeholder "Demo review" text is deleted from the four demo plants in `catalog.js` (PR 90 only hid it). The product page shows a review whenever a plant has one, and "No verified reviews yet" otherwise.
+- The placeholder "Demo review" text is deleted from the four demo plants in `catalog.js` (PR 90 only hid it). The product page still skips any review on a plant marked demo (a sheet or database row may carry one), and otherwise shows "No verified reviews yet" when there is none.
 
 ## 2026-12-09
 
