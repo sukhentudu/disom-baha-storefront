@@ -626,11 +626,14 @@ function renderCatalog() {
     return searchMatch && categoryMatch && lightMatch && waterMatch && sizeMatch && priceMatch;
   });
   // Home page bestsellers: only the plants ticked as featured in the admin
-  // (all plants are on shop.html). If none are ticked, show the first eight.
+  // (all plants are on shop.html), topped up to fill a full row of five on
+  // wide screens. If none are ticked, show the first ten.
   const homeBestsellers = !document.querySelector("#shop-page") && grid.closest("[data-home-section]");
   if (homeBestsellers) {
     const featured = products.filter(([, product]) => product.isFeatured);
-    products.splice(0, products.length, ...(featured.length ? featured : products.slice(0, 8)));
+    const fill = products.filter(([, product]) => !product.isFeatured);
+    const picks = featured.length ? featured.concat(fill.slice(0, Math.max(0, 5 - featured.length))) : products.slice(0, 10);
+    products.splice(0, products.length, ...picks);
   }
   if (selectedCollection) {
     products.splice(0, products.length, ...products.filter(([id]) => selectedCollection.order.has(id)));
