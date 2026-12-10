@@ -1349,7 +1349,7 @@ body.drawer-open { overflow: hidden; }
 
 /* Phone app layout: bottom tab bar like shopping apps (script.js adds it). */
 .app-tabbar { display: none; }
-@media (max-width: 720px) {
+@media (max-width: 1024px), (pointer: coarse) and (max-width: 1366px) {
   .app-tabbar { position: fixed; z-index: 18; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--color-bg); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px color-mix(in srgb, var(--color-text) 8%, transparent); }
   .app-tab { position: relative; display: grid; justify-items: center; gap: 3px; padding: 6px 0 4px; border: 0; background: none; color: var(--color-text-muted); font: inherit; font-size: 11px; letter-spacing: .02em; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .app-tab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -1665,7 +1665,7 @@ body { background:
 .promise-row { background: color-mix(in srgb, var(--color-surface) 45%, transparent); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
 
 /* Phones: floating liquid glass tab bar with rounded ends, like iOS apps. */
-@media (max-width: 720px) {
+@media (max-width: 1024px), (pointer: coarse) and (max-width: 1366px) {
   html:root .app-tabbar.app-tabbar { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 6px; gap: 2px; border-radius: 30px;
     background: color-mix(in srgb, var(--color-surface) 58%, transparent);
     -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
@@ -1680,6 +1680,11 @@ body { background:
   body.has-app-tabbar .chat-launcher { bottom: calc(150px + env(safe-area-inset-bottom)); }
   body.has-app-tabbar .chat-panel, body.has-app-tabbar .toast { bottom: calc(94px + env(safe-area-inset-bottom)); }
   .install-banner { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+
+/* iPads: same tab bar, kept phone-sized and centred. */
+@media (min-width: 721px) and (max-width: 1024px), (min-width: 721px) and (pointer: coarse) and (max-width: 1366px) {
+  html:root .app-tabbar.app-tabbar { left: 50%; right: auto; width: min(520px, calc(100% - 24px)); transform: translateX(-50%); }
 }
 
 /* Wide screens: fill the side space, line up with the header edges, 5 plants per row */
