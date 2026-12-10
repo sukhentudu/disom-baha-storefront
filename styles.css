@@ -1567,6 +1567,8 @@ body.drawer-open { overflow: hidden; }
 
 /* Shop filters: bar + Filters panel (side panel on computers, bottom sheet on phones) */
 .catalog-filters:not([hidden]):has(.filter-bar) { display: block; padding: 0; background: transparent; }
+/* Until script.js builds the new filter bar, keep the old filter form out of sight so it does not flash on reload. */
+.catalog-filters:not(:has(.filter-bar)) { height: 46px; padding: 0; overflow: hidden; visibility: hidden; background: transparent; }
 .filter-bar { display: flex; gap: 10px; align-items: center; }
 .filter-bar .search-filter { flex: 1; min-width: 0; display: block; }
 .filter-bar .search-filter input { height: 46px; padding: 0 16px; border: 1px solid var(--color-border-strong); border-radius: 999px; background: var(--color-surface); font-size: 14px; }
