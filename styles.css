@@ -1674,3 +1674,10 @@ body { background:
   body.has-app-tabbar .chat-panel, body.has-app-tabbar .toast { bottom: calc(94px + env(safe-area-inset-bottom)); }
   .install-banner { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
+
+/* Wide screens: fill the side space, line up with the header edges, 5 plants per row */
+@media (min-width: 1200px) {
+  .bestsellers-inner { max-width: 1800px; padding-left: 6.5%; padding-right: 6.5%; }
+  .breadcrumbs:has(+ main .bestsellers-inner) { width: auto; max-width: 1800px; padding: 0 6.5%; }
+}
+@media (min-width: 1400px) { .product-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
