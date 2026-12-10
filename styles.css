@@ -1654,3 +1654,21 @@ body { background:
 .filter-sheet { background: color-mix(in srgb, var(--color-surface) 78%, transparent); }
 .shop-chip.is-active { background: var(--color-strong); }
 .promise-row { background: color-mix(in srgb, var(--color-surface) 45%, transparent); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+
+/* Phones: floating liquid glass tab bar with rounded ends, like iOS apps. */
+@media (max-width: 720px) {
+  html:root .app-tabbar.app-tabbar { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 6px; gap: 2px; border-radius: 30px;
+    background: color-mix(in srgb, var(--color-surface) 58%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid color-mix(in srgb, var(--color-surface) 75%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-surface) 85%, transparent), 0 12px 32px -10px color-mix(in srgb, var(--color-text) 35%, transparent); }
+  .app-tab { padding: 7px 0 5px; border-radius: 24px; transition: background .2s ease, color .2s ease, transform .15s ease; }
+  .app-tab.is-active { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
+  .app-tab.is-active::before { display: none; }
+  .app-tab-count { top: 2px; }
+  body.has-app-tabbar { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  body.has-app-tabbar .whatsapp-fab { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  body.has-app-tabbar .chat-launcher { bottom: calc(150px + env(safe-area-inset-bottom)); }
+  body.has-app-tabbar .chat-panel, body.has-app-tabbar .toast { bottom: calc(94px + env(safe-area-inset-bottom)); }
+  .install-banner { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
