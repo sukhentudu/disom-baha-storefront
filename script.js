@@ -257,7 +257,7 @@ function catalogFromRows(rows) {
     height: row.height, potDiameter: row.pot_diameter, includes: row.includes, stock: row.stock,
     categories: Array.isArray(row.categories) ? row.categories : [],
     description: row.description, review: row.review, reviewBy: row.review_by, sku: row.sku || "",
-    isFeatured: Boolean(row.is_featured), featuredOrder: Number(row.featured_order) || 0,
+    isFeatured: Boolean(row.is_featured), featuredOrder: Number(row.featured_order) || 0, bestsellerHidden: Boolean(row.bestseller_hidden),
     pairsWith: Array.isArray(row.pairs_with) ? row.pairs_with : []
   }]));
 }
@@ -608,6 +608,60 @@ async function renderCollectionCards() {
   grid.querySelectorAll(".collection-card .category-number").forEach((node, index) => { node.textContent = `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`; });
 }
 
+// Sales-ranked plant ids for the homepage bestsellers ([{ product_id, trending }]).
+// Null until loaded, or if the database function is not installed yet.
+let bestsellerRanks = null;
+async function loadBestsellers() {
+  if (!supabaseReady || !document.querySelector("[data-home-section] #product-grid")) return;
+  try { bestsellerRanks = await supabaseRequest("rpc/bestseller_ids", { method: "POST", body: JSON.stringify({ p_limit: 10 }) }); } catch { bestsellerRanks = null; }
+}
+
+// More than five bestsellers: a sideways row that scrolls on its own in an
+// endless loop (the cards are repeated once), pauses while a visitor hovers,
+// touches or focuses it, and can always be scrolled by hand. Visitors who
+// prefer reduced motion get a plain swipeable row.
+let bestsellerScroller = null;
+function setupBestsellerScroller(grid, on) {
+  bestsellerScroller?.stop();
+  bestsellerScroller = null;
+  grid.classList.toggle("is-scroller", on);
+  if (!on) return;
+  const originals = [...grid.children];
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still) return;
+  originals.forEach((card) => {
+    const copy = card.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    copy.querySelectorAll("a, button").forEach((node) => node.setAttribute("tabindex", "-1"));
+    grid.append(copy);
+  });
+  const loopWidth = () => grid.children[originals.length].offsetLeft - grid.children[0].offsetLeft;
+  let paused = false, resumeTimer = 0, frame = 0, last = 0, position = 0;
+  const pause = () => { paused = true; clearTimeout(resumeTimer); };
+  const resume = (delay = 2500) => { clearTimeout(resumeTimer); resumeTimer = setTimeout(() => { paused = false; position = grid.scrollLeft; }, delay); };
+  const wrap = () => {
+    const width = loopWidth();
+    if (width <= 0) return;
+    if (grid.scrollLeft >= width) grid.scrollLeft -= width;
+    else if (grid.scrollLeft <= 0 && paused) grid.scrollLeft += width;
+  };
+  const step = (time) => {
+    const dt = last ? Math.min(time - last, 64) : 0;
+    last = time;
+    if (!paused && !document.hidden) {
+      position += dt * 0.04;
+      const width = loopWidth();
+      if (width > 0 && position >= width) position -= width;
+      grid.scrollLeft = position;
+    }
+    frame = requestAnimationFrame(step);
+  };
+  const events = [["pointerenter", pause], ["pointerleave", () => resume(800)], ["touchstart", pause], ["touchend", () => resume()], ["focusin", pause], ["focusout", () => resume()], ["wheel", () => { pause(); resume(); }], ["scroll", wrap]];
+  events.forEach(([name, fn]) => grid.addEventListener(name, fn, { passive: true }));
+  frame = requestAnimationFrame(step);
+  bestsellerScroller = { stop() { cancelAnimationFrame(frame); clearTimeout(resumeTimer); events.forEach(([name, fn]) => grid.removeEventListener(name, fn)); } };
+}
+
 function renderCatalog() {
   const grid = document.querySelector("#product-grid");
   if (!grid) return;
@@ -625,15 +679,23 @@ function renderCatalog() {
     const priceMatch = !price || (price === "under-500" && product.price < 500) || (price === "500-749" && product.price >= 500 && product.price < 750) || (price === "750-999" && product.price >= 750 && product.price < 1000) || (price === "1000-up" && product.price >= 1000);
     return searchMatch && categoryMatch && lightMatch && waterMatch && sizeMatch && priceMatch;
   });
-  // Home page bestsellers: only the plants ticked as featured in the admin
-  // (all plants are on shop.html), topped up to fill a full row of five on
-  // wide screens. If none are ticked, show the first ten.
+  // Home page bestsellers (5 to 10 plants): pinned (featured) plants first,
+  // then plants ranked by real sales (bestseller_ids in the database), topped
+  // up with other in-stock plants. Plants hidden from bestsellers never show.
   const homeBestsellers = !document.querySelector("#shop-page") && grid.closest("[data-home-section]");
+  const badges = new Map();
   if (homeBestsellers) {
-    const featured = products.filter(([, product]) => product.isFeatured);
-    const fill = products.filter(([, product]) => !product.isFeatured);
-    const picks = featured.length ? featured.concat(fill.slice(0, Math.max(0, 5 - featured.length))) : products.slice(0, 10);
-    products.splice(0, products.length, ...picks);
+    const shown = products.filter(([, product]) => !product.bestsellerHidden);
+    const byId = new Map(shown);
+    const pinned = shown.filter(([, product]) => product.isFeatured).sort(([, a], [, b]) => a.featuredOrder - b.featuredOrder);
+    const ranked = (bestsellerRanks || []).filter((row) => byId.has(row.product_id) && !byId.get(row.product_id).isFeatured)
+      .map((row) => [row.product_id, byId.get(row.product_id), row.trending]);
+    ranked.forEach(([id, , trending], index) => { if (index === 0) badges.set(id, "#1 Bestseller"); else if (trending) badges.set(id, "Trending"); });
+    const used = new Set([...pinned, ...ranked].map(([id]) => id));
+    const fill = shown.filter(([id, product]) => !used.has(id) && product.stock !== 0);
+    const picks = [...pinned, ...ranked.map(([id, product]) => [id, product])];
+    picks.push(...fill.slice(0, Math.max(0, 5 - picks.length)));
+    products.splice(0, products.length, ...picks.slice(0, 10));
   }
   if (selectedCollection) {
     products.splice(0, products.length, ...products.filter(([id]) => selectedCollection.order.has(id)));
@@ -649,7 +711,7 @@ function renderCatalog() {
   if (sortBy === "name") products.sort(([, a], [, b]) => String(a.name).localeCompare(String(b.name)));
   window.filterSheet?.update(products.length);
   grid.innerHTML = products.map(([id, product]) => `<article class="product-card" data-product="${escapeHtml(id)}">
-    ${productImageMarkup(product, id)}
+    ${productImageMarkup(product, id)}${badges.has(id) ? `<span class="bestseller-badge">${escapeHtml(badges.get(id))}</span>` : ""}
     <button class="favorite-button" type="button" aria-label="Save ${escapeHtml(product.name)} to favourites" aria-pressed="${favourites.has(id)}">${favourites.has(id) ? "♥" : "♡"}</button>
     <div class="product-info"><div><span class="product-category">${escapeHtml(product.botanical)}</span><h3><a href="product.html?product=${encodeURIComponent(id)}">${escapeHtml(product.name)}</a></h3></div><span class="product-price">${formatPrice(product.price)}</span></div>
     <p class="product-stock">In stock: ${escapeHtml(product.stock ?? "confirm with concierge")}</p>
@@ -659,6 +721,7 @@ function renderCatalog() {
     image.hidden = true;
     image.closest(".photo-frame")?.classList.add("photo-missing");
   }, { once: true }));
+  setupBestsellerScroller(grid, Boolean(homeBestsellers) && products.length > 5);
   const demoWord = "";
   document.querySelector("#filter-result").textContent = `${products.length} ${demoWord}${products.length === 1 ? "plant" : "plants"}${selectedCategory ? ` in ${selectedCategory.replaceAll("-", " ")}` : selectedCollection ? ` in ${selectedCollection.name}` : ""}`;
   document.querySelector("#empty-results").hidden = products.length > 0;
@@ -1989,7 +2052,7 @@ async function startStorefront() {
   document.dispatchEvent(new CustomEvent("disombaha:settings", { detail: siteSettings }));
   applyCheckoutMode();
   renderFooterContact();
-  await loadCatalogSource();
+  await Promise.all([loadCatalogSource(), loadBestsellers()]);
   renderBreadcrumbs();
   reconcileCart();
   loadJournal();

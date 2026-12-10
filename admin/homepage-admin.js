@@ -719,7 +719,7 @@
   // ─── Featured Plants ──────────────────────────────────────────────────────
 
   async function loadFeatured() {
-    hs.products = await run(db.from("products").select("id,name,botanical,image,is_active,is_featured,featured_order,sort_order").order("sort_order").order("name"));
+    hs.products = await run(db.from("products").select("id,name,botanical,image,is_active,is_featured,featured_order,sort_order,bestseller_hidden").order("sort_order").order("name"));
     hs.products.sort((a, b) => (Number(b.is_featured) - Number(a.is_featured)) || (a.is_featured && b.is_featured ? a.featured_order - b.featured_order : 0));
     renderFeatured();
     $("#featured-status").textContent = "";
@@ -728,17 +728,18 @@
   function renderFeatured() {
     const rows = hs.products;
     let rank = 0;
-    $("#featured-table").innerHTML = `<thead><tr><th></th><th>Featured</th><th>Plant</th><th class="hide-sm">On the homepage</th><th>Order</th></tr></thead><tbody>${
+    $("#featured-table").innerHTML = `<thead><tr><th></th><th>Pinned</th><th>Hide</th><th>Plant</th><th class="hide-sm">On the homepage</th><th>Order</th></tr></thead><tbody>${
       rows.length ? rows.map((p, i) => {
-        const place = p.is_featured ? `Featured #${++rank}` : "After the featured plants";
+        const place = p.bestseller_hidden ? "Never in bestsellers" : p.is_featured ? `Pinned #${++rank}` : "Ranked by sales";
         return `<tr class="featured-row" draggable="true" data-id="${esc(p.id)}">
           <td class="drag-handle" aria-hidden="true">⋮⋮</td>
-          <td><input type="checkbox" data-featured aria-label="Feature ${esc(p.name)}" ${p.is_featured ? "checked" : ""}></td>
+          <td><input type="checkbox" data-featured aria-label="Pin ${esc(p.name)} to the bestsellers" ${p.is_featured ? "checked" : ""}></td>
+          <td><input type="checkbox" data-bs-hidden aria-label="Hide ${esc(p.name)} from the bestsellers" ${p.bestseller_hidden ? "checked" : ""}></td>
           <td><div class="featured-plant"><img src="${esc(resolveImage(p.image))}" alt=""><span><strong>${esc(p.name)}</strong><span class="cell-sub">${esc(p.botanical || "")}${p.is_active ? "" : " · hidden from the website"}</span></span></div></td>
           <td class="hide-sm">${place}</td>
           <td><button class="btn btn-small" type="button" data-feature-move="-1" aria-label="Move ${esc(p.name)} up"${i === 0 ? " disabled" : ""}>↑</button> <button class="btn btn-small" type="button" data-feature-move="1" aria-label="Move ${esc(p.name)} down"${i === rows.length - 1 ? " disabled" : ""}>↓</button></td>
         </tr>`;
-      }).join("") : emptyRow(5, "No plants yet. Add them in Products.")
+      }).join("") : emptyRow(6, "No plants yet. Add them in Products.")
     }</tbody>`;
   }
 
@@ -746,6 +747,12 @@
     const table = $("#featured-table");
     const dirty = () => { $("#featured-status").textContent = "Unsaved changes."; };
     table.addEventListener("change", (event) => {
+      if (event.target.matches("[data-bs-hidden]")) {
+        hs.products.find((p) => p.id === event.target.closest("tr").dataset.id).bestseller_hidden = event.target.checked;
+        renderFeatured();
+        dirty();
+        return;
+      }
       if (!event.target.matches("[data-featured]")) return;
       const product = hs.products.find((p) => p.id === event.target.closest("tr").dataset.id);
       product.is_featured = event.target.checked;
@@ -786,15 +793,16 @@
     });
     $("#featured-save").addEventListener("click", (event) => withBusy(event.currentTarget, async () => {
       let rank = 0;
-      const current = await run(db.from("products").select("id,is_featured,featured_order"));
+      const current = await run(db.from("products").select("id,is_featured,featured_order,bestseller_hidden"));
       const before = Object.fromEntries(current.map((p) => [p.id, p]));
       for (const p of hs.products) {
         const next = { is_featured: Boolean(p.is_featured), featured_order: p.is_featured ? ++rank : 0 };
         const old = before[p.id];
-        if (old && old.is_featured === next.is_featured && old.featured_order === next.featured_order) continue;
+        if (old && Boolean(old.bestseller_hidden) !== Boolean(p.bestseller_hidden)) next.bestseller_hidden = Boolean(p.bestseller_hidden);
+        if (old && old.is_featured === next.is_featured && old.featured_order === next.featured_order && !("bestseller_hidden" in next)) continue;
         await run(db.from("products").update(next).eq("id", p.id));
       }
-      $("#featured-status").textContent = "Saved. The homepage lists these plants first now.";
+      $("#featured-status").textContent = "Saved. Pinned plants come first in the bestsellers, then the best-selling plants.";
       toast("Featured plants saved");
       await loadFeatured();
     }));
