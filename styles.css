@@ -1633,3 +1633,24 @@ body.filter-sheet-open { overflow: hidden; }
 .ss-item:hover, .ss-item:focus-visible { background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
 .site-header.is-scrolled { background: color-mix(in srgb, var(--color-bg) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
 .icon-button:focus:not(:focus-visible) { outline: none; }
+
+/* Liquid glass, whole page: a soft fixed colour wash behind everything;
+   section fills, panels, chips and cards turn to frosted glass over it. */
+body { background:
+  radial-gradient(60vw 55vh at 6% 4%, color-mix(in srgb, var(--color-sage) 38%, transparent), transparent 72%),
+  radial-gradient(50vw 50vh at 100% 35%, color-mix(in srgb, var(--color-accent) 24%, transparent), transparent 72%),
+  radial-gradient(70vw 55vh at 25% 100%, color-mix(in srgb, var(--color-sage) 30%, transparent), transparent 72%),
+  var(--color-bg);
+  background-attachment: fixed; }
+.bestsellers-section { background: color-mix(in srgb, var(--color-surface-alt) 45%, transparent); }
+.shop-chip, .filter-open, .sort-filter, .filter-bar .search-filter input, .filter-sheet,
+.cms-feature, .cms-quote, .cms-faq details, .cms-hero-cover .cms-hero-copy, .cms-slide-btn,
+.pair-card, .install-banner, .gallery-arrow, .promise-icon,
+:root[data-crumbs="modern"] .breadcrumbs, .header-actions .icon-button:hover {
+  background: color-mix(in srgb, var(--color-surface) 58%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  border-color: color-mix(in srgb, var(--color-surface) 75%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-surface) 85%, transparent), 0 10px 30px -18px color-mix(in srgb, var(--color-text) 40%, transparent); }
+.filter-sheet { background: color-mix(in srgb, var(--color-surface) 78%, transparent); }
+.shop-chip.is-active { background: var(--color-strong); }
+.promise-row { background: color-mix(in srgb, var(--color-surface) 45%, transparent); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
