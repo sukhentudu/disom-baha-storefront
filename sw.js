@@ -4,7 +4,7 @@
 // updates show at once; images are served from the cache and refreshed in the
 // background.
 // Never touches the admin, the database or other websites.
-const CACHE = "disom-baha-v2";
+const CACHE = "disom-baha-v3";
 const CORE = ["./", "index.html", "shop.html", "offline.html", "styles.css", "script.js", "manifest.webmanifest", "assets/brand/apple-touch-icon.png", "assets/brand/disom-baha-logo.png"];
 
 self.addEventListener("install", (event) => {
