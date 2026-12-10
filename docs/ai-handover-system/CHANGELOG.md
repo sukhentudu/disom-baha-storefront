@@ -2,6 +2,11 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-10
+
+### Liquid glass
+- Search panel and its backdrop use a frosted "liquid glass" look (blur + translucent panel); the header turns to glass when the page scrolls; no lingering focus ring on header icons after a mouse click (keyboard focus ring kept). CSS only, tokens only.
+
 ## 2026-12-09
 
 ### Demo notes removed from the shop
