@@ -1000,7 +1000,7 @@ body.drawer-open { overflow: hidden; }
 .hc-em-italic .hc-title em { color: inherit; }
 .hc-text { max-width: 30em; margin: 0 0 30px; color: var(--palette-green-17); font-size: clamp(16px, 1.22vw, 20px); line-height: 1.5; }
 .hc-actions { display: flex; flex-wrap: wrap; gap: 16px; }
-.hc-btn { min-height: 52px; padding: 0 26px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; border-radius: 4px; font-size: 16px; font-weight: 600; transition: transform .2s, background .2s; }
+.hc-btn { min-height: 52px; padding: 0 26px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; border-radius: 999px; font-size: 16px; font-weight: 600; transition: transform .2s, background .2s; }
 .hc-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .hc-btn:hover { transform: translateY(-2px); }
 .hc-btn-solid { background: var(--hc-green); color: var(--color-white); }
