@@ -380,8 +380,8 @@ h1 em, h2 em { color: var(--sage); font-weight: 500; }
 }
 
 .care-feature { display: grid; grid-template-columns: 1fr 1fr; background: var(--palette-cream-93); }
-.care-photo { aspect-ratio: 4 / 3; min-height: 0; overflow: hidden; background: var(--palette-green-78); position: relative; }
-.care-photo img { width: 100%; height: 100%; object-fit: cover; }
+.care-photo { aspect-ratio: 4 / 3; min-height: 0; overflow: hidden; background: var(--palette-cream-93); position: relative; }
+.care-photo img { width: 100%; height: 100%; object-fit: contain; }
 .care-photo img[src=""] { display: none; }
 .care-photo img + img { position: absolute; inset: 0; width: 100%; visibility: hidden; }
 .care-photo.is-slider img { position: absolute; inset: 0; width: 100%; visibility: hidden; z-index: 0; }
