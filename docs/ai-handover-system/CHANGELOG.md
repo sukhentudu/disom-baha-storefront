@@ -7,6 +7,11 @@ This changelog records meaningful project and development-process changes. Add n
 ### Liquid glass
 - Search panel and its backdrop use a frosted "liquid glass" look (blur + translucent panel); the header turns to glass when the page scrolls; no lingering focus ring on header icons after a mouse click (keyboard focus ring kept). CSS only, tokens only.
 
+## 2026-12-10
+
+### Sample reviews removed from demo plants
+- The placeholder "Demo review" text is deleted from the four demo plants in `catalog.js` (PR 90 only hid it). The product page shows a review whenever a plant has one, and "No verified reviews yet" otherwise.
+
 ## 2026-12-09
 
 ### Demo notes removed from the shop
