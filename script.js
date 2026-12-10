@@ -985,7 +985,7 @@ function renderProductDetail() {
     addButton.disabled = true;
     addButton.textContent = "Sold out";
   }
-  const showReview = product.review && !product.isDemo; // sample reviews on demo plants are not shown
+  const showReview = Boolean(product.review) && !product.isDemo; // a sheet or database row marked demo may still carry a placeholder review
   document.querySelector("#review-title").textContent = showReview ? "Customer review" : "Customer reviews";
   document.querySelector("#review-quote").textContent = showReview ? product.review : "No verified reviews have been added yet.";
   document.querySelector("#review-by").textContent = showReview ? product.reviewBy || "" : "Verified reviews will appear here.";
