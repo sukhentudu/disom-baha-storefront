@@ -515,6 +515,10 @@
 
   // ─── Homepage Sections ────────────────────────────────────────────────────
 
+  // "Change plant care photos" (Banners & Sliders) opens the care row's fields.
+  let openCare = false;
+  document.addEventListener("click", (event) => { if (event.target.closest("[data-open-care]")) openCare = true; });
+
   function sectionRowMarkup(section, i, total) {
     const info = SECTION_INFO.find((s) => s.key === section.key);
     const fields = (HOMEPAGE_TEXT[section.key] || []);
@@ -531,7 +535,7 @@
         </div>
       </div>
       ${info.note ? `<p class="hint">${esc(info.note)}</p>` : ""}
-      ${editable ? `<details class="section-fields"><summary>Edit words and photos</summary>${fields.map(pageFieldMarkup).join("")}</details>` : ""}
+      ${editable ? `<details class="section-fields"${section.key === "care" && openCare ? " open" : ""}><summary>${section.key === "care" ? "Edit words and slider photos (up to 6)" : "Edit words and photos"}</summary>${fields.map(pageFieldMarkup).join("")}</details>` : ""}
     </article>`;
   }
 
@@ -585,6 +589,7 @@
     await Promise.all([ensureDefaults(), loadSettings()]);
     hs.sections = readSections(hs.saved.homepage_sections);
     renderSections();
+    if (openCare) { openCare = false; $('#home-section-list [data-key="care"]')?.scrollIntoView({ block: "start" }); }
     $("#home-sections-status").textContent = "";
   }
 
