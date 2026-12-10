@@ -12,6 +12,15 @@
 // Settings preview asks for dark.
 (() => {
   const root = document.documentElement;
+  // Keep the owner-editable parts (menus, footer, texts, images) out of sight
+  // until the deferred scripts have put in the saved content, so the page's
+  // older built-in copy does not flash on a (hard) reload. Max 2.5 s.
+  if (!/\/admin\//.test(location.pathname)) {
+    root.classList.add("cms-wait");
+    const show = () => root.classList.remove("cms-wait");
+    document.addEventListener("DOMContentLoaded", show);
+    setTimeout(show, 2500);
+  }
   const CHOICE = "disom-color-mode";
   const search = location.search;
   const inEditor = window.parent !== window && /[?&](visual-edit|builder)=1/.test(search);
