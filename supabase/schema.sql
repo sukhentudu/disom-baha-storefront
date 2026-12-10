@@ -2871,3 +2871,6 @@ $$;
 
 revoke execute on function public.bestseller_ids(integer) from public;
 grant execute on function public.bestseller_ids(integer) to anon, authenticated;
+
+-- Review photos readable by visitors (upgrade-2026-12-review-photos-read.sql)
+grant select (photos) on public.reviews to anon, authenticated;
