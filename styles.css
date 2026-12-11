@@ -1780,3 +1780,8 @@ html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [d
   body:has(.product-detail)::before { left: -30px; bottom: 40px; transform: rotate(14deg); }
   body:has(.product-detail)::after { right: -30px; top: 150px; transform: scaleX(-1) rotate(10deg); }
 }
+/* "Goes well with": big photo cards, like "You may also like". */
+.pairs-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 230px)); }
+.pairs-grid .pair-card { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
+.pairs-grid .pair-card img { width: 100%; height: auto; aspect-ratio: 1; }
+@media (max-width: 600px) { .pairs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
