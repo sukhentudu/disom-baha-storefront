@@ -2052,13 +2052,15 @@ function renderFooterExtra() {
   });
 }
 
-// Shows up to three recent approved 4- and 5-star reviews on the home page.
+// Testimonial slideshow: recent approved 4- and 5-star reviews, one at a time,
+// with arrows, dots and a gentle autoplay. Stays hidden until reviews exist, so
+// new approved reviews appear here on their own.
 async function loadHomeReviews() {
   const section = document.querySelector("#reviews");
   if (!section || !supabaseReady) return;
   let reviews = [];
   try {
-    reviews = await supabaseRequest("reviews?select=product_id,author_name,city,rating,body,created_at&status=eq.approved&rating=gte.4&order=created_at.desc&limit=3");
+    reviews = await supabaseRequest("reviews?select=product_id,author_name,city,rating,body,created_at&status=eq.approved&rating=gte.4&order=created_at.desc&limit=12");
   } catch { return; }
   if (!reviews?.length) return;
   document.querySelector("#home-reviews-grid").innerHTML = reviews.map((review) => {
@@ -2072,6 +2074,35 @@ async function loadHomeReviews() {
   }).join("");
   document.querySelector("#home-reviews-summary").textContent = "Verified buyers";
   section.hidden = false;
+  setupReviewSlides(section, reviews.length);
+}
+
+function setupReviewSlides(section, count) {
+  const track = section.querySelector("#home-reviews-grid");
+  const nav = section.querySelector(".home-reviews-nav");
+  if (!track || !nav || count < 2) return;
+  const dots = nav.querySelector(".home-reviews-dots");
+  dots.innerHTML = Array.from({ length: count }, (_, i) => `<button type="button" aria-label="Show testimonial ${i + 1}"></button>`).join("");
+  nav.hidden = false;
+  let index = 0;
+  const go = (i) => {
+    index = (i + count) % count;
+    track.scrollTo({ left: track.children[index].offsetLeft - track.offsetLeft, behavior: "smooth" });
+  };
+  const mark = () => [...dots.children].forEach((d, i) => d.setAttribute("aria-current", String(i === index)));
+  track.addEventListener("scroll", () => {
+    index = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    mark();
+  }, { passive: true });
+  nav.querySelector("[data-review-prev]").addEventListener("click", () => go(index - 1));
+  nav.querySelector("[data-review-next]").addEventListener("click", () => go(index + 1));
+  dots.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) go([...dots.children].indexOf(b)); });
+  mark();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let paused = false;
+  ["pointerenter", "focusin"].forEach((t) => section.addEventListener(t, () => { paused = true; }));
+  ["pointerleave", "focusout"].forEach((t) => section.addEventListener(t, () => { paused = false; }));
+  setInterval(() => { if (!paused && !document.hidden) go(index + 1); }, 6000);
 }
 
 // ─── Breadcrumbs ────────────────────────────────────────────────────────────
