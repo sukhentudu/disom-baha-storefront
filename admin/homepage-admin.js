@@ -831,6 +831,7 @@
     hs.messages = String(hs.saved.announcement ?? DEFAULT_ANNOUNCEMENT).split("|").map((t) => t.trim()).filter(Boolean);
     hs.sections = readSections(hs.saved.homepage_sections);
     renderMessages();
+    $("#promo-scroll").value = hs.saved.announcement_scroll || "normal";
     $("#promo-fields").innerHTML = HOMEPAGE_TEXT.promo.map(pageFieldMarkup).join("");
     $$("#promo-fields [data-field]").forEach(refreshPageField);
     const on = hs.sections.find((s) => s.key === "promo")?.on;
@@ -879,6 +880,7 @@
       const payload = await homePayload(fields);
       payload.sections = promoSections();
       payload.content.announcement = readMessages().join("|");
+      payload.content.announcement_scroll = $("#promo-scroll").value;
       openPreviewDialog("Preview: promotional banners", payload);
     });
     $("#promos-save").addEventListener("click", (event) => {
@@ -889,9 +891,11 @@
         const messages = readMessages();
         await saveFields(fields, [
           { key: "announcement", value: messages.join("|") },
+          { key: "announcement_scroll", value: $("#promo-scroll").value },
           { key: "homepage_sections", value: JSON.stringify(hs.sections) }
         ]);
         hs.saved.announcement = messages.join("|");
+        hs.saved.announcement_scroll = $("#promo-scroll").value;
         hs.messages = messages;
         renderMessages();
         $$("[data-field]", fields).forEach(refreshPageField);

@@ -364,6 +364,7 @@ a.mini-row:hover { color: var(--terracotta); }
 .featured-row td:first-child { width: 22px; }
 .promo-messages { display: grid; gap: 8px; margin-bottom: 10px; }
 .promo-message { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 6px; align-items: center; }
+.promo-scroll { display: block; margin-top: 12px; max-width: 260px; }
 #promo-fields { margin-top: 14px; }
 .sidebar-nav a { padding-top: 7px; padding-bottom: 7px; }
 .nav-group { margin-top: 8px; }
