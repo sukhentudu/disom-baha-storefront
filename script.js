@@ -1746,7 +1746,7 @@ function setupPhotoZoom() {
   box.hidden = true;
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "Zoomed photo");
-  box.innerHTML = '<img alt=""><button type="button" class="zoom-close" aria-label="Close zoom">×</button><button type="button" class="zoom-nav zoom-prev" aria-label="Previous photo">‹</button><button type="button" class="zoom-nav zoom-next" aria-label="Next photo">›</button><span class="zoom-count"></span><span class="zoom-hint">Pinch or tap to zoom</span>';
+  box.innerHTML = '<img class="zoom-img" alt=""><button type="button" class="zoom-close" aria-label="Close zoom">×</button><button type="button" class="zoom-nav zoom-prev" aria-label="Previous photo">‹</button><button type="button" class="zoom-nav zoom-next" aria-label="Next photo">›</button><span class="zoom-count"></span><div class="zoom-thumbs" hidden></div><span class="zoom-hint">Pinch or tap to zoom</span>';
   document.body.appendChild(box);
   const img = box.querySelector("img");
   let scale = 1, x = 0, y = 0, pinch = null, drag = null, moved = false;
@@ -1767,9 +1767,21 @@ function setupPhotoZoom() {
     const many = !wrap.querySelector(".gallery-next")?.hidden;
     box.querySelectorAll(".zoom-nav").forEach((b) => { b.hidden = !many; });
     box.querySelector(".zoom-count").textContent = many ? document.querySelector("#gallery-count")?.textContent || "" : "";
+    const strip = box.querySelector(".zoom-thumbs"), src = document.querySelector("#gallery-thumbs");
+    strip.hidden = !many || !src || box.hidden;
+    box.classList.toggle("has-thumbs", !strip.hidden);
+    if (!strip.hidden) {
+      if (strip.children.length !== src.children.length) strip.innerHTML = src.innerHTML;
+      [...strip.children].forEach((t, n) => t.setAttribute("aria-current", src.children[n]?.getAttribute("aria-current") || "false"));
+      strip.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+    }
     if (!box.hidden && img.src !== (main.currentSrc || main.src)) { img.src = main.currentSrc || main.src; img.alt = main.alt; reset(); }
   };
   new MutationObserver(sync).observe(main, { attributes: true, attributeFilter: ["src"] });
+  box.querySelector(".zoom-thumbs").addEventListener("click", (e) => { const t = e.target.closest("[data-photo]"); if (t) document.querySelector(`#gallery-thumbs [data-photo="${t.dataset.photo}"]`)?.click(); });
+  box.querySelector(".zoom-thumbs").addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+  box.querySelector(".zoom-thumbs").addEventListener("touchmove", (e) => e.stopPropagation(), { passive: true });
+  box.querySelector(".zoom-thumbs").addEventListener("touchend", (e) => e.stopPropagation());
   box.querySelector(".zoom-prev").addEventListener("click", () => go(-1));
   box.querySelector(".zoom-next").addEventListener("click", () => go(1));
   let swipeX = null;
