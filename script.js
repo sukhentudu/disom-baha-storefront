@@ -1232,7 +1232,41 @@ document.querySelector(".cart-items")?.addEventListener("click", (event) => {
   document.body.classList.add("has-app-tabbar");
   try { const { count } = cartTotals(); bar.querySelectorAll(".app-tab-count").forEach((node) => { node.textContent = count; node.hidden = !count; }); } catch { /* Bag not ready. */ }
   if (location.hash === "#bag" && hasDrawer) setTimeout(openCart, 300);
+  setupTabBubble(bar);
 })();
+
+// Liquid bubble that slides between tabs. Tabs load new pages, so the bubble
+// slides first and the next page opens once it has nearly landed.
+function setupTabBubble(bar) {
+  const tabs = [...bar.querySelectorAll(".app-tab")];
+  const bubble = document.createElement("span");
+  bubble.className = "app-tab-bubble";
+  bubble.setAttribute("aria-hidden", "true");
+  bar.prepend(bubble);
+  bar.classList.add("has-bubble");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const place = (tab, animate) => {
+    if (!tab || !tab.offsetWidth) return;
+    bubble.classList.toggle("no-anim", !animate);
+    bubble.style.width = `${tab.offsetWidth}px`;
+    bubble.style.transform = `translateX(${tab.offsetLeft}px)`;
+    bubble.classList.add("is-shown");
+  };
+  const active = bar.querySelector(".app-tab.is-active");
+  requestAnimationFrame(() => place(active, false));
+  addEventListener("resize", () => place(bar.querySelector(".app-tab.is-active"), false));
+  tabs.forEach((tab) => tab.addEventListener("click", (event) => {
+    if (tab.tagName !== "A" || tab.classList.contains("is-active") || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    const url = new URL(tab.href, location.href);
+    if (url.pathname === location.pathname && url.hash) return;
+    if (calm) return;
+    event.preventDefault();
+    bar.querySelector(".app-tab.is-active")?.classList.remove("is-active");
+    tab.classList.add("is-active");
+    place(tab, bubble.classList.contains("is-shown"));
+    setTimeout(() => { location.href = tab.href; }, 320);
+  }));
+}
 
 document.querySelectorAll(".cart-trigger").forEach((button) => button.addEventListener("click", openCart));
 document.querySelectorAll(".drawer-close").forEach((button) => button.addEventListener("click", closeCart));
