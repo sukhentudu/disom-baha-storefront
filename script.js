@@ -1089,6 +1089,7 @@ function renderProductDetail() {
   loadProductReviews(productId);
   renderPairs(productId);
   setupProductGallery(productId, product);
+  setupPhotoZoom();
   if (soldOut) setupStockAlert(productId);
   document.querySelector("#product-add").addEventListener("click", () => {
     const selected = sizePicker.selectedOptions[0];
@@ -1719,6 +1720,73 @@ async function setupProductGallery(productId, product) {
   main.addEventListener("touchend", (e) => { if (startX === null) return; const dx = e.changedTouches[0].clientX - startX; if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1)); startX = null; });
   document.addEventListener("keydown", (e) => { if (/input|select|textarea/i.test(document.activeElement?.tagName || "")) return; if (e.key === "ArrowRight") show(at + 1); if (e.key === "ArrowLeft") show(at - 1); });
   show(0);
+}
+
+// ─── Photo zoom ──────────────────────────────────────────────────────────────
+// Desktop: hover the main photo to zoom where the pointer is. Click or tap it
+// for a full-screen view: tap / double-click toggles zoom, pinch to zoom, drag
+// to move around, Esc or × to close.
+function setupPhotoZoom() {
+  const main = document.querySelector("#product-main-image");
+  const wrap = main?.closest(".detail-image-wrap");
+  if (!wrap) return;
+  wrap.classList.add("zoomable");
+  const canHover = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  if (canHover) {
+    wrap.addEventListener("mousemove", (e) => {
+      if (e.target.closest("button")) { wrap.classList.remove("is-zooming"); return; }
+      const r = wrap.getBoundingClientRect();
+      main.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
+      wrap.classList.add("is-zooming");
+    });
+    wrap.addEventListener("mouseleave", () => wrap.classList.remove("is-zooming"));
+  }
+  const box = document.createElement("div");
+  box.className = "zoom-viewer";
+  box.hidden = true;
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "Zoomed photo");
+  box.innerHTML = '<img alt=""><button type="button" class="zoom-close" aria-label="Close zoom">×</button><span class="zoom-hint">Pinch or tap to zoom</span>';
+  document.body.appendChild(box);
+  const img = box.querySelector("img");
+  let scale = 1, x = 0, y = 0, pinch = null, drag = null, moved = false;
+  const apply = () => { img.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; box.classList.toggle("is-zoomed", scale > 1); };
+  const reset = () => { scale = 1; x = 0; y = 0; apply(); };
+  const zoomAt = (cx, cy, s) => {
+    const r = box.getBoundingClientRect();
+    const dx = cx - r.width / 2, dy = cy - r.height / 2;
+    x = (x - dx) * (s / scale) + dx; y = (y - dy) * (s / scale) + dy; scale = s;
+    if (scale <= 1) { x = 0; y = 0; scale = 1; }
+    apply();
+  };
+  const open = () => { img.src = main.currentSrc || main.src; img.alt = main.alt; reset(); box.hidden = false; document.body.style.overflow = "hidden"; box.querySelector(".zoom-close").focus(); };
+  const close = () => { box.hidden = true; document.body.style.overflow = ""; };
+  wrap.addEventListener("click", (e) => { if (!e.target.closest("button") && main.src) open(); });
+  box.querySelector(".zoom-close").addEventListener("click", close);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) close(); });
+  box.addEventListener("click", (e) => {
+    if (e.target.closest(".zoom-close") || moved) { moved = false; return; }
+    zoomAt(e.clientX, e.clientY, scale > 1 ? 1 : 2.5);
+  });
+  box.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.min(5, Math.max(1, scale * (e.deltaY < 0 ? 1.15 : 0.87)))); }, { passive: false });
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  box.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 2) { pinch = { d: dist(e.touches), s: scale }; drag = null; }
+    else if (e.touches.length === 1) { drag = { x: e.touches[0].clientX - x, y: e.touches[0].clientY - y }; moved = false; }
+  }, { passive: true });
+  box.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    if (pinch && e.touches.length === 2) {
+      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      zoomAt(cx, cy, Math.min(5, Math.max(1, pinch.s * dist(e.touches) / pinch.d))); moved = true;
+    } else if (drag && scale > 1) {
+      x = e.touches[0].clientX - drag.x; y = e.touches[0].clientY - drag.y; moved = true; apply();
+    }
+  }, { passive: false });
+  box.addEventListener("touchend", (e) => { if (e.touches.length < 2) pinch = null; if (!e.touches.length) drag = null; });
+  box.addEventListener("mousedown", (e) => { if (scale > 1 && !e.target.closest("button")) { drag = { x: e.clientX - x, y: e.clientY - y }; moved = false; } });
+  box.addEventListener("mousemove", (e) => { if (drag && e.buttons) { x = e.clientX - drag.x; y = e.clientY - drag.y; moved = true; apply(); } });
+  box.addEventListener("mouseup", () => { drag = null; });
 }
 
 // ─── Goes well with ──────────────────────────────────────────────────────────

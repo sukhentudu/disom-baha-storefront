@@ -32,6 +32,14 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   check(await page.getAttribute("#product-main-image", "src") === "https://img.example.com/b.png", "clicking a thumbnail shows that photo");
   await page.click(".gallery-next");
   check(await page.textContent("#gallery-count") === "01 / 03", "the arrows wrap around");
+  await page.hover("#product-main-image");
+  check(await page.$eval(".detail-image-wrap", (w) => w.classList.contains("is-zooming")), "hovering the photo zooms in");
+  await page.click("#product-main-image");
+  check(await page.isVisible(".zoom-viewer"), "clicking the photo opens the full-screen zoom");
+  await page.mouse.click(640, 450);
+  check(await page.$eval(".zoom-viewer", (v) => v.classList.contains("is-zoomed")), "clicking in the zoom view zooms in");
+  await page.keyboard.press("Escape");
+  check(await page.isHidden(".zoom-viewer"), "Esc closes the zoom view");
   await page.goto(`${base}/product.html?product=monstera`, { waitUntil: "networkidle" });
   await page.waitForTimeout(500);
   check(await page.isHidden("#gallery-thumbs") && await page.isHidden(".gallery-next"), "a plant with one photo shows no arrows or thumbnails");
