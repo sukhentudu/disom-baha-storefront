@@ -1804,6 +1804,23 @@ html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [d
   .primary-nav > a, .nav-menu-toggle { border-top-color: color-mix(in srgb, var(--color-text) 10%, transparent); }
 }
 @media (max-width: 1000px) {
-  body:has(.primary-nav.is-open)::after { content: ""; position: fixed; inset: 0; z-index: 18; pointer-events: none; background: color-mix(in srgb, var(--color-bg) 30%, transparent); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
+  body::after { content: ""; position: fixed; inset: 0; z-index: 18; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s linear .35s; }
+  body:has(.primary-nav.is-open)::after { opacity: 1; visibility: visible; transition: opacity .35s ease; background: color-mix(in srgb, var(--color-bg) 30%, transparent); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
   .site-header:has(.primary-nav.is-open) { background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+}
+
+/* Apple-style soft open/close for the mobile menu */
+@media (max-width: 1000px) {
+  .primary-nav { display: flex; opacity: 0; visibility: hidden; transform: translateY(-10px) scale(.94); transform-origin: 12% 0; filter: blur(4px); transition: opacity .22s ease, transform .3s cubic-bezier(.4, 0, 1, 1), filter .22s ease, visibility 0s linear .3s; }
+  .primary-nav.is-open { display: flex; opacity: 1; visibility: visible; transform: none; filter: none; transition: opacity .3s ease, transform .5s cubic-bezier(.32, 1.25, .5, 1), filter .3s ease; }
+  .primary-nav > * { opacity: 0; transform: translateY(-6px); transition: opacity .15s ease, transform .15s ease; }
+  .primary-nav.is-open > * { opacity: 1; transform: none; transition: opacity .35s ease, transform .45s cubic-bezier(.32, 1.2, .5, 1); }
+  .primary-nav.is-open > :nth-child(2) { transition-delay: .04s; }
+  .primary-nav.is-open > :nth-child(3) { transition-delay: .08s; }
+  .primary-nav.is-open > :nth-child(4) { transition-delay: .12s; }
+  .primary-nav.is-open > :nth-child(5) { transition-delay: .16s; }
+  .primary-nav.is-open > :nth-child(n+6) { transition-delay: .2s; }
+}
+@media (max-width: 1000px) and (prefers-reduced-motion: reduce) {
+  .primary-nav, .primary-nav > *, body::after { transition: none !important; transform: none !important; filter: none !important; }
 }
