@@ -211,7 +211,7 @@ function addProductToCart(id, size, sizeExtra, color) {
   cart.set(key, { id, quantity: (existing?.quantity || 0) + 1, size, color, unitPrice });
   updateCart();
   announce(`${product.name} added to your bag`);
-  openCart();
+  if (window.DisomMotion?.fly()) setTimeout(openCart, 700); else openCart();
 }
 
 function parseCsv(text) {
@@ -1583,6 +1583,7 @@ function showOrderSuccess(reference, confirmed) {
   }
   pendingOrder = null;
   showCartStage("success");
+  window.DisomMotion?.confetti(stage);
 }
 
 async function confirmPayment(response, reference) {

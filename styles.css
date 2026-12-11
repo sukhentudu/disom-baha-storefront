@@ -1834,3 +1834,31 @@ html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [d
 }
 @keyframes tab-pop { 0% { transform: scale(.8); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .app-tab-bubble { transition: none; } .app-tab.is-active svg { animation: none; } }
+
+/* Shopping animations (shared/motion.js adds the dm-* classes).
+   The global prefers-reduced-motion rule above stills all of them. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+.dm-fly { position: fixed; z-index: 60; object-fit: cover; border-radius: 50%; pointer-events: none; box-shadow: 0 12px 30px var(--palette-green-15-a13); }
+@keyframes dm-pop { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 65% { transform: scale(.9); } 100% { transform: scale(1); } }
+.dm-pop { animation: dm-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+.dm-reveal { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s cubic-bezier(.2, .7, .2, 1); }
+.dm-reveal.is-in { opacity: 1; transform: none; }
+.product-card { transition: transform .25s, box-shadow .25s; }
+.product-card:hover { box-shadow: 0 18px 30px -24px var(--color-text); }
+.product-card:active { transform: scale(.985); }
+.button:active, .add-button:active, .icon-button:active, .app-tab:active, .shop-chip:active, .favorite-button:active { transform: scale(.95); }
+.add-button, .icon-button, .app-tab, .shop-chip, .favorite-button { transition: transform .15s; }
+.cart-drawer { transition: transform .55s cubic-bezier(.32, 1.22, .48, 1); box-shadow: -12px 0 45px var(--palette-green-15-a13), 60px 0 0 var(--paper); }
+.cart-drawer:not(.is-open) { transition-duration: .3s; transition-timing-function: ease; }
+@keyframes dm-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.stamp-leaf { display: inline-block; animation: dm-sway 4s ease-in-out infinite; }
+@keyframes dm-breeze { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-1.5deg); } 70% { transform: rotate(1.2deg); } }
+.brand:hover .brand-logo { transform-origin: 30% 90%; animation: dm-breeze 1.2s ease-in-out; }
+@keyframes dm-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.dm-loading::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, var(--palette-cream-99-a55) 50%, transparent 80%); animation: dm-shimmer 1.3s ease-in-out infinite; pointer-events: none; }
+.dm-loading img { opacity: 0; }
+.photo-frame img, .detail-image-wrap img { transition: opacity .35s, transform .5s; }
+.dm-leaf { position: fixed; z-index: 60; width: 12px; height: 18px; border-radius: 0 100%; background: var(--palette-green-48); pointer-events: none; }
+.dm-leaf-1 { background: var(--palette-green-70); width: 10px; height: 14px; }
+.dm-leaf-2 { background: var(--color-accent); width: 9px; height: 13px; }
