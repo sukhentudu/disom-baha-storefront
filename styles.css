@@ -1725,3 +1725,15 @@ html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [d
   .promise strong { font-size: 12px; line-height: 1.25; }
   .promise small { font-size: 10.5px; line-height: 1.35; }
 }
+
+/* Photo zoom: hover zoom on desktop, full-screen viewer with pinch/tap zoom */
+.detail-image-wrap.zoomable { cursor: zoom-in; }
+.detail-image-wrap > img { transition: transform .25s ease; }
+.detail-image-wrap.is-zooming > img { transform: scale(2.2); transition: none; }
+.zoom-viewer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; background: var(--color-bg); cursor: zoom-in; touch-action: none; }
+.zoom-viewer[hidden] { display: none; }
+.zoom-viewer.is-zoomed { cursor: grab; }
+.zoom-viewer img { max-width: 100vw; max-height: 100vh; object-fit: contain; user-select: none; -webkit-user-drag: none; transition: transform .2s ease; will-change: transform; }
+.zoom-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--color-text); color: var(--color-bg); font-size: 26px; line-height: 1; cursor: pointer; }
+.zoom-hint { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text); opacity: .7; pointer-events: none; }
+.zoom-viewer.is-zoomed .zoom-hint { display: none; }
