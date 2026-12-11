@@ -46,9 +46,9 @@ check(pages.every((f) => fs.readFileSync(path.join(root, f), "utf8").includes('r
     check(bar.shown && bar.bottom && bar.tabs === 5 && (active ? on.join() === active : on.length === 0), `${file}: 5-tab bar floating at the bottom${active ? `, ${active} active` : ""}`);
   }
   await page.goto(`${base}/about.html`, { waitUntil: "networkidle" });
-  await page.click('.app-tab[href="index.html#bag"]');
+  await page.click(".app-tabbar .cart-trigger");
   await page.waitForFunction(() => document.querySelector(".cart-drawer")?.classList.contains("is-open"));
-  check(true, "Bag tab on a page without the bag opens the bag on the home page");
+  check(page.url().endsWith("/about.html"), "Bag tab opens the bag in place on every page");
   await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
   await page.click(".app-tabbar .cart-trigger");
   await page.waitForFunction(() => document.querySelector(".cart-drawer").classList.contains("is-open"));
