@@ -934,10 +934,18 @@ body.drawer-open { overflow: hidden; }
 /* Home page reviews */
 .home-reviews { padding-top: 70px; padding-bottom: 70px; }
 .home-reviews-summary { color: var(--ink-soft); font-size: 13px; }
-.home-reviews-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
-.home-review { margin: 0; padding: 24px; background: var(--paper); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.home-reviews-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.home-reviews-grid::-webkit-scrollbar { display: none; }
+.home-review { flex: 0 0 100%; scroll-snap-align: start; text-align: center; align-items: center; }
+.home-reviews-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 18px; }
+.home-reviews-nav[hidden] { display: none; }
+.home-reviews-arrow { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.home-reviews-dots { display: flex; gap: 8px; }
+.home-reviews-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--line); cursor: pointer; }
+.home-reviews-dots button[aria-current="true"] { background: var(--ink); }
+.home-review { margin: 0; padding: 36px clamp(24px, 8vw, 120px); background: var(--paper); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
 .home-review .review-stars { font-size: 14px; }
-.home-review blockquote { margin: 0; font-family: var(--serif); font-size: 18px; line-height: 1.45; color: var(--ink); }
+.home-review blockquote { margin: 0; max-width: 720px; font-family: var(--serif); font-size: clamp(18px, 2.4vw, 24px); line-height: 1.45; color: var(--ink); }
 .home-review figcaption { margin-top: auto; color: var(--ink-soft); font-size: 13px; }
 .home-review figcaption a { color: inherit; }
 
