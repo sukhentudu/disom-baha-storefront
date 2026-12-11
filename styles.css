@@ -1047,7 +1047,7 @@ body.drawer-open { overflow: hidden; }
   .hc-label { right: 6%; bottom: 14%; }
   .hc-arrow { width: 48px; height: 48px; }
 }
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .hero-carousel { --hc-height: auto; }
   .hero-carousel.is-loading .hc-track { min-height: 150vw; }
   .hc-slide { flex-direction: column; align-items: stretch; }
@@ -1092,7 +1092,7 @@ body.drawer-open { overflow: hidden; }
 .sp-label span { font-size: 13px; }
 .sp-show { position: absolute; inset: 0; z-index: 2; border: 0; background: none; cursor: pointer; border-radius: 10px; }
 .sp-show:focus-visible { outline: 2px solid var(--terracotta); outline-offset: -3px; }
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .sp-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 86%; overflow-x: auto; padding: 0 5% 4px; scroll-snap-type: x mandatory; scroll-padding: 0 5%; }
   .sp-card { scroll-snap-align: start; }
 }
@@ -1106,7 +1106,7 @@ body.drawer-open { overflow: hidden; }
 .how-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .how-list li:first-child .how-icon svg { fill: currentColor; }
 @media (max-width: 1100px) { .how-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .how-it-works { grid-template-columns: 1fr; gap: 18px; padding: 26px 6%; }
   .how-it-works h2 { padding: 0 0 14px; border-right: 0; border-bottom: 1px solid var(--color-border-soft); font-size: 22px; }
   .how-list { grid-template-columns: 1fr; gap: 14px; }
@@ -1522,7 +1522,7 @@ body.drawer-open { overflow: hidden; }
 .header-actions .icon-button:hover { background: var(--color-surface); color: var(--terracotta); }
 .header-actions .cart-count { position: absolute; top: 3px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; background: var(--color-accent); color: var(--color-surface); font-size: 10px; font-weight: 700; line-height: 1; }
 .header-actions .cart-count[hidden] { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .announcement { min-height: 30px; padding: 0 12px; font-size: 9px; }
   .announcement > span:not(:first-child) { display: none; }
 }
@@ -1708,3 +1708,13 @@ body { background:
 
 /* Until the saved content is applied (see shared/theme-mode.js), hide the editable parts so older built-in text and images do not flash on reload. */
 html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [data-c], [data-c-src]) { visibility: hidden !important; }
+
+/* Mobile trust badges: keep the desktop 3-across row, icon above text */
+@media (max-width: 720px) {
+  .promise-row { grid-template-columns: repeat(3, 1fr); gap: 0; padding: 16px 3%; }
+  .promise { flex-direction: column; justify-content: flex-start; text-align: center; gap: 8px; max-width: none; margin: 0; padding: 0 6px; }
+  .promise + .promise { border-left: 1px solid var(--line); }
+  .promise-icon { flex: 0 0 auto; width: 36px; height: 36px; font-size: 16px; }
+  .promise strong { font-size: 12px; line-height: 1.25; }
+  .promise small { font-size: 10.5px; line-height: 1.35; }
+}
