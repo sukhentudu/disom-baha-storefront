@@ -1843,6 +1843,19 @@ function renderPairs(productId) {
   const ids = pairedProducts([productId]);
   box.hidden = !ids.length;
   box.querySelector(".pairs-grid").innerHTML = ids.map(quickAddMarkup).join("");
+  renderSidePicks(productId, ids);
+}
+// Wide screens: a sticky "You may also like" column beside the product.
+function renderSidePicks(productId, shown) {
+  const box = document.querySelector("#side-picks");
+  if (!box) return;
+  const skip = new Set([productId, ...shown]);
+  const more = pairedProducts([productId], 12).filter((pid) => !skip.has(pid));
+  const rest = Object.keys(catalog).filter((pid) => !skip.has(pid) && !more.includes(pid) && !isSoldOut(catalog[pid]));
+  let ids = [...more, ...rest].slice(0, 3);
+  if (!ids.length) ids = shown.slice(0, 3); // small catalogue: reuse "Goes well with"
+  box.hidden = !ids.length;
+  box.querySelector(".side-picks-list").innerHTML = ids.map(quickAddMarkup).join("");
 }
 function cartSuggestionsMarkup() {
   const ids = pairedProducts([...new Set([...cart.values()].map((line) => line.id))], 3);
