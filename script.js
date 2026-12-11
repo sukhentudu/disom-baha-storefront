@@ -364,7 +364,25 @@ function renderAnnouncement() {
       return [dot, span];
     }));
   }
+  applyAnnouncementTicker();
 }
+
+// Scrolling ticker for the strip (Admin → Promotional Banners → Scrolling).
+// Saved as site_settings.announcement_scroll: off | slow | normal (default) | fast.
+function applyAnnouncementTicker() {
+  const bar = document.querySelector(".announcement:not(.cms-preview-bar)");
+  if (!bar) return;
+  const wrapped = bar.querySelector(":scope > .announcement-track > .announcement-set");
+  const original = wrapped ? wrapped.innerHTML.replace(/<span class="announcement-dot">✳<\/span>$/, "") : bar.innerHTML;
+  const speed = { slow: 30, normal: 50, fast: 85 }[String(siteSettings.announcement_scroll || "normal")];
+  if (!speed) { if (wrapped) bar.innerHTML = original; bar.classList.remove("is-ticker"); return; }
+  const set = `${original}<span class="announcement-dot">✳</span>`;
+  bar.innerHTML = `<div class="announcement-track"><div class="announcement-set">${set}</div><div class="announcement-set" aria-hidden="true">${set}</div></div>`;
+  bar.classList.add("is-ticker");
+  const width = bar.querySelector(".announcement-set").scrollWidth || 600;
+  bar.style.setProperty("--ann-duration", `${Math.max(8, width / speed).toFixed(1)}s`);
+}
+window.disomAnnouncementTicker = applyAnnouncementTicker;
 
 function postCardMarkup(post) {
   return `<a href="journal.html?post=${encodeURIComponent(post.slug)}" class="journal-card">
@@ -1386,6 +1404,7 @@ try {
   const cached = JSON.parse(localStorage.getItem(CONTENT_CACHE_KEY) || "null");
   if (cached && typeof cached === "object") { siteSettings = HOMEPAGE_PREVIEW?.content ? { ...HOMEPAGE_PREVIEW.content } : cached; applyPageContent(siteSettings); }
 } catch { /* No cached content. */ }
+applyAnnouncementTicker();
 applyWhatsappLinks();
 
 const menuToggle = document.querySelector(".mobile-menu-toggle");

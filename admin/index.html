@@ -808,9 +808,12 @@
         </header>
         <div class="card">
           <h2>Announcement bar</h2>
-          <p class="hint">The thin green strip at the very top of every page. Each message is shown side by side. Remove all messages to hide the bar.</p>
+          <p class="hint">The thin green strip at the very top of every page. Messages scroll across the strip, one after another. Remove all messages to hide the bar.</p>
           <div class="promo-messages" id="promo-messages"></div>
           <button class="btn btn-small" type="button" id="promo-message-add">+ Add message</button>
+          <label class="promo-scroll">Scrolling
+            <select id="promo-scroll"><option value="normal">On, normal speed</option><option value="slow">On, slow</option><option value="fast">On, fast</option><option value="off">Off (still text)</option></select>
+          </label>
         </div>
         <div class="card">
           <h2>Homepage banner</h2>

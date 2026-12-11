@@ -278,6 +278,13 @@ img { display: block; width: 100%; }
 
 .announcement { min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--color-strong-surface); color: var(--palette-cream-94); font-size: 9px; letter-spacing: .09em; text-transform: uppercase; }
 .announcement-dot { color: var(--palette-green-70); font-size: 13px; }
+.announcement.is-ticker { justify-content: flex-start; flex-wrap: nowrap !important; overflow: hidden; padding: 0 !important; white-space: nowrap; }
+.announcement-track { display: flex; width: max-content; animation: ann-scroll var(--ann-duration, 30s) linear infinite; }
+.announcement.is-ticker:hover .announcement-track { animation-play-state: paused; }
+.announcement-set { display: flex; flex-shrink: 0; align-items: center; justify-content: space-around; gap: 12px; min-width: 100vw; padding-right: 12px; }
+.announcement-set > span { display: inline !important; }
+@keyframes ann-scroll { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .announcement-track { animation: none; } }
 .site-header { height: 80px; padding: 0 6.5%; display: flex; align-items: center; justify-content: space-between; background: var(--cream); position: sticky; top: 0; z-index: 19; }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-family: var(--serif); font-size: 26px; letter-spacing: -.045em; }
 .brand-mark { width: 31px; height: 31px; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
