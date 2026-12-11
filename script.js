@@ -72,6 +72,27 @@ async function callShop(route, body) {
   return data;
 }
 
+// Pages without the bag drawer get one, so the Bag tab opens the bag in place.
+if (!document.querySelector(".cart-drawer") && document.querySelector(".site-header") && !/[?&](visual-edit|builder)=1/.test(location.search)) {
+  document.body.insertAdjacentHTML("beforeend", `<div class="drawer-scrim" hidden></div>
+  <aside class="cart-drawer" aria-label="Shopping bag" aria-modal="true" role="dialog" aria-hidden="true">
+    <div class="drawer-header"><div><span class="eyebrow">Your leafy picks</span><h2>Your bag <span class="drawer-count">(0)</span></h2></div><button class="icon-button drawer-close" type="button" aria-label="Close shopping bag">×</button></div>
+    <div class="cart-items"><p class="empty-cart">Your bag is waiting for a little green.</p></div>
+    <div class="drawer-footer cart-stage"><div class="cart-subtotal"><span>Subtotal</span><strong>₹0</strong></div><p class="delivery-note">Free delivery across India. PIN-code serviceability is confirmed by our concierge.</p><button class="button button-dark checkout-button" type="button" disabled>Continue to delivery details <span aria-hidden="true">→</span></button><span class="secure-note">Orders and payments coordinated by our WhatsApp concierge</span></div>
+    <section class="address-stage" hidden aria-labelledby="address-title"><button class="back-to-bag" type="button">← Back to your bag</button><span class="eyebrow">Free delivery across India</span><h3 id="address-title">Where should we send it?</h3><p class="delivery-note">Share your delivery details. Our official WhatsApp concierge will confirm the order and coordinate payment.</p>
+      <form class="checkout-form">
+        <label>Full name<input name="name" autocomplete="name" required></label><label>WhatsApp / phone<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required></label><label class="form-wide">Email <small>for your receipt</small><input name="email" type="email" autocomplete="email" maxlength="254"></label>
+        <label class="form-wide">Delivery address<input name="address" autocomplete="street-address" required></label><label>City<input name="city" autocomplete="address-level2" required></label><label>State<input name="state" autocomplete="address-level1" required></label><label>PIN code<input name="pincode" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" maxlength="6" required></label>
+        <label class="form-wide checkout-coupon">Coupon or gift card <small>optional</small><input name="coupon" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <fieldset class="payment-options form-wide"><legend>Payment preference</legend><label><input type="radio" name="payment" value="UPI (GPay / PhonePe / Paytm)" checked> UPI <small>GPay / PhonePe / Paytm</small></label><label><input type="radio" name="payment" value="Bank transfer"> Bank transfer</label><label><input type="radio" name="payment" value="QR payment"> QR payment</label></fieldset>
+        <p class="checkout-error form-wide" role="alert" aria-live="polite"></p><button class="button button-dark whatsapp-order-button form-wide" type="submit">Review order <span aria-hidden="true">→</span></button><small class="form-wide payment-footnote">You’ll review the full order and estimated total before opening WhatsApp.</small>
+      </form>
+    </section>
+    <section class="order-review-stage" hidden aria-labelledby="order-review-title"><button class="back-to-address" type="button">← Edit delivery details</button><span class="eyebrow">One last look</span><h3 id="order-review-title">Review your order request</h3><div class="order-reference">Request reference <strong id="order-reference"></strong></div><div class="order-review-items" id="order-review-items"></div><div class="order-review-address" id="order-review-address"></div><div class="order-review-totals"><div><span>Subtotal</span><strong id="review-subtotal"></strong></div><div><span>Delivery</span><strong id="review-delivery">Free</strong></div><div id="review-discount-row" hidden><span id="review-discount-label">Discount</span><strong id="review-discount"></strong></div><div class="review-total"><span>Estimated total</span><strong id="review-total"></strong></div></div><p class="review-confirmation-note" id="review-confirmation-note">This order request is not accepted until the concierge confirms it. Clicking opens WhatsApp with your items, address, phone, and payment preference prefilled; review and send the message there.</p><button class="button button-dark whatsapp-order-button" id="send-order-whatsapp" type="button">Proceed via WhatsApp <span aria-hidden="true">↗</span></button><small class="payment-footnote">UPI (GPay / PhonePe / Paytm) · Bank transfer · QR</small></section>
+    <section class="order-success-stage" hidden aria-labelledby="order-success-title"><span class="eyebrow">Order placed</span><h3 id="order-success-title">Thank you! Your order is confirmed.</h3><div class="order-reference">Order number <strong id="order-success-reference"></strong></div><p class="delivery-note" id="order-success-text"></p><a class="button button-dark" id="order-success-track" href="track.html">Track your order <span aria-hidden="true">→</span></a><button class="back-to-shop" type="button">Continue shopping</button></section>
+  </aside>`);
+  if (!document.querySelector(".toast")) document.body.insertAdjacentHTML("beforeend", '<div class="toast" role="status" aria-live="polite"></div>');
+}
 const cartDrawer = document.querySelector(".cart-drawer");
 const cartScrim = document.querySelector(".drawer-scrim");
 const toast = document.querySelector(".toast");
@@ -1252,13 +1273,22 @@ function setupTabBubble(bar) {
     bubble.style.transform = `translateX(${tab.offsetLeft}px)`;
     bubble.classList.add("is-shown");
   };
-  const active = bar.querySelector(".app-tab.is-active");
-  requestAnimationFrame(() => place(active, false));
-  addEventListener("resize", () => place(bar.querySelector(".app-tab.is-active"), false));
+  const pageTab = bar.querySelector(".app-tab.is-active");
+  requestAnimationFrame(() => place(pageTab, false));
+  addEventListener("resize", () => place(bar.querySelector(".app-tab.is-active") || pageTab, false));
+  // Bag and Search open panels: the bubble visits them and comes back on close.
+  const bagTab = bar.querySelector(".cart-trigger, a[href$='#bag']");
+  const searchTab = bar.querySelector("a[href='#search']");
+  const searchOpen = () => Boolean(document.querySelector(".site-search[open]"));
+  const settle = () => setTimeout(() => {
+    const target = cartDrawer?.classList.contains("is-open") ? bagTab : searchOpen() ? searchTab : pageTab;
+    if (target) place(target, bubble.classList.contains("is-shown")); else bubble.classList.remove("is-shown");
+  }, 30);
+  if (cartDrawer) new MutationObserver(settle).observe(cartDrawer, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("close", settle, true);
   tabs.forEach((tab) => tab.addEventListener("click", (event) => {
+    if (tab === bagTab || tab === searchTab) { place(tab, bubble.classList.contains("is-shown")); settle(); return; }
     if (tab.tagName !== "A" || tab.classList.contains("is-active") || event.metaKey || event.ctrlKey || event.shiftKey) return;
-    const url = new URL(tab.href, location.href);
-    if (url.pathname === location.pathname && url.hash) return;
     if (calm) return;
     event.preventDefault();
     bar.querySelector(".app-tab.is-active")?.classList.remove("is-active");
