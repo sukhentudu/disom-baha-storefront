@@ -244,7 +244,7 @@ function catalogFromCsv(text) {
 // The demo photos also exist as much smaller WebP files. Saved products may
 // still point at the original PNGs.
 function lightImage(src) {
-  return String(src || "").replace(/^((?:\.?\/)?assets\/products\/[a-z-]+-demo)\.png$/, "$1.webp");
+  return (window.disomImage || String)(src || "").replace(/^((?:\.?\/)?assets\/products\/[a-z-]+-demo)\.png$/, "$1.webp");
 }
 
 function catalogFromRows(rows) {
@@ -1301,7 +1301,7 @@ function contentMarkup(text) {
 }
 
 function safeImageUrl(value) {
-  const url = String(value || "").trim();
+  const url = (window.disomImage || String)(value || "").trim();
   if (/^https:\/\/[^\s"'()<>]+$/i.test(url) || /^assets\/[\w./-]+$/.test(url)) return url;
   return "";
 }
@@ -1661,7 +1661,7 @@ async function uploadReviewPhotos(reviewId, files, who) {
   try { return Number(await supabaseRpc("attach_review_photos", { p_reference: who.reference, p_phone: who.phone, p_product_id: who.product, p_paths: paths })) || 0; } catch { return 0; }
 }
 
-const reviewPhotoUrl = (path) => `${SUPABASE_URL}/storage/v1/object/public/review-photos/${path.split("/").map(encodeURIComponent).join("/")}`;
+const reviewPhotoUrl = (path) => (window.disomImage || String)(`${SUPABASE_URL}/storage/v1/object/public/review-photos/${path.split("/").map(encodeURIComponent).join("/")}`);
 function reviewPhotosMarkup(photos) {
   const list = (Array.isArray(photos) ? photos : []).filter((p) => /^[0-9a-f-]{36}\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/.test(p)).slice(0, 3);
   return list.length ? `<div class="review-photos">${list.map((p) => `<a href="${reviewPhotoUrl(p)}" target="_blank" rel="noopener"><img src="${reviewPhotoUrl(p)}" alt="Customer photo" loading="lazy" width="88" height="88"></a>`).join("")}</div>` : "";
@@ -1676,7 +1676,7 @@ async function setupProductGallery(productId, product) {
   if (!wrap || !supabaseReady) return;
   let extra = [];
   try { extra = await supabaseRequest(`product_images?select=url,alt&product_id=eq.${encodeURIComponent(productId)}&order=position.asc`) || []; } catch { return; }
-  const photos = [{ url: product.image, alt: main.alt }, ...extra.filter((x) => /^https:\/\//.test(x.url || "")).map((x) => ({ url: x.url, alt: x.alt || `Photo of ${product.name}` }))]
+  const photos = [{ url: product.image, alt: main.alt }, ...extra.filter((x) => /^https:\/\//.test(x.url || "")).map((x) => ({ url: (window.disomImage || String)(x.url), alt: x.alt || `Photo of ${product.name}` }))]
     .filter((x, i, all) => x.url && all.findIndex((y) => y.url === x.url) === i);
   if (photos.length < 2) return;
   let at = 0;
