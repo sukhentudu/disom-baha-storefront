@@ -164,6 +164,7 @@
       const lines = (header.announcement || []).map((t) => String(t || "").trim()).filter(Boolean).slice(0, 3);
       if (lines.length) { bar.innerHTML = lines.map((t) => `<span>${escapeHtml(t)}</span>`).join('<span class="announcement-dot">✳</span>'); bar.dataset.cmsReplaced = "1"; }
       else if (bar.dataset.cmsReplaced) { bar.innerHTML = original; delete bar.dataset.cmsReplaced; }
+      window.disomAnnouncementTicker?.();
     });
     root.querySelectorAll(".primary-nav").forEach((nav) => {
       nav.querySelectorAll("[data-cms-nav]").forEach((a) => a.remove());

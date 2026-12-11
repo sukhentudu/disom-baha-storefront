@@ -91,7 +91,20 @@ check(rows.every((r) => html("credits.html").includes(r.name.replace(/&/g, "&amp
   await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
   await page.waitForTimeout(800);
   const homeIds = await page.$$eval("#product-grid > [data-product]", (els) => els.map((e) => e.dataset.product));
-  check(homeIds.join() === featuredRows.map((r) => r.id).reverse().join(), "home bestsellers show only the featured plants, in featured order");
+  check(homeIds.slice(0, 3).join() === featuredRows.map((r) => r.id).reverse().join() && homeIds.length === 5, "home bestsellers: pinned plants first, in order, topped up to five");
+  // Sales-ranked plants follow the pinned ones; more than five scroll sideways in a loop.
+  const ranked = rows.slice(3, 9).map((r, i) => ({ product_id: r.id, trending: i === 1 }));
+  await page.unroute("**/rest/v1/**");
+  await page.route("**/rest/v1/**", (route) => { const url = route.request().url(); route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(url.includes("/products?") ? homeRows : url.includes("rpc/bestseller_ids") ? ranked : []) }); });
+  await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(800);
+  const live = await page.$$eval("#product-grid > [data-product]:not([aria-hidden])", (els) => els.map((e) => e.dataset.product));
+  check(live.length === 9 && live.slice(3).join() === ranked.map((r) => r.product_id).join(), "home bestsellers add the sales-ranked plants after the pinned ones (max 10)");
+  check(await page.$eval("#product-grid", (g) => g.classList.contains("is-scroller") && g.scrollWidth > g.clientWidth), "more than five bestsellers become a sideways scrolling row");
+  check((await page.textContent(`[data-product="${ranked[0].product_id}"] .bestseller-badge`)) === "#1 Bestseller" && (await page.textContent(`[data-product="${ranked[1].product_id}"] .bestseller-badge`)) === "Trending", "top seller and trending badges show");
+  const before = await page.$eval("#product-grid", (g) => g.scrollLeft);
+  await page.waitForTimeout(700);
+  check(await page.$eval("#product-grid", (g) => g.scrollLeft) > before, "the bestsellers row scrolls on its own");
   check(await page.$eval("#catalog-filters", (f) => getComputedStyle(f).display === "none"), "home page hides the full-catalogue filters");
   // Shop page: Filters button opens the panel, the badge counts chosen filters, Sort orders the plants.
   await page.goto(`${base}/shop.html`, { waitUntil: "networkidle" });

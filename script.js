@@ -244,7 +244,7 @@ function catalogFromCsv(text) {
 // The demo photos also exist as much smaller WebP files. Saved products may
 // still point at the original PNGs.
 function lightImage(src) {
-  return String(src || "").replace(/^((?:\.?\/)?assets\/products\/[a-z-]+-demo)\.png$/, "$1.webp");
+  return (window.disomImage || String)(src || "").replace(/^((?:\.?\/)?assets\/products\/[a-z-]+-demo)\.png$/, "$1.webp");
 }
 
 function catalogFromRows(rows) {
@@ -257,7 +257,7 @@ function catalogFromRows(rows) {
     height: row.height, potDiameter: row.pot_diameter, includes: row.includes, stock: row.stock,
     categories: Array.isArray(row.categories) ? row.categories : [],
     description: row.description, review: row.review, reviewBy: row.review_by, sku: row.sku || "",
-    isFeatured: Boolean(row.is_featured), featuredOrder: Number(row.featured_order) || 0,
+    isFeatured: Boolean(row.is_featured), featuredOrder: Number(row.featured_order) || 0, bestsellerHidden: Boolean(row.bestseller_hidden),
     pairsWith: Array.isArray(row.pairs_with) ? row.pairs_with : []
   }]));
 }
@@ -364,7 +364,25 @@ function renderAnnouncement() {
       return [dot, span];
     }));
   }
+  applyAnnouncementTicker();
 }
+
+// Scrolling ticker for the strip (Admin → Promotional Banners → Scrolling).
+// Saved as site_settings.announcement_scroll: off | slow | normal (default) | fast.
+function applyAnnouncementTicker() {
+  const bar = document.querySelector(".announcement:not(.cms-preview-bar)");
+  if (!bar) return;
+  const wrapped = bar.querySelector(":scope > .announcement-track > .announcement-set");
+  const original = wrapped ? wrapped.innerHTML.replace(/<span class="announcement-dot">✳<\/span>$/, "") : bar.innerHTML;
+  const speed = { slow: 30, normal: 50, fast: 85 }[String(siteSettings.announcement_scroll || "normal")];
+  if (!speed) { if (wrapped) bar.innerHTML = original; bar.classList.remove("is-ticker"); return; }
+  const set = `${original}<span class="announcement-dot">✳</span>`;
+  bar.innerHTML = `<div class="announcement-track"><div class="announcement-set">${set}</div><div class="announcement-set" aria-hidden="true">${set}</div></div>`;
+  bar.classList.add("is-ticker");
+  const width = bar.querySelector(".announcement-set").scrollWidth || 600;
+  bar.style.setProperty("--ann-duration", `${Math.max(8, width / speed).toFixed(1)}s`);
+}
+window.disomAnnouncementTicker = applyAnnouncementTicker;
 
 function postCardMarkup(post) {
   return `<a href="journal.html?post=${encodeURIComponent(post.slug)}" class="journal-card">
@@ -608,6 +626,60 @@ async function renderCollectionCards() {
   grid.querySelectorAll(".collection-card .category-number").forEach((node, index) => { node.textContent = `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`; });
 }
 
+// Sales-ranked plant ids for the homepage bestsellers ([{ product_id, trending }]).
+// Null until loaded, or if the database function is not installed yet.
+let bestsellerRanks = null;
+async function loadBestsellers() {
+  if (!supabaseReady || !document.querySelector("[data-home-section] #product-grid")) return;
+  try { bestsellerRanks = await supabaseRequest("rpc/bestseller_ids", { method: "POST", body: JSON.stringify({ p_limit: 10 }) }); } catch { bestsellerRanks = null; }
+}
+
+// More than five bestsellers: a sideways row that scrolls on its own in an
+// endless loop (the cards are repeated once), pauses while a visitor hovers,
+// touches or focuses it, and can always be scrolled by hand. Visitors who
+// prefer reduced motion get a plain swipeable row.
+let bestsellerScroller = null;
+function setupBestsellerScroller(grid, on) {
+  bestsellerScroller?.stop();
+  bestsellerScroller = null;
+  grid.classList.toggle("is-scroller", on);
+  if (!on) return;
+  const originals = [...grid.children];
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still) return;
+  originals.forEach((card) => {
+    const copy = card.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    copy.querySelectorAll("a, button").forEach((node) => node.setAttribute("tabindex", "-1"));
+    grid.append(copy);
+  });
+  const loopWidth = () => grid.children[originals.length].offsetLeft - grid.children[0].offsetLeft;
+  let paused = false, resumeTimer = 0, frame = 0, last = 0, position = 0;
+  const pause = () => { paused = true; clearTimeout(resumeTimer); };
+  const resume = (delay = 2500) => { clearTimeout(resumeTimer); resumeTimer = setTimeout(() => { paused = false; position = grid.scrollLeft; }, delay); };
+  const wrap = () => {
+    const width = loopWidth();
+    if (width <= 0) return;
+    if (grid.scrollLeft >= width) grid.scrollLeft -= width;
+    else if (grid.scrollLeft <= 0 && paused) grid.scrollLeft += width;
+  };
+  const step = (time) => {
+    const dt = last ? Math.min(time - last, 64) : 0;
+    last = time;
+    if (!paused && !document.hidden) {
+      position += dt * 0.04;
+      const width = loopWidth();
+      if (width > 0 && position >= width) position -= width;
+      grid.scrollLeft = position;
+    }
+    frame = requestAnimationFrame(step);
+  };
+  const events = [["pointerenter", pause], ["pointerleave", () => resume(800)], ["touchstart", pause], ["touchend", () => resume()], ["focusin", pause], ["focusout", () => resume()], ["wheel", () => { pause(); resume(); }], ["scroll", wrap]];
+  events.forEach(([name, fn]) => grid.addEventListener(name, fn, { passive: true }));
+  frame = requestAnimationFrame(step);
+  bestsellerScroller = { stop() { cancelAnimationFrame(frame); clearTimeout(resumeTimer); events.forEach(([name, fn]) => grid.removeEventListener(name, fn)); } };
+}
+
 function renderCatalog() {
   const grid = document.querySelector("#product-grid");
   if (!grid) return;
@@ -625,12 +697,23 @@ function renderCatalog() {
     const priceMatch = !price || (price === "under-500" && product.price < 500) || (price === "500-749" && product.price >= 500 && product.price < 750) || (price === "750-999" && product.price >= 750 && product.price < 1000) || (price === "1000-up" && product.price >= 1000);
     return searchMatch && categoryMatch && lightMatch && waterMatch && sizeMatch && priceMatch;
   });
-  // Home page bestsellers: only the plants ticked as featured in the admin
-  // (all plants are on shop.html). If none are ticked, show the first eight.
+  // Home page bestsellers (5 to 10 plants): pinned (featured) plants first,
+  // then plants ranked by real sales (bestseller_ids in the database), topped
+  // up with other in-stock plants. Plants hidden from bestsellers never show.
   const homeBestsellers = !document.querySelector("#shop-page") && grid.closest("[data-home-section]");
+  const badges = new Map();
   if (homeBestsellers) {
-    const featured = products.filter(([, product]) => product.isFeatured);
-    products.splice(0, products.length, ...(featured.length ? featured : products.slice(0, 8)));
+    const shown = products.filter(([, product]) => !product.bestsellerHidden);
+    const byId = new Map(shown);
+    const pinned = shown.filter(([, product]) => product.isFeatured).sort(([, a], [, b]) => a.featuredOrder - b.featuredOrder);
+    const ranked = (bestsellerRanks || []).filter((row) => byId.has(row.product_id) && !byId.get(row.product_id).isFeatured)
+      .map((row) => [row.product_id, byId.get(row.product_id), row.trending]);
+    ranked.forEach(([id, , trending], index) => { if (index === 0) badges.set(id, "#1 Bestseller"); else if (trending) badges.set(id, "Trending"); });
+    const used = new Set([...pinned, ...ranked].map(([id]) => id));
+    const fill = shown.filter(([id, product]) => !used.has(id) && product.stock !== 0);
+    const picks = [...pinned, ...ranked.map(([id, product]) => [id, product])];
+    picks.push(...fill.slice(0, Math.max(0, 5 - picks.length)));
+    products.splice(0, products.length, ...picks.slice(0, 10));
   }
   if (selectedCollection) {
     products.splice(0, products.length, ...products.filter(([id]) => selectedCollection.order.has(id)));
@@ -646,7 +729,7 @@ function renderCatalog() {
   if (sortBy === "name") products.sort(([, a], [, b]) => String(a.name).localeCompare(String(b.name)));
   window.filterSheet?.update(products.length);
   grid.innerHTML = products.map(([id, product]) => `<article class="product-card" data-product="${escapeHtml(id)}">
-    ${productImageMarkup(product, id)}
+    ${productImageMarkup(product, id)}${badges.has(id) ? `<span class="bestseller-badge">${escapeHtml(badges.get(id))}</span>` : ""}
     <button class="favorite-button" type="button" aria-label="Save ${escapeHtml(product.name)} to favourites" aria-pressed="${favourites.has(id)}">${favourites.has(id) ? "♥" : "♡"}</button>
     <div class="product-info"><div><span class="product-category">${escapeHtml(product.botanical)}</span><h3><a href="product.html?product=${encodeURIComponent(id)}">${escapeHtml(product.name)}</a></h3></div><span class="product-price">${formatPrice(product.price)}</span></div>
     <p class="product-stock">In stock: ${escapeHtml(product.stock ?? "confirm with concierge")}</p>
@@ -656,6 +739,7 @@ function renderCatalog() {
     image.hidden = true;
     image.closest(".photo-frame")?.classList.add("photo-missing");
   }, { once: true }));
+  setupBestsellerScroller(grid, Boolean(homeBestsellers) && products.length > 5);
   const demoWord = "";
   document.querySelector("#filter-result").textContent = `${products.length} ${demoWord}${products.length === 1 ? "plant" : "plants"}${selectedCategory ? ` in ${selectedCategory.replaceAll("-", " ")}` : selectedCollection ? ` in ${selectedCollection.name}` : ""}`;
   document.querySelector("#empty-results").hidden = products.length > 0;
@@ -946,7 +1030,7 @@ async function followRedirect() {
   try {
     const rows = await supabaseRequest(`cms_redirects?select=from_path,to_path&from_path=in.(${candidates.map((c) => `"${encodeURIComponent(c)}"`).join(",")})`);
     const to = String(rows?.[0]?.to_path || "");
-    const safe = /^\/(?!\/)[^\s"'<>]*$/.test(to) ? to : /^https:\/\/disombaha\.com\/[^\s"'<>]*$/.test(to) ? to : "";
+    const safe = /^\/(?![/\\])[^\s"'<>\\]*$/.test(to) ? to : /^https:\/\/disombaha\.com\/[^\s"'<>]*$/.test(to) ? to : "";
     if (safe && safe !== path) { document.querySelector("#not-found-text").textContent = "This page has moved. Taking you there…"; location.replace(safe); }
   } catch { /* Stay on the not-found page. */ }
 }
@@ -985,7 +1069,7 @@ function renderProductDetail() {
     addButton.disabled = true;
     addButton.textContent = "Sold out";
   }
-  const showReview = product.review && !product.isDemo; // sample reviews on demo plants are not shown
+  const showReview = Boolean(product.review) && !product.isDemo; // a sheet or database row marked demo may still carry a placeholder review
   document.querySelector("#review-title").textContent = showReview ? "Customer review" : "Customer reviews";
   document.querySelector("#review-quote").textContent = showReview ? product.review : "No verified reviews have been added yet.";
   document.querySelector("#review-by").textContent = showReview ? product.reviewBy || "" : "Verified reviews will appear here.";
@@ -1005,6 +1089,7 @@ function renderProductDetail() {
   loadProductReviews(productId);
   renderPairs(productId);
   setupProductGallery(productId, product);
+  setupPhotoZoom();
   if (soldOut) setupStockAlert(productId);
   document.querySelector("#product-add").addEventListener("click", () => {
     const selected = sizePicker.selectedOptions[0];
@@ -1235,7 +1320,7 @@ function contentMarkup(text) {
 }
 
 function safeImageUrl(value) {
-  const url = String(value || "").trim();
+  const url = (window.disomImage || String)(value || "").trim();
   if (/^https:\/\/[^\s"'()<>]+$/i.test(url) || /^assets\/[\w./-]+$/.test(url)) return url;
   return "";
 }
@@ -1320,6 +1405,7 @@ try {
   const cached = JSON.parse(localStorage.getItem(CONTENT_CACHE_KEY) || "null");
   if (cached && typeof cached === "object") { siteSettings = HOMEPAGE_PREVIEW?.content ? { ...HOMEPAGE_PREVIEW.content } : cached; applyPageContent(siteSettings); }
 } catch { /* No cached content. */ }
+applyAnnouncementTicker();
 applyWhatsappLinks();
 
 const menuToggle = document.querySelector(".mobile-menu-toggle");
@@ -1595,7 +1681,7 @@ async function uploadReviewPhotos(reviewId, files, who) {
   try { return Number(await supabaseRpc("attach_review_photos", { p_reference: who.reference, p_phone: who.phone, p_product_id: who.product, p_paths: paths })) || 0; } catch { return 0; }
 }
 
-const reviewPhotoUrl = (path) => `${SUPABASE_URL}/storage/v1/object/public/review-photos/${path.split("/").map(encodeURIComponent).join("/")}`;
+const reviewPhotoUrl = (path) => (window.disomImage || String)(`${SUPABASE_URL}/storage/v1/object/public/review-photos/${path.split("/").map(encodeURIComponent).join("/")}`);
 function reviewPhotosMarkup(photos) {
   const list = (Array.isArray(photos) ? photos : []).filter((p) => /^[0-9a-f-]{36}\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/.test(p)).slice(0, 3);
   return list.length ? `<div class="review-photos">${list.map((p) => `<a href="${reviewPhotoUrl(p)}" target="_blank" rel="noopener"><img src="${reviewPhotoUrl(p)}" alt="Customer photo" loading="lazy" width="88" height="88"></a>`).join("")}</div>` : "";
@@ -1610,7 +1696,7 @@ async function setupProductGallery(productId, product) {
   if (!wrap || !supabaseReady) return;
   let extra = [];
   try { extra = await supabaseRequest(`product_images?select=url,alt&product_id=eq.${encodeURIComponent(productId)}&order=position.asc`) || []; } catch { return; }
-  const photos = [{ url: product.image, alt: main.alt }, ...extra.filter((x) => /^https:\/\//.test(x.url || "")).map((x) => ({ url: x.url, alt: x.alt || `Photo of ${product.name}` }))]
+  const photos = [{ url: product.image, alt: main.alt }, ...extra.filter((x) => /^https:\/\//.test(x.url || "")).map((x) => ({ url: (window.disomImage || String)(x.url), alt: x.alt || `Photo of ${product.name}` }))]
     .filter((x, i, all) => x.url && all.findIndex((y) => y.url === x.url) === i);
   if (photos.length < 2) return;
   let at = 0;
@@ -1634,6 +1720,99 @@ async function setupProductGallery(productId, product) {
   main.addEventListener("touchend", (e) => { if (startX === null) return; const dx = e.changedTouches[0].clientX - startX; if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1)); startX = null; });
   document.addEventListener("keydown", (e) => { if (/input|select|textarea/i.test(document.activeElement?.tagName || "")) return; if (e.key === "ArrowRight") show(at + 1); if (e.key === "ArrowLeft") show(at - 1); });
   show(0);
+}
+
+// ─── Photo zoom ──────────────────────────────────────────────────────────────
+// Desktop: hover the main photo to zoom where the pointer is. Click or tap it
+// for a full-screen view: tap / double-click toggles zoom, pinch to zoom, drag
+// to move around, Esc or × to close.
+function setupPhotoZoom() {
+  const main = document.querySelector("#product-main-image");
+  const wrap = main?.closest(".detail-image-wrap");
+  if (!wrap) return;
+  wrap.classList.add("zoomable");
+  const canHover = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  if (canHover) {
+    wrap.addEventListener("mousemove", (e) => {
+      if (e.target.closest("button")) { wrap.classList.remove("is-zooming"); return; }
+      const r = wrap.getBoundingClientRect();
+      main.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
+      wrap.classList.add("is-zooming");
+    });
+    wrap.addEventListener("mouseleave", () => wrap.classList.remove("is-zooming"));
+  }
+  const box = document.createElement("div");
+  box.className = "zoom-viewer";
+  box.hidden = true;
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "Zoomed photo");
+  box.innerHTML = '<img class="zoom-img" alt=""><button type="button" class="zoom-close" aria-label="Close zoom">×</button><button type="button" class="zoom-nav zoom-prev" aria-label="Previous photo">‹</button><button type="button" class="zoom-nav zoom-next" aria-label="Next photo">›</button><span class="zoom-count"></span><div class="zoom-thumbs" hidden></div><span class="zoom-hint">Pinch or tap to zoom</span>';
+  document.body.appendChild(box);
+  const img = box.querySelector("img");
+  let scale = 1, x = 0, y = 0, pinch = null, drag = null, moved = false;
+  const apply = () => { img.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; box.classList.toggle("is-zoomed", scale > 1); };
+  const reset = () => { scale = 1; x = 0; y = 0; apply(); };
+  const zoomAt = (cx, cy, s) => {
+    const r = box.getBoundingClientRect();
+    const dx = cx - r.width / 2, dy = cy - r.height / 2;
+    x = (x - dx) * (s / scale) + dx; y = (y - dy) * (s / scale) + dy; scale = s;
+    if (scale <= 1) { x = 0; y = 0; scale = 1; }
+    apply();
+  };
+  const open = () => { img.src = main.currentSrc || main.src; img.alt = main.alt; reset(); box.hidden = false; sync(); document.body.style.overflow = "hidden"; box.querySelector(".zoom-close").focus(); };
+  const close = () => { box.hidden = true; document.body.style.overflow = ""; };
+  // Next / previous photo inside the zoom view: buttons, swipe, arrow keys.
+  const go = (dir) => wrap.querySelector(dir > 0 ? ".gallery-next" : ".gallery-prev")?.click();
+  const sync = () => {
+    const many = !wrap.querySelector(".gallery-next")?.hidden;
+    box.querySelectorAll(".zoom-nav").forEach((b) => { b.hidden = !many; });
+    box.querySelector(".zoom-count").textContent = many ? document.querySelector("#gallery-count")?.textContent || "" : "";
+    const strip = box.querySelector(".zoom-thumbs"), src = document.querySelector("#gallery-thumbs");
+    strip.hidden = !many || !src || box.hidden;
+    box.classList.toggle("has-thumbs", !strip.hidden);
+    if (!strip.hidden) {
+      if (strip.children.length !== src.children.length) strip.innerHTML = src.innerHTML;
+      [...strip.children].forEach((t, n) => t.setAttribute("aria-current", src.children[n]?.getAttribute("aria-current") || "false"));
+      strip.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+    }
+    if (!box.hidden && img.src !== (main.currentSrc || main.src)) { img.src = main.currentSrc || main.src; img.alt = main.alt; reset(); }
+  };
+  new MutationObserver(sync).observe(main, { attributes: true, attributeFilter: ["src"] });
+  box.querySelector(".zoom-thumbs").addEventListener("click", (e) => { const t = e.target.closest("[data-photo]"); if (t) document.querySelector(`#gallery-thumbs [data-photo="${t.dataset.photo}"]`)?.click(); });
+  box.querySelector(".zoom-thumbs").addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+  box.querySelector(".zoom-thumbs").addEventListener("touchmove", (e) => e.stopPropagation(), { passive: true });
+  box.querySelector(".zoom-thumbs").addEventListener("touchend", (e) => e.stopPropagation());
+  box.querySelector(".zoom-prev").addEventListener("click", () => go(-1));
+  box.querySelector(".zoom-next").addEventListener("click", () => go(1));
+  let swipeX = null;
+  box.addEventListener("touchstart", (e) => { swipeX = e.touches.length === 1 && scale === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  box.addEventListener("touchend", (e) => { if (swipeX === null || scale > 1) return; const dx = e.changedTouches[0].clientX - swipeX; swipeX = null; if (Math.abs(dx) > 50) { moved = true; go(dx < 0 ? 1 : -1); } });
+  wrap.addEventListener("click", (e) => { if (!e.target.closest("button") && main.src) open(); });
+  box.querySelector(".zoom-close").addEventListener("click", close);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) close(); });
+  box.addEventListener("click", (e) => {
+    if (e.target.closest("button") || moved) { moved = false; return; }
+    zoomAt(e.clientX, e.clientY, scale > 1 ? 1 : 2.5);
+  });
+  box.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.min(5, Math.max(1, scale * (e.deltaY < 0 ? 1.15 : 0.87)))); }, { passive: false });
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  box.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 2) { pinch = { d: dist(e.touches), s: scale }; drag = null; }
+    else if (e.touches.length === 1) { drag = { x: e.touches[0].clientX - x, y: e.touches[0].clientY - y }; moved = false; }
+  }, { passive: true });
+  box.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    if (pinch && e.touches.length === 2) {
+      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      zoomAt(cx, cy, Math.min(5, Math.max(1, pinch.s * dist(e.touches) / pinch.d))); moved = true;
+    } else if (drag && scale > 1) {
+      x = e.touches[0].clientX - drag.x; y = e.touches[0].clientY - drag.y; moved = true; apply();
+    }
+  }, { passive: false });
+  box.addEventListener("touchend", (e) => { if (e.touches.length < 2) pinch = null; if (!e.touches.length) drag = null; });
+  box.addEventListener("mousedown", (e) => { if (scale > 1 && !e.target.closest("button")) { drag = { x: e.clientX - x, y: e.clientY - y }; moved = false; } });
+  box.addEventListener("mousemove", (e) => { if (drag && e.buttons) { x = e.clientX - drag.x; y = e.clientY - drag.y; moved = true; apply(); } });
+  box.addEventListener("mouseup", () => { drag = null; });
 }
 
 // ─── Goes well with ──────────────────────────────────────────────────────────
@@ -1664,6 +1843,19 @@ function renderPairs(productId) {
   const ids = pairedProducts([productId]);
   box.hidden = !ids.length;
   box.querySelector(".pairs-grid").innerHTML = ids.map(quickAddMarkup).join("");
+  renderSidePicks(productId, ids);
+}
+// Wide screens: a sticky "You may also like" column beside the product.
+function renderSidePicks(productId, shown) {
+  const box = document.querySelector("#side-picks");
+  if (!box) return;
+  const skip = new Set([productId, ...shown]);
+  const more = pairedProducts([productId], 12).filter((pid) => !skip.has(pid));
+  const rest = Object.keys(catalog).filter((pid) => !skip.has(pid) && !more.includes(pid) && !isSoldOut(catalog[pid]));
+  let ids = [...more, ...rest].slice(0, 3);
+  if (!ids.length) ids = shown.slice(0, 3); // small catalogue: reuse "Goes well with"
+  box.hidden = !ids.length;
+  box.querySelector(".side-picks-list").innerHTML = ids.map(quickAddMarkup).join("");
 }
 function cartSuggestionsMarkup() {
   const ids = pairedProducts([...new Set([...cart.values()].map((line) => line.id))], 3);
@@ -1860,13 +2052,15 @@ function renderFooterExtra() {
   });
 }
 
-// Shows up to three recent approved 4- and 5-star reviews on the home page.
+// Testimonial slideshow: recent approved 4- and 5-star reviews, one at a time,
+// with arrows, dots and a gentle autoplay. Stays hidden until reviews exist, so
+// new approved reviews appear here on their own.
 async function loadHomeReviews() {
   const section = document.querySelector("#reviews");
   if (!section || !supabaseReady) return;
   let reviews = [];
   try {
-    reviews = await supabaseRequest("reviews?select=product_id,author_name,city,rating,body,created_at&status=eq.approved&rating=gte.4&order=created_at.desc&limit=3");
+    reviews = await supabaseRequest("reviews?select=product_id,author_name,city,rating,body,created_at&status=eq.approved&rating=gte.4&order=created_at.desc&limit=12");
   } catch { return; }
   if (!reviews?.length) return;
   document.querySelector("#home-reviews-grid").innerHTML = reviews.map((review) => {
@@ -1880,6 +2074,35 @@ async function loadHomeReviews() {
   }).join("");
   document.querySelector("#home-reviews-summary").textContent = "Verified buyers";
   section.hidden = false;
+  setupReviewSlides(section, reviews.length);
+}
+
+function setupReviewSlides(section, count) {
+  const track = section.querySelector("#home-reviews-grid");
+  const nav = section.querySelector(".home-reviews-nav");
+  if (!track || !nav || count < 2) return;
+  const dots = nav.querySelector(".home-reviews-dots");
+  dots.innerHTML = Array.from({ length: count }, (_, i) => `<button type="button" aria-label="Show testimonial ${i + 1}"></button>`).join("");
+  nav.hidden = false;
+  let index = 0;
+  const go = (i) => {
+    index = (i + count) % count;
+    track.scrollTo({ left: track.children[index].offsetLeft - track.offsetLeft, behavior: "smooth" });
+  };
+  const mark = () => [...dots.children].forEach((d, i) => d.setAttribute("aria-current", String(i === index)));
+  track.addEventListener("scroll", () => {
+    index = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    mark();
+  }, { passive: true });
+  nav.querySelector("[data-review-prev]").addEventListener("click", () => go(index - 1));
+  nav.querySelector("[data-review-next]").addEventListener("click", () => go(index + 1));
+  dots.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) go([...dots.children].indexOf(b)); });
+  mark();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let paused = false;
+  ["pointerenter", "focusin"].forEach((t) => section.addEventListener(t, () => { paused = true; }));
+  ["pointerleave", "focusout"].forEach((t) => section.addEventListener(t, () => { paused = false; }));
+  setInterval(() => { if (!paused && !document.hidden) go(index + 1); }, 6000);
 }
 
 // ─── Breadcrumbs ────────────────────────────────────────────────────────────
@@ -1986,7 +2209,7 @@ async function startStorefront() {
   document.dispatchEvent(new CustomEvent("disombaha:settings", { detail: siteSettings }));
   applyCheckoutMode();
   renderFooterContact();
-  await loadCatalogSource();
+  await Promise.all([loadCatalogSource(), loadBestsellers()]);
   renderBreadcrumbs();
   reconcileCart();
   loadJournal();

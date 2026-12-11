@@ -1113,7 +1113,7 @@ const HOMEPAGE_TEXT = {
     ...[1, 2, 3, 4, 5].flatMap((n) => [L(`category_${n}_title`, `Tile ${n} name`, n === 1 ? "Also used in the Categories menu." : ""), I(`category_${n}_image`, `Tile ${n} photo`)])],
   shop: [T("bestsellers_eyebrow", "Small line above the heading"), L("bestsellers_title", "Heading")],
   reviews: [T("reviews_eyebrow", "Small line above the heading"), L("reviews_title", "Heading", "Shown once you approve a 4 or 5 star review.")],
-  care: [T("care_eyebrow", "Small line above the heading"), L("care_title", "Heading"), L("care_text", "Text"), T("care_button", "Button"), I("care_image", "Photo")],
+  care: [T("care_eyebrow", "Small line above the heading"), L("care_title", "Heading"), L("care_text", "Text"), T("care_button", "Button"), I("care_image", "Photo"), ...[2, 3, 4, 5, 6].map((n) => I(`care_image_${n}`, `Slider photo ${n}`, n === 2 ? "Optional. Add 2 or more photos and they slide on their own. Leave empty to skip." : ""))],
   journal: [T("journal_eyebrow", "Small line above the heading"), L("journal_title", "Heading")],
   help: [T("help_eyebrow", "Small line above the heading"), L("help_title", "Heading"), L("help_text", "Text"), T("help_button", "Button")],
   contact: [T("contact_eyebrow", "Small line above the heading"), L("contact_title", "Heading"), L("contact_text", "Text")],

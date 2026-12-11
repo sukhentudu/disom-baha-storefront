@@ -10,8 +10,25 @@
 // A visitor's own choice is remembered in this browser (localStorage).
 // Inside the admin's editors the page always shows light, unless the Theme
 // Settings preview asks for dark.
+// Anti-clickjacking: if another website puts this page in a frame, break out.
+// The admin's own editors frame these pages from the same site, which is fine.
+(() => {
+  if (window.top === window.self) return;
+  let sameSite = false;
+  try { sameSite = window.top.location.origin === window.location.origin; } catch { /* Another site. */ }
+  if (!sameSite) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch { /* Stay hidden. */ } }
+})();
 (() => {
   const root = document.documentElement;
+  // Keep the owner-editable parts (menus, footer, texts, images) out of sight
+  // until the deferred scripts have put in the saved content, so the page's
+  // older built-in copy does not flash on a (hard) reload. Max 2.5 s.
+  if (!/\/admin\//.test(location.pathname)) {
+    root.classList.add("cms-wait");
+    const show = () => root.classList.remove("cms-wait");
+    document.addEventListener("DOMContentLoaded", show);
+    setTimeout(show, 2500);
+  }
   const CHOICE = "disom-color-mode";
   const search = location.search;
   const inEditor = window.parent !== window && /[?&](visual-edit|builder)=1/.test(search);

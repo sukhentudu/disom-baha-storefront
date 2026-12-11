@@ -4,8 +4,18 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-10
 
+### Self-updating bestsellers
+- Homepage "The bestsellers" ranks plants by real sales of the last 30 days (database function `bestseller_ids`, recent sales weigh more; visitors never see sales numbers). 5 to 10 plants: pinned (featured) first, then ranked, topped up to 5. More than 5 scroll sideways in an endless loop (pauses on hover/touch, manual scroll, off for reduced motion). "#1 Bestseller" / "Trending" badges. Admin → Featured Plants gains a Hide column (`products.bestseller_hidden`). Needs `supabase/upgrade-2026-12-bestsellers.sql` run in the SQL Editor.
+
+## 2026-12-10
+
 ### Liquid glass
 - Search panel and its backdrop use a frosted "liquid glass" look (blur + translucent panel); the header turns to glass when the page scrolls; no lingering focus ring on header icons after a mouse click (keyboard focus ring kept). CSS only, tokens only.
+
+## 2026-12-10
+
+### Sample reviews removed from demo plants
+- The placeholder "Demo review" text is deleted from the four demo plants in `catalog.js` (PR 90 only hid it). The product page still skips any review on a plant marked demo (a sheet or database row may carry one), and otherwise shows "No verified reviews yet" when there is none.
 
 ## 2026-12-09
 

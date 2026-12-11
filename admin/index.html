@@ -759,6 +759,7 @@
           <div class="head-actions"><button class="btn" type="button" id="slider-preview">Preview homepage</button><button class="btn btn-primary" type="button" id="slider-add">+ Add new slide</button></div>
         </header>
         <p class="hint">The big rotating banner at the top of the homepage. <strong>Save draft</strong> keeps changes private; <strong>Publish</strong> puts them on the website. Drag slides (or use ↑ ↓) to change their order.</p>
+        <p class="hint"><strong>Plant care section photos</strong> (the "Good plant parenthood" photo slider): <a class="btn btn-small" href="#home-sections" data-open-care>Change plant care photos</a></p>
         <div class="stat-grid" id="slider-stats"></div>
         <div class="publish-bar" id="slider-publish-bar" hidden><span id="slider-publish-text">You have unpublished changes.</span><button class="btn" type="button" id="slider-preview-changes">Preview</button><button class="btn btn-primary" type="button" id="slider-publish-all">Publish all changes</button></div>
         <div class="slide-list" id="slide-list"><div class="card muted">Loading slides…</div></div>
@@ -788,7 +789,7 @@
 
       <section class="panel" data-section="featured" hidden>
         <header class="panel-head"><h1>Featured Plants</h1><button class="btn btn-primary" type="button" id="featured-save">Save &amp; publish</button></header>
-        <p class="hint">Featured plants are listed first in "The bestsellers" on the homepage, in the order shown here. Tick a plant to feature it, then drag (or use ↑ ↓) to order the featured ones.</p>
+        <p class="hint">"The bestsellers" on the homepage updates itself from real sales of the last 30 days (5 to 10 plants, recent sales count more). Tick <strong>Pinned</strong> to always show a plant first, in the order shown here (drag or use ↑ ↓). Tick <strong>Hide</strong> to keep a plant out of the bestsellers.</p>
         <div class="card"><table class="data-table" id="featured-table"></table></div>
         <p class="muted" id="featured-status"></p>
       </section>
@@ -807,9 +808,12 @@
         </header>
         <div class="card">
           <h2>Announcement bar</h2>
-          <p class="hint">The thin green strip at the very top of every page. Each message is shown side by side. Remove all messages to hide the bar.</p>
+          <p class="hint">The thin green strip at the very top of every page. Messages scroll across the strip, one after another. Remove all messages to hide the bar.</p>
           <div class="promo-messages" id="promo-messages"></div>
           <button class="btn btn-small" type="button" id="promo-message-add">+ Add message</button>
+          <label class="promo-scroll">Scrolling
+            <select id="promo-scroll"><option value="normal">On, normal speed</option><option value="slow">On, slow</option><option value="fast">On, fast</option><option value="off">Off (still text)</option></select>
+          </label>
         </div>
         <div class="card">
           <h2>Homepage banner</h2>
