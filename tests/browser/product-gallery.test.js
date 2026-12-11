@@ -38,6 +38,9 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   check(await page.isVisible(".zoom-viewer"), "clicking the photo opens the full-screen zoom");
   await page.click(".zoom-next");
   check(await page.getAttribute(".zoom-viewer img", "src") === "https://img.example.com/a.png" && await page.textContent(".zoom-count") === "02 / 03", "the zoom view's next arrow shows the next photo");
+  check(await page.$$eval(".zoom-thumbs .gallery-thumb", (t) => t.length) === 3, "the zoom view shows a thumbnail strip");
+  await page.click('.zoom-thumbs [data-photo="2"]');
+  check(await page.getAttribute(".zoom-viewer img", "src") === "https://img.example.com/b.png" && await page.getAttribute('.zoom-thumbs [data-photo="2"]', "aria-current") === "true", "clicking a zoom thumbnail shows that photo");
   await page.mouse.click(640, 450);
   check(await page.$eval(".zoom-viewer", (v) => v.classList.contains("is-zoomed")), "clicking in the zoom view zooms in");
   await page.keyboard.press("Escape");
