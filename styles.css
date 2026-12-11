@@ -1737,3 +1737,8 @@ html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [d
 .zoom-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--color-text); color: var(--color-bg); font-size: 26px; line-height: 1; cursor: pointer; }
 .zoom-hint { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text); opacity: .7; pointer-events: none; }
 .zoom-viewer.is-zoomed .zoom-hint { display: none; }
+.zoom-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--color-text); color: var(--color-bg); font-size: 28px; line-height: 1; cursor: pointer; opacity: .85; }
+.zoom-nav[hidden] { display: none; }
+.zoom-prev { left: 14px; }
+.zoom-next { right: 14px; }
+.zoom-count { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); font-size: 13px; letter-spacing: .08em; color: var(--color-text); }

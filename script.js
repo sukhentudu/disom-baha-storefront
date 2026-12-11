@@ -1746,7 +1746,7 @@ function setupPhotoZoom() {
   box.hidden = true;
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "Zoomed photo");
-  box.innerHTML = '<img alt=""><button type="button" class="zoom-close" aria-label="Close zoom">×</button><span class="zoom-hint">Pinch or tap to zoom</span>';
+  box.innerHTML = '<img alt=""><button type="button" class="zoom-close" aria-label="Close zoom">×</button><button type="button" class="zoom-nav zoom-prev" aria-label="Previous photo">‹</button><button type="button" class="zoom-nav zoom-next" aria-label="Next photo">›</button><span class="zoom-count"></span><span class="zoom-hint">Pinch or tap to zoom</span>';
   document.body.appendChild(box);
   const img = box.querySelector("img");
   let scale = 1, x = 0, y = 0, pinch = null, drag = null, moved = false;
@@ -1759,13 +1759,27 @@ function setupPhotoZoom() {
     if (scale <= 1) { x = 0; y = 0; scale = 1; }
     apply();
   };
-  const open = () => { img.src = main.currentSrc || main.src; img.alt = main.alt; reset(); box.hidden = false; document.body.style.overflow = "hidden"; box.querySelector(".zoom-close").focus(); };
+  const open = () => { img.src = main.currentSrc || main.src; img.alt = main.alt; reset(); box.hidden = false; sync(); document.body.style.overflow = "hidden"; box.querySelector(".zoom-close").focus(); };
   const close = () => { box.hidden = true; document.body.style.overflow = ""; };
+  // Next / previous photo inside the zoom view: buttons, swipe, arrow keys.
+  const go = (dir) => wrap.querySelector(dir > 0 ? ".gallery-next" : ".gallery-prev")?.click();
+  const sync = () => {
+    const many = !wrap.querySelector(".gallery-next")?.hidden;
+    box.querySelectorAll(".zoom-nav").forEach((b) => { b.hidden = !many; });
+    box.querySelector(".zoom-count").textContent = many ? document.querySelector("#gallery-count")?.textContent || "" : "";
+    if (!box.hidden && img.src !== (main.currentSrc || main.src)) { img.src = main.currentSrc || main.src; img.alt = main.alt; reset(); }
+  };
+  new MutationObserver(sync).observe(main, { attributes: true, attributeFilter: ["src"] });
+  box.querySelector(".zoom-prev").addEventListener("click", () => go(-1));
+  box.querySelector(".zoom-next").addEventListener("click", () => go(1));
+  let swipeX = null;
+  box.addEventListener("touchstart", (e) => { swipeX = e.touches.length === 1 && scale === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  box.addEventListener("touchend", (e) => { if (swipeX === null || scale > 1) return; const dx = e.changedTouches[0].clientX - swipeX; swipeX = null; if (Math.abs(dx) > 50) { moved = true; go(dx < 0 ? 1 : -1); } });
   wrap.addEventListener("click", (e) => { if (!e.target.closest("button") && main.src) open(); });
   box.querySelector(".zoom-close").addEventListener("click", close);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) close(); });
   box.addEventListener("click", (e) => {
-    if (e.target.closest(".zoom-close") || moved) { moved = false; return; }
+    if (e.target.closest("button") || moved) { moved = false; return; }
     zoomAt(e.clientX, e.clientY, scale > 1 ? 1 : 2.5);
   });
   box.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.min(5, Math.max(1, scale * (e.deltaY < 0 ? 1.15 : 0.87)))); }, { passive: false });
