@@ -10,6 +10,14 @@
 // A visitor's own choice is remembered in this browser (localStorage).
 // Inside the admin's editors the page always shows light, unless the Theme
 // Settings preview asks for dark.
+// Anti-clickjacking: if another website puts this page in a frame, break out.
+// The admin's own editors frame these pages from the same site, which is fine.
+(() => {
+  if (window.top === window.self) return;
+  let sameSite = false;
+  try { sameSite = window.top.location.origin === window.location.origin; } catch { /* Another site. */ }
+  if (!sameSite) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch { /* Stay hidden. */ } }
+})();
 (() => {
   const root = document.documentElement;
   // Keep the owner-editable parts (menus, footer, texts, images) out of sight
