@@ -1,42 +1,28 @@
-# Photo hosting (Cloudflare R2 now, home server later)
+# Photo hosting (GitHub Pages now, home server later)
 
-Why: Supabase Free allows 5 GB of cached egress a month. Photos are most of it.
-Cloudflare R2 has no egress fees (10 GB storage free), so photos are served from there.
+Why: Supabase Free allows 5 GB of cached egress a month, and photos were most of it.
+Uploaded photos are now copied into the repository and served by GitHub Pages for free.
 
-## How it fits together
+## How it works
 
-- Admin uploads still go to Supabase storage (buckets `site-images`, `review-photos`). Nothing changes in the admin.
-- The database keeps storing Supabase photo addresses. Nothing to rewrite.
-- `site-config.js` → `imageBaseUrl` is the **one place** that decides where visitors load photos from.
-  `window.disomImage()` swaps `https://<project>.supabase.co/storage/v1/object/public/<bucket>/<path>`
-  for `<imageBaseUrl>/<bucket>/<path>`. Empty = load straight from Supabase (the old way).
-- `cloudflare/image-worker.js` runs at `imageBaseUrl`. It serves from R2; on a miss it copies the photo
-  from `ORIGIN` into R2 once. So no bulk copy is needed and new uploads move over by themselves.
+- Admin uploads still go to Supabase storage (bucket `site-images`), and the database keeps the Supabase addresses. Nothing changes in the admin.
+- `scripts/sync-images.py` copies those photos into `assets/media/<bucket>/<path>.webp` (WebP, max 1600 px) and lists them in `site-config.js` → `localImages`.
+- `window.disomImage()` (in `site-config.js`) is used by every storefront image. A Supabase photo address that is in `localImages` becomes the `assets/media/...` copy. Any other photo still loads from Supabase, so nothing ever breaks.
 
-## One-time setup (about 10 minutes, free)
+## After uploading new photos in the admin
 
-1. Cloudflare dashboard → **R2** → enable it (free plan; a card may be asked for, nothing is charged within the free tier) → **Create bucket** `disom-baha-images`.
-2. **Workers & Pages → Create → Worker**, name `disom-baha-images`, paste `cloudflare/image-worker.js`, Deploy.
-3. Worker → **Settings → Bindings**: add R2 bucket, name `IMAGES`, bucket `disom-baha-images`.
-   **Settings → Variables**: `ORIGIN` = `https://prpnlxxplddmarxnugsw.supabase.co/storage/v1/object/public`.
-4. Worker → **Settings → Domains & Routes → Custom domain** `img.disombaha.com` (the domain must be on Cloudflare DNS).
-   Without that, the free `https://disom-baha-images.<you>.workers.dev` address works too.
-5. Check one photo opens at `https://img.disombaha.com/site-images/...`, then set
-   `imageBaseUrl: "https://img.disombaha.com"` in `site-config.js` and merge. To undo, set it back to `""`.
+New photos load from Supabase until they are copied. Ask Claude to "sync photos", or run:
+
+1. Supabase SQL Editor: `select 'site-images/' || name from storage.objects where bucket_id = 'site-images';` and save the result as `paths.txt`.
+2. `python3 scripts/sync-images.py < paths.txt` (needs Python with Pillow), then commit and merge.
 
 ## Moving to a home server later
 
-The browser only knows `imageBaseUrl`, and the Worker only knows `ORIGIN`. So:
+`site-config.js` holds every address the browser uses: `supabaseUrl`, `supabaseAnonKey` and `imageBaseUrl`.
 
-1. Run the home server (self-hosted Supabase or PocketBase) and expose it with **Cloudflare Tunnel**
-   (`cloudflared`), e.g. `https://api.disombaha.com`. No open router ports, no static IP needed.
-2. Copy the database (`pg_dump` from Supabase → restore at home) and the storage files.
-3. Change `supabaseUrl` / `supabaseAnonKey` in `site-config.js` to the home server.
-4. Change the Worker's `ORIGIN` to the home server's storage address. Photos already in R2 keep working
-   even when the home server is offline, so R2 stays as the photo cache in front of the house.
-5. Keep the site itself on GitHub Pages: if the home server or power goes down, the shop pages and photos
-   still load; only live data (orders, login) waits for the server.
+1. Run the home server (self-hosted Supabase or PocketBase) and expose it with **Cloudflare Tunnel** (`cloudflared`), e.g. `https://api.disombaha.com`. You don't need to open router ports or get a static IP.
+2. Copy the database (`pg_dump` from Supabase, then restore it at home) and the storage files.
+3. Point `supabaseUrl` / `supabaseAnonKey` at the home server. Set `imageBaseUrl` to its public photo address if it differs (`<server>/storage/v1/object/public` for self-hosted Supabase).
+4. Keep the site itself on GitHub Pages. If the home server or the power goes down, the shop pages and the photos in `assets/media/` still load, and only live data (orders, login) waits for the server.
 
-Things to plan for at home: a UPS for power cuts, automatic nightly database backups to a second place
-(for example R2), and keeping Razorpay webhooks pointed at an address that is up (the Edge Function `shop`
-needs a new home, e.g. Supabase self-hosted functions or a small Node/Deno service).
+Plan for these at home: a UPS for power cuts, nightly database backups to a second place, and a new home for the `shop` Edge Function (Razorpay webhooks need an address that stays up).
