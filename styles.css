@@ -1819,3 +1819,18 @@ html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [d
 @media (max-width: 1000px) and (prefers-reduced-motion: reduce) {
   .primary-nav, .primary-nav > * { transition: none !important; transform: none !important; filter: none !important; }
 }
+
+/* Liquid bubble that slides between bottom tabs (script.js setupTabBubble) */
+@media (max-width: 1024px), (pointer: coarse) and (max-width: 1366px) {
+  .app-tabbar.has-bubble .app-tab.is-active { background: none; }
+  .app-tabbar .app-tab { z-index: 1; }
+  .app-tab-bubble { position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 0; width: 0; border-radius: 24px; pointer-events: none; opacity: 0;
+    background: color-mix(in srgb, var(--color-primary) 13%, color-mix(in srgb, var(--color-surface) 55%, transparent));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-surface) 90%, transparent), inset 0 -1px 2px color-mix(in srgb, var(--color-primary) 10%, transparent), 0 4px 14px -6px color-mix(in srgb, var(--color-primary) 45%, transparent);
+    transition: transform .55s cubic-bezier(.3, 1.35, .5, 1), width .55s cubic-bezier(.3, 1.35, .5, 1), opacity .25s ease; }
+  .app-tab-bubble.is-shown { opacity: 1; }
+  .app-tab-bubble.no-anim { transition: none; }
+  .app-tab.is-active svg { animation: tab-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+}
+@keyframes tab-pop { 0% { transform: scale(.8); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .app-tab-bubble { transition: none; } .app-tab.is-active svg { animation: none; } }
