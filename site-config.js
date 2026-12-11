@@ -12,5 +12,19 @@ window.DISOM_BAHA_CONFIG = {
   // Your live website address (used for the sitemap and uptime checks).
   siteUrl: "https://disombaha.com/",
   // Used by the admin panel to show the uptime checks from GitHub Actions.
-  githubRepo: "sukhentudu/disom-baha-storefront"
+  githubRepo: "sukhentudu/disom-baha-storefront",
+  // Where visitors' browsers load photos from. Empty = straight from Supabase
+  // storage. Set to the Cloudflare image address (for example
+  // "https://img.disombaha.com") to serve photos from Cloudflare R2 instead,
+  // so Supabase egress stays near zero. See docs/image-hosting.md.
+  imageBaseUrl: ""
+};
+
+// Turns a Supabase storage photo address into the imageBaseUrl address (same
+// bucket/path). Any other address is returned unchanged.
+window.disomImage = (url) => {
+  const c = window.DISOM_BAHA_CONFIG, value = String(url || "").trim();
+  const base = String(c.imageBaseUrl || "").trim().replace(/\/+$/, "");
+  const from = `${String(c.supabaseUrl || "").trim().replace(/\/+$/, "")}/storage/v1/object/public/`;
+  return base && c.supabaseUrl && value.startsWith(from) ? `${base}/${value.slice(from.length)}` : value;
 };

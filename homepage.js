@@ -42,7 +42,7 @@
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const markup = (text) => esc(text).replace(/\*([^*\n]+)\*/g, "<em>$1</em>").replace(/\r?\n/g, "<br>");
   const imageUrl = (value) => {
-    const url = String(value || "").trim();
+    const url = (window.disomImage || String)(value || "").trim();
     return /^https:\/\/[^\s"'()<>]+$/i.test(url) || /^assets\/[\w./-]+$/.test(url) ? url : "";
   };
   const linkUrl = (value) => {

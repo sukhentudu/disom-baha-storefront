@@ -13,7 +13,7 @@
   const LINK_RE = /^(https:\/\/[^\s"'<>]+|\/[A-Za-z0-9/_.~%-]*([?#][^\s"'<>]*)?|#[A-Za-z0-9_-]*|[a-z0-9-]+\.html([?#][^\s"'<>]*)?|\?[^\s"'<>]*|mailto:[^\s"'<>]+@[^\s"'<>]+|tel:\+?[0-9 -]{3,20})$/;
   const IMAGE_RE = /^(https:\/\/[^\s"'()<>]+|assets\/[A-Za-z0-9._/-]+)$/;
   const safeLink = (v) => (LINK_RE.test(String(v || "").trim()) ? String(v).trim() : "");
-  const safeImage = (v) => (IMAGE_RE.test(String(v || "").trim()) ? String(v).trim() : "");
+  const safeImage = (v) => (IMAGE_RE.test(String(v || "").trim()) ? (window.disomImage || String)(String(v).trim()) : "");
   // *word* → italic accent (the site's headline style), new line → <br>.
   const rich = (v) => esc(v).replace(/\*([^*\n]+)\*/g, "<em>$1</em>").replace(/\r?\n/g, "<br>");
   const paras = (v) => String(v || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${rich(p)}</p>`).join("");
@@ -56,7 +56,7 @@
     else list = all.filter((x) => p.source === "featured" ? x.is_featured : p.source === "category" ? (x.categories || []).includes(p.value) : p.source === "tag" ? (x.tags || []).includes(p.value) : true);
     return list.slice(0, Math.max(1, Math.min(48, Number(p.limit) || 8)));
   }
-  const productCard = (x) => `<a class="cms-product" href="product.html?product=${encodeURIComponent(x.id)}">${safeImage(x.image) ? `<img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy">` : '<span class="cms-img-empty">No photo</span>'}<span class="cms-product-name">${esc(x.name)}</span><span class="cms-price">${x.compare_at_price > x.price ? `<s>${money(x.compare_at_price)}</s> ` : ""}${money(x.price)}</span></a>`;
+  const productCard = (x) => `<a class="cms-product" href="product.html?product=${encodeURIComponent(x.id)}">${safeImage(x.image) ? `<img src="${esc(safeImage(x.image))}" alt="${esc(x.name)}" loading="lazy">` : '<span class="cms-img-empty">No photo</span>'}<span class="cms-product-name">${esc(x.name)}</span><span class="cms-price">${x.compare_at_price > x.price ? `<s>${money(x.compare_at_price)}</s> ` : ""}${money(x.price)}</span></a>`;
   const heading = (ctx, p) => (p.heading ? `<h2 class="cms-heading"${ed(ctx, "heading")}>${rich(p.heading)}</h2>` : "");
   const emptyNote = (ctx, loading, none) => `<p class="cms-empty">${ctx.productsLoaded === false ? loading : none}</p>`;
   const buttonFields = (prefix = "button", label = "Button") => [
@@ -188,7 +188,7 @@
       label: "Blog posts", category: "Content", icon: "file",
       defaults: { heading: "From the *journal*", limit: 3, buttonLabel: "Read the journal", buttonLink: "journal.html", buttonStyle: "outline" },
       fields: [F.text("heading", "Heading"), F.number("limit", "How many", 1, 12), ...buttonFields()],
-      render: (p, ctx) => `${heading(ctx, p)}<div class="cms-posts">${(ctx.posts || []).slice(0, Number(p.limit) || 3).map((x) => `<a class="cms-post" href="journal.html?post=${encodeURIComponent(x.slug)}">${safeImage(x.image) ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : ""}${x.meta_line ? `<span class="eyebrow">${esc(x.meta_line)}</span>` : ""}<span class="cms-post-title">${esc(x.title)}</span>${x.excerpt ? `<span class="cms-post-text">${esc(String(x.excerpt).slice(0, 160))}</span>` : ""}</a>`).join("") || `<p class="cms-empty">${ctx.productsLoaded === false ? "Loading posts…" : "Publish guides in Admin → Blog & Content."}</p>`}</div>${p.buttonLabel ? `<div class="cms-button-row">${button(ctx, p)}</div>` : ""}`,
+      render: (p, ctx) => `${heading(ctx, p)}<div class="cms-posts">${(ctx.posts || []).slice(0, Number(p.limit) || 3).map((x) => `<a class="cms-post" href="journal.html?post=${encodeURIComponent(x.slug)}">${safeImage(x.image) ? `<img src="${esc(safeImage(x.image))}" alt="" loading="lazy">` : ""}${x.meta_line ? `<span class="eyebrow">${esc(x.meta_line)}</span>` : ""}<span class="cms-post-title">${esc(x.title)}</span>${x.excerpt ? `<span class="cms-post-text">${esc(String(x.excerpt).slice(0, 160))}</span>` : ""}</a>`).join("") || `<p class="cms-empty">${ctx.productsLoaded === false ? "Loading posts…" : "Publish guides in Admin → Blog & Content."}</p>`}</div>${p.buttonLabel ? `<div class="cms-button-row">${button(ctx, p)}</div>` : ""}`,
     },
     "contact-form": {
       label: "Contact form", category: "Marketing", icon: "mail",
