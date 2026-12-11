@@ -1102,7 +1102,7 @@ function renderProductDetail() {
   const priceNode = document.querySelector("#detail-price");
   const updateDetailPrice = () => {
     const extra = Number(sizePicker.selectedOptions[0]?.dataset.extra || 0);
-    priceNode.textContent = formatPrice(product.price + extra);
+    if (!window.DisomMotion?.count(priceNode, product.price + extra, formatPrice)) priceNode.textContent = formatPrice(product.price + extra);
   };
   sizePicker.addEventListener("change", updateDetailPrice);
   updateDetailPrice();
