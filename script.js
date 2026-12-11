@@ -1012,7 +1012,7 @@ async function followRedirect() {
   try {
     const rows = await supabaseRequest(`cms_redirects?select=from_path,to_path&from_path=in.(${candidates.map((c) => `"${encodeURIComponent(c)}"`).join(",")})`);
     const to = String(rows?.[0]?.to_path || "");
-    const safe = /^\/(?!\/)[^\s"'<>]*$/.test(to) ? to : /^https:\/\/disombaha\.com\/[^\s"'<>]*$/.test(to) ? to : "";
+    const safe = /^\/(?![/\\])[^\s"'<>\\]*$/.test(to) ? to : /^https:\/\/disombaha\.com\/[^\s"'<>]*$/.test(to) ? to : "";
     if (safe && safe !== path) { document.querySelector("#not-found-text").textContent = "This page has moved. Taking you there…"; location.replace(safe); }
   } catch { /* Stay on the not-found page. */ }
 }
