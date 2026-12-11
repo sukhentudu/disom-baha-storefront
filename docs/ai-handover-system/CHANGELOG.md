@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-11
 
+### Shopping animations, round 2
+- `shared/motion.js` + styles: second product photo on hover (first `product_images` row, fetched on first hover), price count-up on size change, bag badge jiggle when the count rises, cards settle in on load/filter, chip colour transitions, hero parallax, ticker glow on hover, sprout loader while the product grid is empty, pull-to-refresh leaf (iPhone / installed app only; Android Chrome has its own), review stars fill in view, swipe left to remove a bag item on phones, tilting watering can on the Plant Care journal. No free-delivery progress bar: delivery is already free across India.
+
 ### Shopping animations
 - New `shared/motion.js` (loaded on every storefront page) plus a "Shopping animations" block at the end of `styles.css`: add-to-bag photo flies into the bag and the count pops, sections/cards fade up on scroll, heart pop, card lift/press, page fade (cross-document view transitions), springy bag drawer, swaying stamp leaf and logo breeze on hover, shimmer while photos load, button press, leaf confetti after an order. All off with reduced motion and inside the admin editors.
 
