@@ -1,0 +1,70 @@
+name: Weekly security check
+
+# Every Monday (and on demand) checks that the website's security layers are
+# still in place. If a check fails, GitHub emails the repository owner.
+#  1. http:// visitors are sent to https:// (encrypted connection).
+#  2. Every storefront page has its Content-Security-Policy, and the
+#     clickjacking guard is still in shared/theme-mode.js.
+#  3. No secret keys (Supabase secret, GitHub, OpenAI, AWS, private keys) were
+#     committed to the repository.
+#  4. Private customer data (orders, messages, admins, chat, newsletter, …)
+#     cannot be read with the public website key.
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://disombaha.com/' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: HTTPS is enforced
+        run: |
+          host=$(echo "$SITE_URL" | awk -F/ '{print $3}')
+          location=$(curl -sS -o /dev/null --max-time 20 -w '%{redirect_url}' "http://$host/")
+          echo "http://$host/ → $location"
+          case "$location" in https://*) ;; *) echo "::error::http://$host/ does not redirect to https"; exit 1 ;; esac
+
+      - name: Security layers are on every page
+        if: ${{ !cancelled() }}
+        run: |
+          missing=0
+          for f in *.html admin/*.html; do
+            grep -q 'http-equiv="Content-Security-Policy"' "$f" || { echo "::error file=$f::No Content-Security-Policy"; missing=1; }
+          done
+          grep -q "Anti-clickjacking" shared/theme-mode.js || { echo "::error file=shared/theme-mode.js::Clickjacking guard removed"; missing=1; }
+          exit $missing
+
+      - name: No secret keys in the repository
+        if: ${{ !cancelled() }}
+        run: |
+          if git grep -nIE 'sb_secret_[A-Za-z0-9]|ghp_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9_]{20}|sk-[A-Za-z0-9_-]{30}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY' -- . ':!.github/workflows/security-check.yml'; then
+            echo "::error::A secret key appears to be committed. Remove it and rotate (replace) that key."
+            exit 1
+          fi
+          echo "No secret keys found."
+
+      - name: Private data is not readable by the public
+        if: ${{ !cancelled() }}
+        run: |
+          url=$(grep -oE 'supabaseUrl: *"[^"]*"' site-config.js | cut -d'"' -f2)
+          key=$(grep -oE 'supabaseAnonKey: *"[^"]*"' site-config.js | cut -d'"' -f2)
+          [ -n "$url" ] && [ -n "$key" ] || { echo "Supabase not configured; skipping."; exit 0; }
+          leak=0
+          for t in orders order_events contact_messages admin_users staff_users chat_threads chat_messages newsletter_subscribers stock_alerts cms_audit_log; do
+            body=$(curl -sS --max-time 20 -H "apikey: $key" "$url/rest/v1/$t?select=*&limit=1")
+            case "$body" in
+              \[\{*) echo "::error::Table $t can be read with the public key"; leak=1 ;;
+              *) echo "$t: locked" ;;
+            esac
+          done
+          exit $leak
