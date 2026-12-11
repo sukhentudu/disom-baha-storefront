@@ -1785,3 +1785,5 @@ html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [d
 .pairs-grid .pair-card { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
 .pairs-grid .pair-card img { width: 100%; height: auto; aspect-ratio: 1; }
 @media (max-width: 600px) { .pairs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Grid children may shrink: a long thumbnail strip must scroll, not widen the page. */
+.product-detail > * { min-width: 0; }
