@@ -2,6 +2,11 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-11
+
+### Shopping animations
+- New `shared/motion.js` (loaded on every storefront page) plus a "Shopping animations" block at the end of `styles.css`: add-to-bag photo flies into the bag and the count pops, sections/cards fade up on scroll, heart pop, card lift/press, page fade (cross-document view transitions), springy bag drawer, swaying stamp leaf and logo breeze on hover, shimmer while photos load, button press, leaf confetti after an order. All off with reduced motion and inside the admin editors.
+
 ## 2026-12-10
 
 ### Self-updating bestsellers
