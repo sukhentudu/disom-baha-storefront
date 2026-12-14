@@ -1516,7 +1516,7 @@ function bindNavMenu(menu) {
   menu.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setNavMenu(menu, false)));
   menu.addEventListener("focusout", (event) => { if (!menu.contains(event.relatedTarget)) setNavMenu(menu, false); });
 }
-// Phones: icons on the menu links, plus the footer link groups as fold-out sections.
+// Phones: icons on the menu links, plus the footer link groups as icon chips.
 const MENU_ICONS = {
   shop: '<path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
@@ -1553,7 +1553,7 @@ function addMenuExtras() {
     a.insertAdjacentHTML("afterbegin", menuIcon(pick(a.getAttribute("href") || a.textContent.toLowerCase())));
   });
   if (nav.querySelector(".menu-groups")) return;
-  nav.insertAdjacentHTML("beforeend", `<div class="menu-groups">${MENU_GROUPS.map(([title, icon, links]) => `<details class="menu-group"><summary>${menuIcon(icon)}<span>${title}</span>${menuIcon("chev", "mi-chev")}</summary>${links.map(([href, label, i]) => `<a href="${href}">${menuIcon(i)}${label}</a>`).join("")}</details>`).join("")}</div>`);
+  nav.insertAdjacentHTML("beforeend", `<div class="menu-groups">${MENU_GROUPS.map(([title, icon, links]) => `<div class="menu-group"><h2>${menuIcon(icon)}${title}</h2><div class="menu-chips">${links.map(([href, label, i]) => `<a href="${href}">${menuIcon(i)}${label}</a>`).join("")}</div></div>`).join("")}</div>`);
 }
 addMenuExtras();
 window.disomBindNavMenus = () => { navMenus().forEach(bindNavMenu); addMenuExtras(); };
