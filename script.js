@@ -1516,7 +1516,47 @@ function bindNavMenu(menu) {
   menu.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setNavMenu(menu, false)));
   menu.addEventListener("focusout", (event) => { if (!menu.contains(event.relatedTarget)) setNavMenu(menu, false); });
 }
-window.disomBindNavMenus = () => navMenus().forEach(bindNavMenu);
+// Phones: icons on the menu links, plus the footer link groups as fold-out sections.
+const MENU_ICONS = {
+  shop: '<path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  layers: '<path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4M4 16l8 4 8-4"/>',
+  leaf: '<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14Z"/><path d="M5 19 13 11"/>',
+  help: '<circle cx="12" cy="12" r="8"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.6v.2"/>',
+  info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.2"/>',
+  book: '<path d="M5 5h5a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H5V5ZM19 5h-5a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h5V5Z"/>',
+  mail: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="m4 8 8 5 8-5"/>',
+  camera: '<path d="M4 8h3l2-2h6l2 2h3v11H4V8Z"/><circle cx="12" cy="13" r="3.2"/>',
+  truck: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/>',
+  pin: '<path d="M12 21s6-5.6 6-10.5a6 6 0 0 0-12 0C6 15.4 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.2"/>',
+  ret: '<path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>',
+  cash: '<rect x="4" y="6" width="16" height="12" rx="2"/><circle cx="12" cy="12" r="2.4"/>',
+  shield: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z"/>',
+  lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h5"/>',
+  home: '<path d="M4 20h16M6 20V8l6-4 6 4v12M10 20v-5h4v5"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>'
+};
+const menuIcon = (name, cls = "") => `<svg class="mi ${cls}" viewBox="0 0 24 24" aria-hidden="true">${MENU_ICONS[name] || MENU_ICONS.leaf}</svg>`;
+const MENU_GROUPS = [
+  ["Company", "home", [["about.html", "About Us", "info"], ["shop.html", "Shop", "shop"], ["journal.html", "Plant Care Journal", "book"], ["contact.html", "Contact Us", "mail"], ["credits.html", "Photo Credits", "camera"]]],
+  ["Help", "help", [["help.html", "Help &amp; FAQ", "help"], ["track.html", "Track your Order", "pin"]]],
+  ["Shipping &amp; Returns", "truck", [["shipping.html", "Shipping Policy", "truck"], ["policies.html#returns", "Return Policy", "ret"], ["refunds.html", "Refund &amp; Cancellation", "cash"]]],
+  ["Legal", "shield", [["policies.html", "Store Policies", "doc"], ["privacy.html", "Privacy Policy", "lock"], ["terms.html", "Terms &amp; Conditions", "doc"]]]
+];
+function addMenuExtras() {
+  const nav = document.querySelector(".primary-nav");
+  if (!nav) return;
+  const pick = (href) => /shop/.test(href) ? "shop" : /categor/.test(href) ? "grid" : /collection/.test(href) ? "layers" : /help/.test(href) ? "help" : /track/.test(href) ? "pin" : /contact/.test(href) ? "mail" : /about/.test(href) ? "info" : "leaf";
+  nav.querySelectorAll(":scope > a, :scope > .nav-menu > .nav-menu-toggle").forEach((a) => {
+    if (a.querySelector(".mi")) return;
+    a.insertAdjacentHTML("afterbegin", menuIcon(pick(a.getAttribute("href") || a.textContent.toLowerCase())));
+  });
+  if (nav.querySelector(".menu-groups")) return;
+  nav.insertAdjacentHTML("beforeend", `<div class="menu-groups">${MENU_GROUPS.map(([title, icon, links]) => `<details class="menu-group"><summary>${menuIcon(icon)}<span>${title}</span>${menuIcon("chev", "mi-chev")}</summary>${links.map(([href, label, i]) => `<a href="${href}">${menuIcon(i)}${label}</a>`).join("")}</details>`).join("")}</div>`);
+}
+addMenuExtras();
+window.disomBindNavMenus = () => { navMenus().forEach(bindNavMenu); addMenuExtras(); };
 window.disomBindNavMenus();
 document.addEventListener("click", (event) => {
   if (!event.target.closest(".nav-menu")) navMenus().forEach((menu) => setNavMenu(menu, false));

@@ -1887,3 +1887,28 @@ html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [d
 .dm-can .drop { animation: dm-drop 3.2s ease-in infinite; }
 @keyframes dm-water { 0%, 55%, 100% { transform: rotate(0); } 20%, 40% { transform: rotate(-22deg); } }
 @keyframes dm-drop { 0%, 18% { opacity: 0; transform: translateY(0); } 25% { opacity: 1; } 42% { opacity: 0; transform: translateY(9px); } 100% { opacity: 0; } }
+
+/* Phone menu: icons on each option and the footer link groups as fold-outs */
+.primary-nav .mi, .menu-groups { display: none; }
+@media (max-width: 1000px) {
+  .primary-nav .mi { display: block; width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--color-primary); }
+  .primary-nav > a, .primary-nav > .nav-menu > .nav-menu-toggle { display: flex; align-items: center; gap: 12px; justify-content: flex-start; }
+  .primary-nav > .nav-menu > .nav-menu-toggle > :last-child { margin-left: auto; }
+  .primary-nav.is-open .mi { animation: menu-icon-pop .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+  .menu-groups { display: block; }
+  .menu-group { border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent); }
+  .menu-group summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 15px; font-weight: 600; color: var(--color-text); cursor: pointer; }
+  .menu-group summary::-webkit-details-marker { display: none; }
+  .menu-group .mi-chev { width: 16px; height: 16px; margin-left: auto; transition: transform .3s ease; }
+  .menu-group[open] .mi-chev { transform: rotate(90deg); }
+  .menu-group a { display: flex; align-items: center; gap: 10px; padding: 10px 0 10px 32px; border: 0; font-size: 14px; color: var(--color-text); }
+  .menu-group a .mi { width: 17px; height: 17px; color: var(--color-accent); }
+  .menu-group[open] a { animation: menu-link-in .35s ease both; }
+  .menu-group[open] a:nth-of-type(2) { animation-delay: .04s; }
+  .menu-group[open] a:nth-of-type(3) { animation-delay: .08s; }
+  .menu-group[open] a:nth-of-type(4) { animation-delay: .12s; }
+  .menu-group[open] a:nth-of-type(5) { animation-delay: .16s; }
+}
+@keyframes menu-icon-pop { 0% { transform: scale(.6) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: none; opacity: 1; } }
+@keyframes menu-link-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .primary-nav .mi, .menu-group a { animation: none !important; } }
