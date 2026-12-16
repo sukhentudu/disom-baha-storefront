@@ -365,7 +365,7 @@ h1 em, h2 em { color: var(--sage); font-weight: 500; }
 .product-card { position: relative; min-width: 0; }
 .product-image { display: block; position: relative; overflow: hidden; aspect-ratio: 1 / 1.12; background: var(--palette-green-84); }
 .product-image img { height: 100%; object-fit: cover; transition: transform .5s; }
-.product-card:hover .product-image img { transform: scale(1.035); }
+@media (hover: hover) and (pointer: fine) { .product-card:hover .product-image img { transform: scale(1.035); } }
 .product-tag { position: absolute; left: 12px; top: 12px; padding: 7px 9px; background: var(--palette-cream-99-a92); color: var(--ink); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
 .product-tag-new { background: var(--palette-green-83-2); }
 .favorite-button { position: absolute; top: 10px; right: 10px; border: 0; width: 29px; height: 29px; border-radius: 50%; background: var(--palette-cream-99-a94); color: var(--ink); font-size: 17px; line-height: 1; cursor: pointer; }
@@ -1558,7 +1558,7 @@ body.drawer-open { overflow: hidden; }
 .category-card:hover { box-shadow: 0 14px 26px -18px var(--color-text); }
 .product-image { border-radius: 14px; }
 .product-card { transition: transform .25s; }
-.product-card:hover { transform: translateY(-3px); }
+@media (hover: hover) and (pointer: fine) { .product-card:hover { transform: translateY(-3px); } }
 .journal-card img { border-radius: 14px; transition: filter .2s, transform .4s; }
 .journal-card:hover img { transform: scale(1.02); }
 .concierge-cta { margin: 0 6% 56px; border-radius: 20px; }
@@ -1845,7 +1845,7 @@ html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [d
 .dm-reveal { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s cubic-bezier(.2, .7, .2, 1); }
 .dm-reveal.is-in { opacity: 1; transform: none; }
 .product-card { transition: transform .25s, box-shadow .25s; }
-.product-card:hover { box-shadow: 0 18px 30px -24px var(--color-text); }
+@media (hover: hover) and (pointer: fine) { .product-card:hover { box-shadow: 0 18px 30px -24px var(--color-text); } }
 .product-card:active { transform: scale(.985); }
 .button:active, .add-button:active, .icon-button:active, .app-tab:active, .shop-chip:active, .favorite-button:active { transform: scale(.95); }
 .add-button, .icon-button, .app-tab, .shop-chip, .favorite-button { transition: transform .15s; }
@@ -1864,7 +1864,7 @@ html.cms-wait :is(.announcement, .header-tagline, .primary-nav, .site-footer, [d
 .dm-leaf-2 { background: var(--color-accent); width: 9px; height: 13px; }
 /* Shopping animations, round 2 */
 .product-image .dm-alt { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease, transform .5s; pointer-events: none; }
-.product-card:hover .product-image.has-alt .dm-alt { opacity: 1; transform: scale(1.035); }
+@media (hover: hover) and (pointer: fine) { .product-card:hover .product-image.has-alt .dm-alt { opacity: 1; transform: scale(1.035); } }
 @keyframes dm-enter { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 .dm-enter { animation: dm-enter .45s cubic-bezier(.2, .7, .2, 1) backwards; }
 .shop-chip { transition: background-color .3s, border-color .3s, color .3s, transform .15s; }
