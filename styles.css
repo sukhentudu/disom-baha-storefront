@@ -679,6 +679,7 @@ body.drawer-open { overflow: hidden; }
 .clear-filters { height: 36px; padding: 0 8px; border: 0; background: transparent; color: var(--color-text-muted); font-size: 11px; text-decoration: underline; cursor: pointer; white-space: nowrap; }
 .filter-result { min-height: 14px; margin: 0 0 12px; color: var(--palette-neutral-50); font-size: 11px; }
 .empty-results { padding: 30px 10px; color: var(--ink-soft); font-size: 12px; text-align: center; }
+#journal-list .empty-results { grid-column: 1 / -1; padding: 8px 0 24px; font-size: 15px; text-align: left; }
 .product-price small { display: block; margin-top: 3px; color: var(--palette-sand-47); font-size: 10px; font-weight: 400; text-align: right; text-transform: uppercase; letter-spacing: .08em; }
 .product-stock { margin: -4px 0 8px; color: var(--palette-neutral-54-3); font-size: 11px; }
 .photo-frame { background: linear-gradient(145deg, var(--palette-green-85), var(--palette-green-74) 58%, var(--palette-green-56)); }
