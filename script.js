@@ -311,8 +311,13 @@ async function loadCatalogSource() {
         setCatalogNote(siteSettings.catalog_note || "");
         return;
       }
-    } catch { /* Fall back to the sheet or the demo catalog below. */ }
+    } catch { /* Fall back to the repo copy, sheet or demo catalog below. */ }
   }
+  // Supabase can be blocked on some networks: use the product copy in the repo.
+  try {
+    const repoCatalog = catalogFromRows(await (await fetch("assets/data/products.json")).json());
+    if (repoCatalog) { catalog = repoCatalog; setCatalogNote(""); return; }
+  } catch { /* Fall back to the sheet or demo catalog below. */ }
   const sheetUrl = window.DISOM_BAHA_SHEET_CSV_URL;
   if (!sheetUrl) return;
   try {
