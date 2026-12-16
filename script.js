@@ -432,6 +432,11 @@ async function loadJournal() {
     try { posts = await supabaseRequest("posts?select=slug,title,meta_line,image,excerpt,body,published_at,category&is_published=eq.true&order=sort_order.asc,published_at.desc.nullslast") || []; }
     catch { posts = []; }
   }
+  // Supabase can be blocked on some networks: fall back to the copy in the repo.
+  if (!posts.length) {
+    try { posts = await (await fetch("assets/data/posts.json")).json() || []; }
+    catch { posts = []; }
+  }
   if (homeGrid && posts.length) {
     homeGrid.closest(".journal-section").hidden = false;
     homeGrid.innerHTML = posts.slice(0, 3).map(postCardMarkup).join("");
