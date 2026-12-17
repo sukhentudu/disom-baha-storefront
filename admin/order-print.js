@@ -15,7 +15,10 @@
   });
 
   function chosenOrders() {
-    const picked = [...state.picked].map((id) => knownOrder(id)).filter(Boolean);
+    // In table order: ticked orders on this page first, then ones ticked on other pages.
+    const shown = filteredOrders();
+    const elsewhere = [...state.picked].filter((id) => !shown.some((o) => o.id === id)).map((id) => knownOrder(id)).filter(Boolean);
+    const picked = [...shown.filter((o) => state.picked.has(o.id)), ...elsewhere];
     if (picked.length) return picked;
     return filteredOrders().filter((o) => READY.includes(o.status));
   }

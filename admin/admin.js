@@ -259,7 +259,11 @@ function route() {
     $("#orders-title").textContent = view ? view[1] : "Orders";
   }
   $$("[data-section]").forEach((panel) => { panel.hidden = panel.dataset.section !== section; });
-  $$("[data-nav]").forEach((link) => link.classList.toggle("is-active", link.dataset.nav === (view || alias ? name : section)));
+  // The menu link for this address, or the screen's own link when the address
+  // has none (old links such as #orders-pending or #support-tickets).
+  const navKey = view || alias ? name : section;
+  const activeNav = $(`[data-nav="${navKey}"]`) ? navKey : section;
+  $$("[data-nav]").forEach((link) => link.classList.toggle("is-active", link.dataset.nav === activeNav));
   updateShell(view || alias ? name : section);
   $("#content").focus({ preventScroll: true });
   sections[section]().then(() => alias?.after?.()).catch((error) => toast(error.message, true));
@@ -544,13 +548,20 @@ function searchFilter(input, columns) {
 }
 
 // Fetch one page; ignores answers to requests that a newer one replaced.
-async function fetchPage(key, query, page) {
+// A page past the end (the last order on it was deleted) moves back to the
+// last page that has rows.
+async function fetchPage(key, makeQuery, page) {
   const token = (state[`${key}Req`] = (state[`${key}Req`] || 0) + 1);
-  const from = page * PAGE_SIZE;
-  const { data, error, count } = await query.range(from, from + PAGE_SIZE - 1);
-  if (token !== state[`${key}Req`]) return null;
-  if (error) throw new Error(error.message || "Something went wrong");
-  return { rows: data || [], total: count ?? (data || []).length, page };
+  for (let attempt = 0; ; attempt += 1) {
+    const from = page * PAGE_SIZE;
+    const { data, error, count } = await makeQuery().range(from, from + PAGE_SIZE - 1);
+    if (token !== state[`${key}Req`]) return null;
+    if (error) throw new Error(error.message || "Something went wrong");
+    const rows = data || [];
+    const total = count ?? rows.length;
+    if (!rows.length && page > 0 && total > 0 && attempt === 0) { page = Math.ceil(total / PAGE_SIZE) - 1; continue; }
+    return { rows, total, page };
+  }
 }
 
 function pagerMarkup(key, list) {
@@ -576,10 +587,11 @@ function orderQuery(columns = "*", options) {
   return search ? query.or(search) : query;
 }
 
-// keepPage: stay on the current page (after saving an order, Previous/Next).
-async function loadOrders({ keepPage = false } = {}) {
-  const page = keepPage ? state.orderList?.page || 0 : 0;
-  const list = await fetchPage("orders", orderQuery("*", { count: "exact" }), page);
+// keepPage: stay on the current page (after saving an order); page: go to
+// that page (Previous / Next). Otherwise start from the first page.
+async function loadOrders({ keepPage = false, page } = {}) {
+  const want = page ?? (keepPage ? state.orderList?.page || 0 : 0);
+  const list = await fetchPage("orders", () => orderQuery("*", { count: "exact" }), want);
   if (!list) return;
   state.orderList = list;
   state.orderSeen = state.orderSeen || new Map();
@@ -679,6 +691,8 @@ function openOrder(id) {
     withBusy(event.currentTarget, async () => {
       if (order.stock_deducted) await run(db.rpc("set_order_status", { p_order_id: order.id, p_status: "cancelled" }));
       await run(db.from("orders").delete().eq("id", order.id));
+      state.picked?.delete(order.id);
+      state.orderSeen?.delete(order.id);
       dialog.close();
       toast("Order deleted");
       await loadOrders({ keepPage: true });
@@ -722,7 +736,7 @@ const RETURN_KINDS = { replacement: "Replacement", refund: "Refund" };
 async function loadReturns() {
   const [cases, orders] = await Promise.all([
     run(db.from("order_returns").select("*").order("created_at", { ascending: false }).limit(2000)),
-    state.orders?.length ? Promise.resolve(state.orders) : run(db.from("orders").select("*").order("created_at", { ascending: false }).limit(2000))
+    run(db.from("orders").select("*").order("created_at", { ascending: false }).limit(2000))
   ]);
   state.returns = cases || [];
   state.orders = orders || [];
@@ -1034,8 +1048,9 @@ function customerQuery(options) {
   return search ? query.or(search) : query;
 }
 
-async function loadCustomers({ keepPage = false } = {}) {
-  const list = await fetchPage("customers", customerQuery({ count: "exact" }), keepPage ? state.customerList?.page || 0 : 0);
+async function loadCustomers({ keepPage = false, page } = {}) {
+  const want = page ?? (keepPage ? state.customerList?.page || 0 : 0);
+  const list = await fetchPage("customers", () => customerQuery({ count: "exact" }), want);
   if (!list) return;
   state.customerList = list;
   renderCustomers();
@@ -1077,9 +1092,8 @@ function setupCustomers() {
   document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-pager]");
     if (!button || button.disabled) return;
-    const list = button.dataset.pager === "orders" ? state.orderList : state.customerList;
-    list.page = Number(button.dataset.to);
-    (button.dataset.pager === "orders" ? loadOrders : loadCustomers)({ keepPage: true }).catch((error) => toast(error.message, true));
+    // The stored page changes only once the new page has loaded.
+    (button.dataset.pager === "orders" ? loadOrders : loadCustomers)({ page: Number(button.dataset.to) }).catch((error) => toast(error.message, true));
   });
 }
 

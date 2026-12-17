@@ -68,7 +68,7 @@ window.__fakeSupabase.rpcs = {
 
   const soon = await page.$$eval(".sidebar-nav a.nav-soon .nav-label", (l) => l.map((x) => x.textContent.trim()));
   for (const built of ["Customer Groups", "Blog Categories", "FAQs", "Sales Analytics", "Publishing Status", "Scheduled Publishing", "Rollback", "Store Information", "Backup & Restore", "Activity Logs", "Login History"]) check(!soon.includes(built), `${built} is no longer Soon`);
-  check(soon.length === 0, "unbuilt items are listed on the Platform Roadmap, not in the menu");
+  check(await page.$$eval(".sidebar-nav a[data-nav]", (l) => l.length) > 50 && soon.length === 0, "the menu is there and unbuilt items are listed on the Platform Roadmap, not in it");
 
   // Customers
   await go("customer-groups");
@@ -82,7 +82,7 @@ window.__fakeSupabase.rpcs = {
   await go("inquiries");
   check(await page.$$eval("#inquiries-table tbody tr", (r) => r.length) === 1, "inquiries shows what needs a reply");
   await go("support-tickets");
-  check((await page.textContent('[data-section="inquiries"] h1')) === "Support Tickets", "the old Support Tickets address still opens the inbox under its own name");
+  check((await page.textContent('[data-section="inquiries"] h1')) === "Support Tickets" && await page.isVisible('[data-section="inquiries"]') && await page.$eval('[data-nav="inquiries"]', (a) => a.classList.contains("is-active")), "the old Support Tickets address still opens the inbox under its own name, with Customer Inquiries highlighted");
   await go("contact-submissions");
   check((await page.textContent('[data-section="messages"] h1')) === "Contact Form Submissions", "the old Contact Form Submissions address still opens Messages under its own name");
   await go("inquiries");

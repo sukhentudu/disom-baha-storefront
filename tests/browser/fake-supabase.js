@@ -84,12 +84,16 @@
           case "order": return (c, o) => { q.order.push([c, o?.ascending !== false]); return builder; };
           case "limit": return (n) => { q.limit = n; return builder; };
           case "range": return (from, to) => { q.range = [from, to]; return builder; };
-          // "or" with plain col.ilike.x / col.eq.x parts; nested and(...) is not modelled (matches everything).
+          // "or" with plain col.ilike.x / col.eq.x parts; nested and(...) is not modelled (matches everything);
+          // any other operator throws, so a test can't pass on a filter that does nothing.
           case "or": return (text) => {
             if (/\band\(/.test(text)) return builder;
             const like = (v) => new RegExp(`^${String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*")}$`, "i");
+            // Split on commas like PostgREST (the admin strips commas from search text).
             const parts = text.split(",").map((p) => { const [col, op, ...rest] = p.split("."); return { col, op, val: rest.join(".") }; });
-            q.filters.push((r) => parts.some(({ col, op, val }) => (op === "ilike" ? like(val).test(String(r[col] ?? "")) : op === "eq" ? String(r[col]) === val : true)));
+            const bad = parts.find(({ op }) => op !== "ilike" && op !== "eq");
+            if (bad) throw new Error(`fake-supabase: "or" does not model "${bad.col}.${bad.op}" (only ilike and eq)`);
+            q.filters.push((r) => parts.some(({ col, op, val }) => (op === "ilike" ? like(val).test(String(r[col] ?? "")) : String(r[col]) === val)));
             return builder;
           };
           case "single": case "maybeSingle": return () => { q.single = true; return builder; };

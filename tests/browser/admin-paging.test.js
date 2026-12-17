@@ -53,13 +53,17 @@ const seed = `window.__fakeSupabase.tables.orders = ${JSON.stringify(orders)}; w
   await page.waitForFunction(() => document.querySelector("#orders-pager")?.textContent.includes("101–108"));
   check(await rows("orders") === 8 && await page.$eval('#orders-pager [data-to="3"]', (b) => b.disabled), "the last page has the last 8 and Next is off");
 
+  // After the last order on a page is deleted, reloading moves back to the last page with rows.
+  await page.evaluate(() => { state.orderList.page = 5; return loadOrders({ keepPage: true }); });
+  check((await pager("orders")).includes("101–108") && await rows("orders") === 8, "a page past the end moves back to the last page");
   await page.fill("#orders-search", "goa");
   await page.waitForFunction(() => document.querySelectorAll("#orders-table tbody tr[data-order]").length === 1);
   check((await page.textContent("#orders-table tbody")).includes("Customer 077") && (await pager("orders")).trim() === "", "search runs in the database and starts again from page 1");
   await page.fill("#orders-search", "");
   await page.selectOption("#orders-payment", "unfinished");
-  await page.waitForFunction(() => document.querySelectorAll("#orders-table tbody tr[data-order]").length === 12);
-  check(true, "the Unfinished checkouts filter shows the 12 pending ones");
+  await page.waitForFunction(() => document.querySelector("#orders-table tbody tr[data-order]")?.textContent.includes("-009"));
+  const pending = await page.$$eval("#orders-table tbody tr[data-order] strong", (s) => s.map((x) => x.textContent.slice(-3)));
+  check(pending.length === 12 && pending.every((n) => Number(n) % 10 === 9), `the Unfinished checkouts filter shows the 12 pending ones (${pending.join()})`);
   await page.selectOption("#orders-payment", "");
   await page.selectOption("#orders-status", "shipped");
   await page.waitForFunction(() => document.querySelectorAll("#orders-table tbody tr[data-order]").length === 36);
