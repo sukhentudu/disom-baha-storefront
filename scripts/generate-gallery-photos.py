@@ -64,7 +64,10 @@ def call(model, ref_b64, prompt):
         ]}],
         "generationConfig": {"responseModalities": ["IMAGE"], "imageConfig": {"aspectRatio": "1:1"}},
     }
-    r = requests.post(API.format(model), json=body, headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")}, timeout=180)
+    # In Claude Code cloud sessions the network proxy adds the key itself
+    # (Authorization header), so only send one when it is set locally.
+    key = os.environ.get("GEMINI_API_KEY")
+    r = requests.post(API.format(model), json=body, headers={"x-goog-api-key": key} if key else {}, timeout=180)
     d = r.json()
     if "error" in d:
         raise RuntimeError(f"{model}: {d['error'].get('status')} {d['error'].get('message', '')[:160]}")
