@@ -1208,6 +1208,14 @@ const PAGE_GROUPS = [
 
 const pages = { defaults: {}, saved: {}, ready: false };
 
+// Storefront pages read for their default text. Their inline handlers (the
+// font link's onload="this.media='all'") are removed first: Chrome checks
+// them against the admin's stricter CSP and logs a blocked-script error.
+function parseStorePage(html) {
+  const clean = String(html).replace(/<[^>]+>/g, (tag) => tag.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ""));
+  return new DOMParser().parseFromString(clean, "text/html");
+}
+
 function elementToMarkup(element) {
   let text = "";
   element.childNodes.forEach((node) => {
@@ -1223,7 +1231,7 @@ async function loadPageDefaults() {
   const defaults = { whatsapp_number: DEFAULT_WHATSAPP };
   for (const file of ["index.html", "policies.html"]) {
     const html = await fetch(new URL(`../${file}`, window.location.href), { cache: "no-store" }).then((r) => r.text());
-    const doc = new DOMParser().parseFromString(html, "text/html");
+    const doc = parseStorePage(html);
     doc.querySelectorAll("[data-c]").forEach((el) => { defaults[el.dataset.c] ??= elementToMarkup(el); });
     doc.querySelectorAll("[data-c-src]").forEach((el) => { defaults[el.dataset.cSrc] ??= el.getAttribute("src") || ""; });
     doc.querySelectorAll("[data-c-href]").forEach((el) => { defaults[el.dataset.cHref] ??= el.getAttribute("href") || ""; });
@@ -1725,7 +1733,7 @@ async function runSeoAudit(button) {
     try {
       const response = await fetch(pageUrl(path), { cache: "no-store" });
       if (!response.ok) { add("bad", `${label}: page returned HTTP ${response.status}`); continue; }
-      doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      doc = parseStorePage(await response.text());
     } catch { add("bad", `${label}: page could not be loaded`); continue; }
     const title = seoFor(path).title || doc.title;
     const description = seoFor(path).description || doc.querySelector('meta[name="description"]')?.content || "";

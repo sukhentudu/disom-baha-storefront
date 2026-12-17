@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-17
 
+### Admin: no more blocked-script error in the console
+- Pages, SEO checks and the Visual Editor read storefront pages with `DOMParser` for their default text. Chrome checked the font link's `onload="this.media='all'"` against the admin's stricter CSP and logged "Executing inline event handler violates … script-src", which failed `admin-shell`, `website-builder`, `site-globals` and `visual-editor`. New `parseStorePage()` in `admin/admin.js` strips inline `on…=` attributes before parsing. The CSP is unchanged. All 33 browser tests pass.
+
 ### Orders and Customers load 50 at a time
 - `admin/admin.js`: the Orders and Customers screens fetch one page of 50 (`range` + `count: "exact"`) with status, payment and search filters applied in the database (`.or(... ilike ...)`, phone digits from 4 digits up), instead of loading up to 2,000 orders / 5,000 customers and filtering in the browser. Previous / Next under each table; search waits 300 ms after typing. CSV export still gets every matching row (up to 5,000). Orders beyond the 2,000th now show. Returns, Payments and printing look orders up through `knownOrder()`. Search now matches one column at a time (a name or a city, not "name city" together).
 - `tests/browser/fake-supabase.js` models `range`, simple `or` filters and the total count before limit; new `tests/browser/admin-paging.test.js`.
