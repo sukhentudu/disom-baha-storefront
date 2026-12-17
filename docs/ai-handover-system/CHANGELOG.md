@@ -4,6 +4,9 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-17
 
+### Admin menu: 8 groups instead of 13 (step 2 of the menu cleanup)
+- Sidebar groups are now Orders, Products, Customers & Support, Marketing, Website, Content & SEO, Reports, Settings. Customer Support joined Customers; Publish Manager joined Website; SEO joined Content; Users & Permissions and Integrations & API joined Settings. No screen, link or address changed.
+
 ### Admin menu: fewer duplicate links (step 1 of the menu cleanup)
 - Sidebar goes from 83 to 73 links. Removed the four "Soon" placeholders (API Keys, Shipping Integrations, Roles & Permissions, Currency & Tax; they stay on the Platform Roadmap), the four order-status shortcuts (Pending / Processing / Shipped / Delivered: use the status filter on All Orders) and Support Tickets / Contact Form Submissions (same screens as Customer Inquiries / Messages). Old addresses such as `#orders-pending` and `#support-tickets` still work. Tests updated; `admin-shell` and `website-builder` already failed before this change on an inline event handler blocked by the CSP.
 
