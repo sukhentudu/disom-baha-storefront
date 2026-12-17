@@ -15,7 +15,7 @@
   });
 
   function chosenOrders() {
-    const picked = state.orders.filter((o) => state.picked.has(o.id));
+    const picked = [...state.picked].map((id) => knownOrder(id)).filter(Boolean);
     if (picked.length) return picked;
     return filteredOrders().filter((o) => READY.includes(o.status));
   }

@@ -4,6 +4,10 @@ This changelog records meaningful project and development-process changes. Add n
 
 ## 2026-12-17
 
+### Orders and Customers load 50 at a time
+- `admin/admin.js`: the Orders and Customers screens fetch one page of 50 (`range` + `count: "exact"`) with status, payment and search filters applied in the database (`.or(... ilike ...)`, phone digits from 4 digits up), instead of loading up to 2,000 orders / 5,000 customers and filtering in the browser. Previous / Next under each table; search waits 300 ms after typing. CSV export still gets every matching row (up to 5,000). Orders beyond the 2,000th now show. Returns, Payments and printing look orders up through `knownOrder()`. Search now matches one column at a time (a name or a city, not "name city" together).
+- `tests/browser/fake-supabase.js` models `range`, simple `or` filters and the total count before limit; new `tests/browser/admin-paging.test.js`.
+
 ### Admin menu: 8 groups instead of 13 (step 2 of the menu cleanup)
 - Sidebar groups are now Orders, Products, Customers & Support, Marketing, Website, Content & SEO, Reports, Settings. Customer Support joined Customers; Publish Manager joined Website; SEO joined Content; Users & Permissions and Integrations & API joined Settings. No screen, link or address changed.
 
