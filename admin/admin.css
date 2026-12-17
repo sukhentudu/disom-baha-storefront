@@ -100,6 +100,8 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-w
 .two-col { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
 .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; }
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2, 8px); margin-top: var(--space-3, 12px); }
+.pager:empty { display: none; }
 .toolbar input { flex: 1 1 260px; width: auto; }
 .toolbar select { flex: 0 1 200px; width: auto; }
 

@@ -259,7 +259,11 @@ function route() {
     $("#orders-title").textContent = view ? view[1] : "Orders";
   }
   $$("[data-section]").forEach((panel) => { panel.hidden = panel.dataset.section !== section; });
-  $$("[data-nav]").forEach((link) => link.classList.toggle("is-active", link.dataset.nav === (view || alias ? name : section)));
+  // The menu link for this address, or the screen's own link when the address
+  // has none (old links such as #orders-pending or #support-tickets).
+  const navKey = view || alias ? name : section;
+  const activeNav = $(`[data-nav="${navKey}"]`) ? navKey : section;
+  $$("[data-nav]").forEach((link) => link.classList.toggle("is-active", link.dataset.nav === activeNav));
   updateShell(view || alias ? name : section);
   $("#content").focus({ preventScroll: true });
   sections[section]().then(() => alias?.after?.()).catch((error) => toast(error.message, true));
@@ -529,26 +533,86 @@ document.addEventListener("click", (event) => {
 
 // ─── Orders ─────────────────────────────────────────────────────────────────
 
-async function loadOrders() {
-  state.orders = await run(db.from("orders").select("*").order("created_at", { ascending: false }).limit(2000));
+// Orders and Customers load one page at a time; filters and search run in
+// the database, so the screens stay fast however many orders there are.
+const PAGE_SIZE = 50;
+
+// Search text as a PostgREST "or" filter: each column ilike the term, plus
+// the phone digits when the term has 4 or more of them.
+function searchFilter(input, columns) {
+  const term = input.value.trim().replace(/[%_,()*\\"]/g, " ").replace(/\s+/g, " ").trim();
+  if (!term) return "";
+  const like = `%${term}%`;
+  const phone = digits(term);
+  return [...columns.map((c) => `${c}.ilike.${like}`), ...(phone.length >= 4 ? [`phone_digits.ilike.%${phone}%`] : [])].join(",");
+}
+
+// Fetch one page; ignores answers to requests that a newer one replaced.
+// A page past the end (the last order on it was deleted) moves back to the
+// last page that has rows.
+async function fetchPage(key, makeQuery, page) {
+  const token = (state[`${key}Req`] = (state[`${key}Req`] || 0) + 1);
+  for (let attempt = 0; ; attempt += 1) {
+    const from = page * PAGE_SIZE;
+    const { data, error, count } = await makeQuery().range(from, from + PAGE_SIZE - 1);
+    if (token !== state[`${key}Req`]) return null;
+    if (error) throw new Error(error.message || "Something went wrong");
+    const rows = data || [];
+    const total = count ?? rows.length;
+    if (!rows.length && page > 0 && total > 0 && attempt === 0) { page = Math.ceil(total / PAGE_SIZE) - 1; continue; }
+    return { rows, total, page };
+  }
+}
+
+function pagerMarkup(key, list) {
+  if (!list || list.total <= PAGE_SIZE) return "";
+  const first = list.page * PAGE_SIZE + 1;
+  const last = Math.min(list.total, first + list.rows.length - 1);
+  return `<span class="muted">${number(first)}–${number(last)} of ${number(list.total)}</span>
+    <button class="btn btn-small" type="button" data-pager="${key}" data-to="${list.page - 1}"${list.page ? "" : " disabled"}>Previous</button>
+    <button class="btn btn-small" type="button" data-pager="${key}" data-to="${list.page + 1}"${last < list.total ? "" : " disabled"}>Next</button>`;
+}
+
+function orderQuery(columns = "*", options) {
+  const status = $("#orders-status").value;
+  const payment = $("#orders-payment").value;
+  let query = db.from("orders").select(columns, options).order("created_at", { ascending: false });
+  if (status === "processing") query = query.in("status", ["confirmed", "paid"]);
+  else if (status) query = query.eq("status", status);
+  // Unfinished checkouts (pending / failed online payments) only show when asked for.
+  if (payment === "unfinished") query = query.in("payment_status", ["pending", "failed"]);
+  else if (payment) query = query.eq("payment_status", payment);
+  else query = query.in("payment_status", ["unpaid", "paid", "refunded"]);
+  const search = searchFilter($("#orders-search"), ["reference", "customer_name", "email", "city", "state", "pincode"]);
+  return search ? query.or(search) : query;
+}
+
+// keepPage: stay on the current page (after saving an order); page: go to
+// that page (Previous / Next). Otherwise start from the first page.
+async function loadOrders({ keepPage = false, page } = {}) {
+  const want = page ?? (keepPage ? state.orderList?.page || 0 : 0);
+  const list = await fetchPage("orders", () => orderQuery("*", { count: "exact" }), want);
+  if (!list) return;
+  state.orderList = list;
+  state.orderSeen = state.orderSeen || new Map();
+  list.rows.forEach((o) => state.orderSeen.set(o.id, o));
   renderOrders();
   refreshBadges();
 }
 
+// Orders shown on the current page.
 function filteredOrders() {
-  const query = $("#orders-search").value.trim().toLowerCase();
-  const queryDigits = digits(query);
-  const status = $("#orders-status").value;
-  const payment = $("#orders-payment").value;
-  return state.orders.filter((order) => (status === "processing" ? ["confirmed", "paid"].includes(order.status) : status ? order.status === status : true)
-    && (payment === "unfinished" ? isUnfinishedCheckout(order) : payment ? order.payment_status === payment : !isUnfinishedCheckout(order))
-    && (!query
-    || `${order.reference} ${order.customer_name} ${order.email || ""} ${order.city} ${order.state} ${order.pincode}`.toLowerCase().includes(query)
-    || (queryDigits.length >= 4 && order.phone_digits.includes(queryDigits))));
+  return state.orderList?.rows || [];
+}
+
+// Any order this admin has loaded: the Orders pages, Returns or Payments.
+function knownOrder(id) {
+  return state.orderSeen?.get(id) || (state.orders || []).find((o) => o.id === id);
 }
 
 function renderOrders() {
   const orders = filteredOrders();
+  const filtered = $("#orders-search").value.trim() || $("#orders-status").value || $("#orders-payment").value;
   $("#orders-table").innerHTML = `<thead><tr><th class="pick-col"><input type="checkbox" id="orders-pick-all" aria-label="Tick all orders shown"></th><th>Order</th><th class="hide-sm">Date</th><th>Customer</th><th class="hide-sm">Items</th><th class="num">Total</th><th>Status</th><th class="hide-sm">Payment</th></tr></thead><tbody>${
     orders.length ? orders.map((order) => `<tr class="clickable" data-order="${esc(order.id)}" tabindex="0">
       <td class="pick-col"><input type="checkbox" data-pick="${esc(order.id)}" aria-label="Tick ${esc(order.reference)}"${state.picked?.has(order.id) ? " checked" : ""}></td>
@@ -557,7 +621,8 @@ function renderOrders() {
       <td>${esc(order.customer_name)}<span class="cell-sub">${esc(order.city)}, ${esc(order.state)}</span></td>
       <td class="hide-sm">${order.items.reduce((sum, line) => sum + line.quantity, 0)}</td>
       <td class="num">${money(order.subtotal)}</td><td>${badge(order.status)}</td><td class="hide-sm">${paymentBadge(order.payment_status)}</td></tr>`).join("")
-    : emptyRow(8, state.orders.length ? "No orders match these filters." : "No orders yet.")}</tbody>`;
+    : emptyRow(8, filtered ? "No orders match these filters." : "No orders yet.")}</tbody>`;
+  $("#orders-pager").innerHTML = pagerMarkup("orders", state.orderList);
 }
 
 function stockHint(order) {
@@ -571,9 +636,9 @@ function stockHint(order) {
 }
 
 function openOrder(id) {
-  const order = state.orders.find((item) => item.id === id);
+  const order = knownOrder(id);
   if (!order) {
-    run(db.from("orders").select("*").eq("id", id).single()).then((row) => { state.orders.unshift(row); openOrder(id); }).catch((error) => toast(error.message, true));
+    run(db.from("orders").select("*").eq("id", id).single()).then((row) => { (state.orderSeen = state.orderSeen || new Map()).set(row.id, row); openOrder(id); }).catch((error) => toast(error.message, true));
     return;
   }
   const items = order.items.map((line) => `<tr><td>${line.quantity} × ${esc(line.name)}<span class="cell-sub">${esc(line.size)}${line.color ? ` · ${esc(line.color)}` : ""}</span></td><td class="num">${money(line.line_total)}</td></tr>`).join("");
@@ -618,7 +683,7 @@ function openOrder(id) {
       }
       dialog.close();
       toast(`Order ${order.reference} saved`);
-      await loadOrders();
+      await loadOrders({ keepPage: true });
     });
   });
   $("#order-delete").addEventListener("click", (event) => {
@@ -626,9 +691,11 @@ function openOrder(id) {
     withBusy(event.currentTarget, async () => {
       if (order.stock_deducted) await run(db.rpc("set_order_status", { p_order_id: order.id, p_status: "cancelled" }));
       await run(db.from("orders").delete().eq("id", order.id));
+      state.picked?.delete(order.id);
+      state.orderSeen?.delete(order.id);
       dialog.close();
       toast("Order deleted");
-      await loadOrders();
+      await loadOrders({ keepPage: true });
     });
   });
 }
@@ -642,18 +709,22 @@ function orderUpdateMessage(order, kind, tracking, trackUrl) {
 }
 
 function setupOrders() {
-  $("#orders-search").addEventListener("input", renderOrders);
-  $("#orders-status").addEventListener("change", renderOrders);
-  $("#orders-payment").addEventListener("change", renderOrders);
+  const reload = () => loadOrders().catch((error) => toast(error.message, true));
+  let typing;
+  $("#orders-search").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(reload, 300); });
+  $("#orders-status").addEventListener("change", reload);
+  $("#orders-payment").addEventListener("change", reload);
   const table = $("#orders-table");
   table.addEventListener("click", (event) => { if (event.target.closest(".pick-col")) return; const row = event.target.closest("[data-order]"); if (row) openOrder(row.dataset.order); });
   table.addEventListener("keydown", (event) => { if (event.target.closest(".pick-col")) return; const row = event.target.closest("[data-order]"); if (row && event.key === "Enter") openOrder(row.dataset.order); });
-  $("#orders-export").addEventListener("click", () => {
+  $("#orders-export").addEventListener("click", (event) => withBusy(event.currentTarget, async () => {
+    // Every order matching the filters, not only the page on screen.
+    const matching = await run(orderQuery("*").limit(5000));
     const rows = [["Reference", "Date", "Status", "Payment status", "Razorpay payment", "Name", "Phone", "Email", "Address", "City", "State", "PIN", "Payment", "Items", "Total", "Tracking", "Note"]];
-    filteredOrders().forEach((o) => rows.push([o.reference, o.created_at, o.status, o.payment_status, o.razorpay_payment_id || "", o.customer_name, o.phone, o.email || "", o.address, o.city, o.state, o.pincode, o.payment_preference,
+    matching.forEach((o) => rows.push([o.reference, o.created_at, o.status, o.payment_status, o.razorpay_payment_id || "", o.customer_name, o.phone, o.email || "", o.address, o.city, o.state, o.pincode, o.payment_preference,
       o.items.map((l) => `${l.quantity} x ${l.name} (${l.size}${l.color ? `, ${l.color}` : ""})`).join("; "), o.subtotal, o.tracking, o.admin_note]));
     downloadFile(`disom-baha-orders-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows), "text/csv");
-  });
+  }));
 }
 
 // ─── Returns & Refunds ──────────────────────────────────────────────────────
@@ -665,7 +736,7 @@ const RETURN_KINDS = { replacement: "Replacement", refund: "Refund" };
 async function loadReturns() {
   const [cases, orders] = await Promise.all([
     run(db.from("order_returns").select("*").order("created_at", { ascending: false }).limit(2000)),
-    state.orders?.length ? Promise.resolve(state.orders) : run(db.from("orders").select("*").order("created_at", { ascending: false }).limit(2000))
+    run(db.from("orders").select("*").order("created_at", { ascending: false }).limit(2000))
   ]);
   state.returns = cases || [];
   state.orders = orders || [];
@@ -971,15 +1042,22 @@ function setupProducts() {
 
 // ─── Customers ──────────────────────────────────────────────────────────────
 
-async function loadCustomers() {
-  state.customers = await run(db.from("customer_summary").select("*").order("last_order_at", { ascending: false }).limit(5000));
+function customerQuery(options) {
+  const query = db.from("customer_summary").select("*", options).order("last_order_at", { ascending: false });
+  const search = searchFilter($("#customers-search"), ["name", "email", "city", "state"]);
+  return search ? query.or(search) : query;
+}
+
+async function loadCustomers({ keepPage = false, page } = {}) {
+  const want = page ?? (keepPage ? state.customerList?.page || 0 : 0);
+  const list = await fetchPage("customers", () => customerQuery({ count: "exact" }), want);
+  if (!list) return;
+  state.customerList = list;
   renderCustomers();
 }
 
 function filteredCustomers() {
-  const query = $("#customers-search").value.trim().toLowerCase();
-  const queryDigits = digits(query);
-  return state.customers.filter((c) => !query || `${c.name} ${c.email || ""} ${c.city} ${c.state}`.toLowerCase().includes(query) || (queryDigits.length >= 4 && c.phone_digits.includes(queryDigits)));
+  return state.customerList?.rows || [];
 }
 
 function renderCustomers() {
@@ -991,11 +1069,13 @@ function renderCustomers() {
       <td class="num">${number(c.order_count)}</td><td class="num">${money(c.total_spent)}</td>
       <td class="hide-sm">${dateOnly(c.last_order_at)}</td>
       <td><div class="contact-actions"><a class="btn btn-small" href="${esc(whatsappLink(c.phone))}" target="_blank" rel="noopener noreferrer">WhatsApp</a><button class="btn btn-small" type="button" data-customer-orders="${esc(c.phone_digits)}">Orders</button></div></td></tr>`).join("")
-    : emptyRow(6, state.customers.length ? "No customers match." : "No customers yet. They appear after their first order.")}</tbody>`;
+    : emptyRow(6, $("#customers-search").value.trim() ? "No customers match." : "No customers yet. They appear after their first order.")}</tbody>`;
+  $("#customers-pager").innerHTML = pagerMarkup("customers", state.customerList);
 }
 
 function setupCustomers() {
-  $("#customers-search").addEventListener("input", renderCustomers);
+  let typing;
+  $("#customers-search").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => loadCustomers().catch((error) => toast(error.message, true)), 300); });
   $("#customers-table").addEventListener("click", (event) => {
     const button = event.target.closest("[data-customer-orders]");
     if (!button) return;
@@ -1003,10 +1083,17 @@ function setupCustomers() {
     $("#orders-status").value = "";
     window.location.hash = "orders";
   });
-  $("#customers-export").addEventListener("click", () => {
+  $("#customers-export").addEventListener("click", (event) => withBusy(event.currentTarget, async () => {
     const rows = [["Name", "Phone", "Email", "City", "State", "Orders", "Spent", "First order", "Last order"]];
-    filteredCustomers().forEach((c) => rows.push([c.name, c.phone, c.email || "", c.city, c.state, c.order_count, c.total_spent, c.first_order_at, c.last_order_at]));
+    (await run(customerQuery().limit(5000))).forEach((c) => rows.push([c.name, c.phone, c.email || "", c.city, c.state, c.order_count, c.total_spent, c.first_order_at, c.last_order_at]));
     downloadFile(`disom-baha-customers-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows), "text/csv");
+  }));
+  // Previous / Next on the Orders and Customers screens.
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-pager]");
+    if (!button || button.disabled) return;
+    // The stored page changes only once the new page has loaded.
+    (button.dataset.pager === "orders" ? loadOrders : loadCustomers)({ page: Number(button.dataset.to) }).catch((error) => toast(error.message, true));
   });
 }
 
@@ -1135,6 +1222,14 @@ const PAGE_GROUPS = [
 
 const pages = { defaults: {}, saved: {}, ready: false };
 
+// Storefront pages read for their default text. Their inline handlers (the
+// font link's onload="this.media='all'") are removed first: Chrome checks
+// them against the admin's stricter CSP and logs a blocked-script error.
+function parseStorePage(html) {
+  const clean = String(html).replace(/<[^>]+>/g, (tag) => tag.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ""));
+  return new DOMParser().parseFromString(clean, "text/html");
+}
+
 function elementToMarkup(element) {
   let text = "";
   element.childNodes.forEach((node) => {
@@ -1150,7 +1245,7 @@ async function loadPageDefaults() {
   const defaults = { whatsapp_number: DEFAULT_WHATSAPP };
   for (const file of ["index.html", "policies.html"]) {
     const html = await fetch(new URL(`../${file}`, window.location.href), { cache: "no-store" }).then((r) => r.text());
-    const doc = new DOMParser().parseFromString(html, "text/html");
+    const doc = parseStorePage(html);
     doc.querySelectorAll("[data-c]").forEach((el) => { defaults[el.dataset.c] ??= elementToMarkup(el); });
     doc.querySelectorAll("[data-c-src]").forEach((el) => { defaults[el.dataset.cSrc] ??= el.getAttribute("src") || ""; });
     doc.querySelectorAll("[data-c-href]").forEach((el) => { defaults[el.dataset.cHref] ??= el.getAttribute("href") || ""; });
@@ -1652,7 +1747,7 @@ async function runSeoAudit(button) {
     try {
       const response = await fetch(pageUrl(path), { cache: "no-store" });
       if (!response.ok) { add("bad", `${label}: page returned HTTP ${response.status}`); continue; }
-      doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      doc = parseStorePage(await response.text());
     } catch { add("bad", `${label}: page could not be loaded`); continue; }
     const title = seoFor(path).title || doc.title;
     const description = seoFor(path).description || doc.querySelector('meta[name="description"]')?.content || "";

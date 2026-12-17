@@ -45,7 +45,7 @@ const seed = `window.__fakeSupabase.tables.orders = ${JSON.stringify(orders)}; w
     await page.evaluate((h) => { location.hash = `#${h}`; }, hash);
     await page.waitForFunction((t) => document.querySelector("#orders-title")?.textContent === t, title);
     await page.waitForTimeout(200);
-    check(await refs() === want && await page.$eval(`.sidebar-nav [data-nav="${hash}"]`, (a) => a.classList.contains("is-active")), `${title}: ${want.replace(",", " and ")}, menu item highlighted`);
+    check(await refs() === want && await page.$eval('.sidebar-nav [data-nav="orders"]', (a) => a.classList.contains("is-active")), `${title}: ${want.replace(",", " and ")} (old address still filters the Orders screen, All Orders highlighted)`);
   }
   await page.evaluate(() => { location.hash = "#orders"; });
   await page.waitForFunction(() => document.querySelector("#orders-title")?.textContent === "Orders");
