@@ -2,6 +2,11 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-17
+
+### Admin menu: fewer duplicate links (step 1 of the menu cleanup)
+- Sidebar goes from 83 to 73 links. Removed the four "Soon" placeholders (API Keys, Shipping Integrations, Roles & Permissions, Currency & Tax; they stay on the Platform Roadmap), the four order-status shortcuts (Pending / Processing / Shipped / Delivered: use the status filter on All Orders) and Support Tickets / Contact Form Submissions (same screens as Customer Inquiries / Messages). Old addresses such as `#orders-pending` and `#support-tickets` still work. Tests updated; `admin-shell` and `website-builder` already failed before this change on an inline event handler blocked by the CSP.
+
 ## 2026-12-11
 
 ### Shopping animations, round 2

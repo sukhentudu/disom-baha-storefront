@@ -70,7 +70,7 @@ async function openSignedIn(context) {
 
   // Every screen opens through the menu, with the right page name and no errors.
   const targets = await page.$$eval(".sidebar-nav:not(.simple-nav) a[data-nav]", (els) => els.map((e) => ({ nav: e.dataset.nav, label: e.querySelector(".nav-label").textContent.trim() })));
-  check(targets.length === 78, "78 working screens in the menu (19 existing + API + Roadmap + Categories + Collections + Website Builder + Visual Editor + Media Library + Navigation + Theme Settings + Newsletter + Pending, Processing, Shipped, Delivered Orders + Returns & Refunds + Payments + Product Variants, Inventory, Stock Adjustments, Suppliers, Inventory Reports + 23 platform screens + 5 SEO screens + 5 checkout screens + 5 email & integration screens)");
+  check(targets.length === 72, "72 working screens in the menu, with no duplicate links (order status lists, Support Tickets and Contact Form Submissions open from their screens' filters or old addresses)");
   for (const t of targets) {
     await page.evaluate((nav) => { const link = document.querySelector(`.sidebar-nav a[data-nav="${nav}"]`); const g = link.closest("details"); if (g) g.open = true; link.click(); }, t.nav);
     // Some menu items open another screen under their own name (the order lists, Plant Care Guides, …).
@@ -86,9 +86,10 @@ async function openSignedIn(context) {
   }
   check(true, "every screen opens from the menu with the matching page name");
 
-  // Items not built yet say "Soon" and open the roadmap, never a fake screen.
+  // Items not built yet are listed on the Platform Roadmap, never as fake screens or menu links.
   check(!(await page.$(".quick-actions .is-soon")), "every dashboard quick action works");
-  await page.evaluate(() => { const s = document.querySelector(".sidebar-nav [data-soon]"); s.closest("details").open = true; s.click(); });
+  check(!(await page.$(".sidebar-nav [data-soon]")), "no Soon links in the menu");
+  await page.evaluate(() => { const s = document.querySelector('.sidebar-nav a[data-nav="roadmap"]'); s.closest("details").open = true; s.click(); });
   await page.waitForSelector('[data-section="roadmap"]:not([hidden])');
   check((await page.$$eval("#roadmap-list .roadmap-row", (els) => els.length)) >= 10, "the roadmap lists what was built and what is next");
 
