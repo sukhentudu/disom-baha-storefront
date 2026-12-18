@@ -47,7 +47,21 @@
     if (!fam) { tabs.hidden = true; tabs.innerHTML = ""; return; }
     tabs.innerHTML = fam.members.map((m) => `<a href="#${m}" data-tab="${m}"${m === name ? ' aria-current="page"' : ""}><span>${esc(labelOf(m))}</span> <span class="fam-badge" hidden></span></a>`).join("");
     tabs.hidden = false;
+    paintBadges();
   }
+
+  // Badges: a family link shows the total of its members' badges, each tab its
+  // own. They follow the member links' .nav-badge (set by refreshBadges and
+  // others), so the group badge, which sums .nav-badge, counts nothing twice.
+  const badgeOf = (name) => memberLink(name)?.querySelector(".nav-badge") || null;
+  const countOf = (name) => { const b = badgeOf(name); return b && !b.hidden ? Number(b.textContent) || 0 : 0; };
+  const show = (node, n) => { if (!node) return; node.textContent = n || ""; node.hidden = !n; };
+  function paintBadges() {
+    FAMILIES.forEach((fam) => show($(`.fam-link[data-family="${fam.key}"] .fam-badge`, menu), fam.members.reduce((sum, m) => sum + countOf(m), 0)));
+    $$("a[data-tab]", tabs).forEach((tab) => show($(".fam-badge", tab), countOf(tab.dataset.tab)));
+  }
+  const watch = new MutationObserver(paintBadges);
+  FAMILIES.flatMap((f) => f.members).forEach((m) => { const b = badgeOf(m); if (b) watch.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden"] }); });
 
   const shell = window.updateShell;
   window.updateShell = (name) => { shell(name); sync(name); };

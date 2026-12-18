@@ -44,6 +44,19 @@ function check(cond, what) {
   check(["Categories & Collections", "Stock", "Inbox", "Email & Campaigns", "Homepage", "Publishing", "SEO", "Sales Reports", "Users & Security", "Integrations"].every((l) => visible.includes(l)), "new family links are in the menu");
   check(!visible.includes("Drafts") && !visible.includes("Sitemap") && !visible.includes("Live Chat"), "member links are hidden");
 
+  // ─── Badges ──────────────────────────────────────────────────────────────
+  await page.waitForFunction(() => document.querySelector("#badge-messages")?.textContent === "2");
+  check(await page.textContent('a.fam-link[data-family="inbox"] .fam-badge') === "3" && await page.isVisible('a.fam-link[data-family="inbox"] .fam-badge'), "Inbox link shows 2 messages + 1 chat = 3");
+  await hash("#messages");
+  check(await page.textContent('#screen-tabs a[data-tab="messages"] .fam-badge') === "2" && await page.textContent('#screen-tabs a[data-tab="chat"] .fam-badge') === "1" && await page.isHidden('#screen-tabs a[data-tab="inquiries"] .fam-badge'), "tabs show their own counts");
+  await page.evaluate(() => { document.querySelector('details[data-grp="customers"]').open = false; document.querySelector('details[data-grp="customers"]').dispatchEvent(new Event("toggle")); });
+  await page.evaluate(() => refreshBadges());
+  check(await page.textContent('details[data-grp="customers"] .grp-badge') === "3", "group badge does not count the family twice");
+  await page.evaluate(() => { const b = document.querySelector("#badge-chat"); b.textContent = ""; b.hidden = true; });
+  await page.waitForTimeout(50);
+  check(await page.textContent('a.fam-link[data-family="inbox"] .fam-badge') === "2" && await page.isHidden('#screen-tabs a[data-tab="chat"] .fam-badge'), "family and tab badges follow a later change");
+  await page.evaluate(() => document.querySelectorAll(".sidebar-nav:not(.simple-nav) details.nav-grp").forEach((d) => { d.open = true; }));
+
   // ─── Old addresses, tabs, breadcrumbs ────────────────────────────────────
   await hash("#drafts");
   check(await page.isVisible('[data-section="drafts"]') && await page.$eval('a.fam-link[data-family="publishing"]', (a) => a.classList.contains("is-active")), "#drafts: Drafts screen, Publishing highlighted");
