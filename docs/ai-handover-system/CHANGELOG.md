@@ -2,6 +2,22 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-17
+
+### Admin: no more blocked-script error in the console
+- Pages, SEO checks and the Visual Editor read storefront pages with `DOMParser` for their default text. Chrome checked the font link's `onload="this.media='all'"` against the admin's stricter CSP and logged "Executing inline event handler violates … script-src", which failed `admin-shell`, `website-builder`, `site-globals` and `visual-editor`. New `parseStorePage()` in `admin/admin.js` strips inline `on…=` attributes before parsing. The CSP is unchanged. All 33 browser tests pass.
+
+### Orders and Customers load 50 at a time
+- `admin/admin.js`: the Orders and Customers screens fetch one page of 50 (`range` + `count: "exact"`) with status, payment and search filters applied in the database (`.or(... ilike ...)`, phone digits from 4 digits up), instead of loading up to 2,000 orders / 5,000 customers and filtering in the browser. Previous / Next under each table; search waits 300 ms after typing. CSV export still gets every matching row (up to 5,000). Orders beyond the 2,000th now show. Returns, Payments and printing look orders up through `knownOrder()`. Search now matches one column at a time (a name or a city, not "name city" together).
+- Review fixes: Returns always reads current orders; a page left empty by a delete moves back to the last page with rows; Previous / Next change the page only once it has loaded; printing follows the table order and drops deleted orders; old addresses such as `#orders-pending` highlight their screen's menu link; the fake's `or` throws on operators it does not model.
+- `tests/browser/fake-supabase.js` models `range`, simple `or` filters and the total count before limit; new `tests/browser/admin-paging.test.js`.
+
+### Admin menu: 8 groups instead of 13 (step 2 of the menu cleanup)
+- Sidebar groups are now Orders, Products, Customers & Support, Marketing, Website, Content & SEO, Reports, Settings. Customer Support joined Customers; Publish Manager joined Website; SEO joined Content; Users & Permissions and Integrations & API joined Settings. No screen, link or address changed.
+
+### Admin menu: fewer duplicate links (step 1 of the menu cleanup)
+- Sidebar goes from 83 to 73 links. Removed the four "Soon" placeholders (API Keys, Shipping Integrations, Roles & Permissions, Currency & Tax; they stay on the Platform Roadmap), the four order-status shortcuts (Pending / Processing / Shipped / Delivered: use the status filter on All Orders) and Support Tickets / Contact Form Submissions (same screens as Customer Inquiries / Messages). Old addresses such as `#orders-pending` and `#support-tickets` still work. Tests updated; `admin-shell` and `website-builder` already failed before this change on an inline event handler blocked by the CSP.
+
 ## 2026-12-11
 
 ### Shopping animations, round 2

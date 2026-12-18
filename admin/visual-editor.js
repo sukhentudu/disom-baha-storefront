@@ -70,7 +70,7 @@
   async function loadDefaults(path) {
     try {
       const html = await fetch(new URL(`../${path}`, location.href), { cache: "no-store" }).then((r) => r.text());
-      const doc = new DOMParser().parseFromString(html, "text/html");
+      const doc = parseStorePage(html);
       doc.querySelectorAll("[data-c]").forEach((el) => { ve.defaults[`c:${el.dataset.c}`] ??= elementToMarkup(el); });
       doc.querySelectorAll("[data-c-src]").forEach((el) => { ve.defaults[`src:${el.dataset.cSrc}`] ??= el.getAttribute("src") || ""; });
       doc.querySelectorAll("[data-c-href]").forEach((el) => { ve.defaults[`href:${el.dataset.cHref}`] ??= el.getAttribute("href") || ""; });

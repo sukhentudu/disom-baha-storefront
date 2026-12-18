@@ -56,9 +56,11 @@
       } else {
         data = all.filter(match).map((r) => ({ ...r }));
         q.order.forEach(([col, asc]) => data.sort((a, b) => (a[col] > b[col] ? 1 : a[col] < b[col] ? -1 : 0) * (asc ? 1 : -1)));
-        if (q.limit != null) data = data.slice(0, q.limit);
       }
-      const count = data.length;
+      // Like PostgREST, count is every matching row, before limit / range.
+      const count = data ? data.length : 0;
+      if (q.mode === "select" && q.range) data = data.slice(q.range[0], q.range[1] + 1);
+      if (q.mode === "select" && q.limit != null) data = data.slice(0, q.limit);
       if (q.head) data = null;
       if (q.single) data = data && data.length ? data[0] : null;
       if (q.mode !== "select" && !q.returning && !q.single) data = null;
@@ -81,6 +83,19 @@
           case "ilike": return (c, v) => { const re = new RegExp(`^${String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*")}$`, "i"); q.filters.push((r) => re.test(String(r[c] ?? ""))); return builder; };
           case "order": return (c, o) => { q.order.push([c, o?.ascending !== false]); return builder; };
           case "limit": return (n) => { q.limit = n; return builder; };
+          case "range": return (from, to) => { q.range = [from, to]; return builder; };
+          // "or" with plain col.ilike.x / col.eq.x parts; nested and(...) is not modelled (matches everything);
+          // any other operator throws, so a test can't pass on a filter that does nothing.
+          case "or": return (text) => {
+            if (/\band\(/.test(text)) return builder;
+            const like = (v) => new RegExp(`^${String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*")}$`, "i");
+            // Split on commas like PostgREST (the admin strips commas from search text).
+            const parts = text.split(",").map((p) => { const [col, op, ...rest] = p.split("."); return { col, op, val: rest.join(".") }; });
+            const bad = parts.find(({ op }) => op !== "ilike" && op !== "eq");
+            if (bad) throw new Error(`fake-supabase: "or" does not model "${bad.col}.${bad.op}" (only ilike and eq)`);
+            q.filters.push((r) => parts.some(({ col, op, val }) => (op === "ilike" ? like(val).test(String(r[col] ?? "")) : String(r[col]) === val)));
+            return builder;
+          };
           case "single": case "maybeSingle": return () => { q.single = true; return builder; };
           default: return () => builder; // filters the fake does not model (or, not, …) match everything
         }
