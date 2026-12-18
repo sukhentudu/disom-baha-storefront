@@ -1,7 +1,7 @@
 # Free offline website admin app: design (version 1)
 
 Date: 2026-12-18
-Status: draft for the owner's approval
+Status: approved by the owner on 2026-12-18
 Working name: "the app" (the owner will choose the real name)
 
 ## Intent and why
