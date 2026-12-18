@@ -87,7 +87,7 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-w
 .sidebar-nav a { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: 6px; color: var(--ink-soft); font-weight: 500; text-decoration: none; }
 .sidebar-nav a:hover { background: var(--sage-light); color: var(--ink); }
 .sidebar-nav a.is-active { background: var(--accent); color: var(--accent-text); }
-.nav-badge { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--terracotta); color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
+.nav-badge, .fam-badge { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--terracotta); color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding: 0 6px; font-size: 12px; color: var(--muted); word-break: break-all; }
 .content { padding: 28px clamp(16px, 3vw, 40px) 60px; min-width: 0; outline: none; }
 .panel { display: flex; flex-direction: column; gap: 18px; max-width: 1200px; }
@@ -496,7 +496,7 @@ body { background: var(--color-cream-50); font-family: var(--font-body); color: 
 .nav-soon .icon { color: #8aa386 !important; }
 .soon-chip { display: inline-block; padding: 2px 8px; border-radius: var(--radius-pill); background: #ffffff14; color: #b5c9b0; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
 .panel .soon-chip, .qa .soon-chip { background: var(--color-cream-100); color: var(--color-ink-600); }
-.nav-badge, .grp-badge { min-width: 20px; padding: 1px 7px; border-radius: var(--radius-pill); background: #e1795a; color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
+.nav-badge, .grp-badge, .fam-badge { min-width: 20px; padding: 1px 7px; border-radius: var(--radius-pill); background: #e1795a; color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
 .sidebar-foot { position: relative; z-index: 1; margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); padding: 0 6px; color: #9fb39b; font-size: 12px; word-break: break-all; }
 .btn-live { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 10px 12px; border-radius: var(--radius-md); background: #ffffff12; border: 1px solid #ffffff22; color: #fff; font-weight: 600; text-decoration: none; }
 .btn-live:hover { background: #ffffff1e; }
@@ -1279,3 +1279,14 @@ button.bw-ai-card:hover { border-color: var(--color-forest-600); }
 /* Staff roles: hide owner-only controls (the database refuses them anyway). */
 .role-packer #order-delete, .role-support #order-delete, .role-support #order-form .modal-foot button[type=submit], .role-support .wa-updates { display: none; }
 .role-packer .simple-mode-toggle, .role-support .simple-mode-toggle, .role-packer [data-mode], .role-support [data-mode] { display: none; }
+
+/* ─── Menu families (step 3 of the menu cleanup) ─────────────────────────
+   One menu link per family; the tab strip under the top bar reaches the
+   family's other screens (admin/menu-families.js). No tabs in Simple mode. */
+.sidebar-nav a.fam-member { display: none; }
+.sidebar-nav a.fam-link { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.screen-tabs { display: flex; flex-wrap: nowrap; gap: 2px; width: max-content; max-width: 100%; margin: 0 0 var(--space-4); padding: 2px; overflow-x: auto; border-radius: var(--radius-sm); background: var(--color-cream-100); scrollbar-width: thin; }
+.screen-tabs[hidden], .is-simple .screen-tabs { display: none; }
+.screen-tabs a { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-3); border-radius: 6px; color: var(--color-ink-600); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.screen-tabs a:hover { color: var(--color-forest-700); }
+.screen-tabs a[aria-current="page"] { background: var(--color-white); color: var(--color-forest-700); box-shadow: var(--shadow-card); }

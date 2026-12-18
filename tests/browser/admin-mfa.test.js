@@ -62,8 +62,10 @@ const visible = (page, selector) => page.locator(selector).isVisible();
   check(!(await visible(page, "#mfa-view")), "without two-step login the admin goes straight in");
 
   // Security & Profile screen.
-  await page.click('details.nav-grp:has(a[data-nav="security"]) > summary');
-  await page.click('a[data-nav="security"]');
+  // Settings → Users & Security → Security tab (menu families, step 3).
+  await page.click('details.nav-grp:has(a[data-family="users"]) > summary');
+  await page.click('a.fam-link[data-family="users"]');
+  await page.click('#screen-tabs a[data-tab="security"]');
   await page.waitForSelector('[data-section="security"]:not([hidden])');
   await page.waitForFunction(() => document.querySelector("#mfa-badge").textContent.trim() === "Off");
   check(await visible(page, "#mfa-start"), "security screen shows two-step login as off with a set-up button");

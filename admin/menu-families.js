@@ -1,0 +1,58 @@
+// Menu families (step 3 of the menu cleanup). The full menu shows one link
+// per family of related screens; a tab strip at the top of the screen reaches
+// the others. Every screen keeps its own address and menu link (hidden with
+// .fam-member, because the breadcrumb, admin search, badges and staff roles
+// read those links). Simple mode shows no tabs.
+(() => {
+  const FAMILIES = [
+    { key: "catalogue", label: "Categories & Collections", members: ["categories", "collections"] },
+    { key: "stock", label: "Stock", members: ["inventory", "adjustments", "variants"] },
+    { key: "customers", label: "All Customers", members: ["customers", "customer-groups", "customer-activity"] },
+    { key: "inbox", label: "Inbox", members: ["inquiries", "messages", "chat"] },
+    { key: "discounts", label: "Discounts & Coupons", members: ["coupons", "gift-cards", "referrals"] },
+    { key: "email", label: "Email & Campaigns", members: ["campaigns", "email-marketing", "newsletter"] },
+    { key: "homepage", label: "Homepage", members: ["home-sections", "slider", "featured"] },
+    { key: "publishing", label: "Publishing", members: ["publishing-status", "drafts", "scheduled-publishing", "rollback", "home-history"] },
+    { key: "blog", label: "Blog Posts", members: ["content", "blog-categories", "plant-care-guides"] },
+    { key: "seo", label: "SEO", members: ["seo", "meta-titles", "sitemap", "redirects", "structured-data", "search-console"] },
+    { key: "reports", label: "Sales Reports", members: ["sales-analytics", "revenue-reports", "product-performance", "customer-analytics", "conversion-reports", "inventory-reports"] },
+    { key: "settings", label: "General Settings", members: ["general-settings", "store-info", "notifications"] },
+    { key: "users", label: "Users & Security", members: ["team", "security", "login-history"] },
+    { key: "integrations", label: "Integrations", members: ["payment-gateways", "webhooks", "third-party-apps", "api"] }
+  ];
+  const menu = $(".sidebar-nav:not(.simple-nav)");
+  const memberLink = (name) => $(`a[data-nav="${name}"]`, menu);
+  const labelOf = (name) => $(".nav-label", memberLink(name))?.textContent.trim() || name;
+  const familyOf = (name) => FAMILIES.find((f) => f.members.includes(name)) || null;
+  let current = "dashboard";
+
+  FAMILIES.forEach((fam) => {
+    const links = fam.members.map(memberLink).filter(Boolean);
+    if (!links.length) return;
+    links[0].insertAdjacentHTML("beforebegin", `<a href="#${fam.members[0]}" class="fam-link" data-family="${fam.key}"><span class="nav-label">${esc(fam.label)}</span> <span class="fam-badge" hidden></span></a>`);
+    links.forEach((link) => link.classList.add("fam-member"));
+  });
+
+  const tabs = document.createElement("nav");
+  tabs.className = "screen-tabs";
+  tabs.id = "screen-tabs";
+  tabs.setAttribute("aria-label", "Related screens");
+  tabs.hidden = true;
+  $("#content > .topbar").after(tabs);
+
+  function sync(name) {
+    current = name;
+    const fam = familyOf(name);
+    $$(".fam-link", menu).forEach((a) => a.classList.toggle("is-active", a.dataset.family === fam?.key));
+    if (!fam) { tabs.hidden = true; tabs.innerHTML = ""; return; }
+    tabs.innerHTML = fam.members.map((m) => `<a href="#${m}" data-tab="${m}"${m === name ? ' aria-current="page"' : ""}><span>${esc(labelOf(m))}</span> <span class="fam-badge" hidden></span></a>`).join("");
+    tabs.hidden = false;
+  }
+
+  const shell = window.updateShell;
+  window.updateShell = (name) => { shell(name); sync(name); };
+  // Simple ↔ All tools: the CSS hides the strip in Simple mode; keep it current.
+  document.addEventListener("click", (event) => { if (event.target.closest("[data-mode]")) setTimeout(() => sync(current), 0); });
+
+  window.menuFamilies = { FAMILIES, familyOf, sync, applyRole: () => {} };
+})();
