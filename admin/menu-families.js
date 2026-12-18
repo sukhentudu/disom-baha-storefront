@@ -45,10 +45,14 @@
 
   function sync(name) {
     current = name;
-    const fam = familyOf(name);
+    // An old alias address with no menu link of its own (#support-tickets →
+    // inquiries) belongs to its screen's family. The address itself wins
+    // first: General Settings is an alias of Blog Posts' screen.
+    const key = familyOf(name) ? name : (!memberLink(name) && VIEW_ALIASES[name]?.section) || name;
+    const fam = familyOf(key);
     $$(".fam-link", menu).forEach((a) => a.classList.toggle("is-active", a.dataset.family === fam?.key));
     if (!fam) { tabs.hidden = true; tabs.innerHTML = ""; return; }
-    tabs.innerHTML = fam.members.map((m) => `<a href="#${m}" data-tab="${m}"${m === name ? ' aria-current="page"' : ""}${allowed(m) ? "" : " hidden"}><span>${esc(labelOf(m))}</span> <span class="fam-badge" hidden></span></a>`).join("");
+    tabs.innerHTML = fam.members.map((m) => `<a href="#${m}" data-tab="${m}"${m === key ? ' aria-current="page"' : ""}${allowed(m) ? "" : " hidden"}><span>${esc(labelOf(m))}</span> <span class="fam-badge" hidden></span></a>`).join("");
     tabs.hidden = false;
     paintBadges();
   }

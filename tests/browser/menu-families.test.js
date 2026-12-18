@@ -70,6 +70,18 @@ function check(cond, what) {
   await page.waitForTimeout(150);
   check(await page.evaluate(() => location.hash) === "#seo" && await page.$$eval("#screen-tabs a", (t) => t.length) === 6, "the SEO link opens SEO Overview with 6 tabs");
 
+  // Old alias addresses with no menu link of their own
+  for (const [h, tab] of [["#support-tickets", "inquiries"], ["#contact-submissions", "messages"]]) {
+    await hash(h);
+    check(await page.$eval('a.fam-link[data-family="inbox"]', (a) => a.classList.contains("is-active")) && await page.getAttribute(`#screen-tabs a[data-tab="${tab}"]`, "aria-current") === "page", `${h}: Inbox highlighted, ${tab} tab current`);
+  }
+
+  // Admin search finds the family labels shown in the menu
+  await page.fill("#global-search", "Inbox");
+  await page.waitForTimeout(400);
+  check(await page.$$eval("#global-results a", (as) => as.some((a) => a.textContent.includes("Inbox") && a.getAttribute("href") === "#inquiries")), "admin search finds Inbox");
+  await page.fill("#global-search", "");
+
   // Same screen, two families
   await hash("#general-settings");
   check(await page.$eval('a.fam-link[data-family="settings"]', (a) => a.classList.contains("is-active")) && await page.$$eval("#screen-tabs a", (t) => t.length) === 3, "#general-settings: Settings family, 3 tabs");
@@ -89,6 +101,18 @@ function check(cond, what) {
   check(await page.isHidden("#screen-tabs"), "Simple mode shows no tab strip");
   await page.click('.simple-nav .mode-switch[data-mode="all"]');
   check(await page.isVisible("#screen-tabs"), "back in All tools the strip is there");
+
+  // Dark appearance: the current tab stays readable (contrast at least 4.5:1)
+  await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+  await page.waitForTimeout(500);
+  const ratio = await page.$eval('#screen-tabs a[aria-current="page"]', (a) => {
+    const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const s = getComputedStyle(a); const [l1, l2] = [lum(rgb(s.color)), lum(rgb(s.backgroundColor))].sort((x, y) => y - x);
+    return (l1 + 0.05) / (l2 + 0.05);
+  });
+  check(ratio >= 4.5, `dark mode: current tab text is readable (contrast ${ratio.toFixed(1)}:1)`);
+  await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
 
   // Phone width
   await page.setViewportSize({ width: 390, height: 844 });
