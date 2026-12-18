@@ -36,6 +36,8 @@ async function signIn(browser, role, errors) {
   await page.click("#login-form button[type=submit]");
   return page;
 }
+const visibleFamilies = (page) => page.$$eval("a.fam-link", (as) => as.filter((a) => !a.hidden).map((a) => [a.dataset.family, a.getAttribute("href")]));
+const visibleTabs = (page) => page.$$eval("#screen-tabs a", (t) => t.filter((x) => !x.hidden).map((x) => x.dataset.tab).join());
 const visibleNav = (page) => page.$$eval(".sidebar-nav:not(.simple-nav) [data-nav]", (l) => l.filter((a) => !a.hidden && a.offsetParent !== null || (!a.hidden && a.closest("details") && !a.closest("details").hidden)).map((a) => a.dataset.nav));
 
 (async () => {
@@ -48,6 +50,13 @@ const visibleNav = (page) => page.$$eval(".sidebar-nav:not(.simple-nav) [data-na
   check(await packer.evaluate(() => document.body.classList.contains("role-packer")), "a packer lands on Orders");
   const pNav = await visibleNav(packer);
   check(pNav.includes("orders") && pNav.includes("inventory") && !pNav.includes("products") && !pNav.includes("team") && !pNav.includes("messages"), "a packer's menu shows only orders and stock");
+  check(JSON.stringify(await visibleFamilies(packer)) === JSON.stringify([["stock", "#inventory"], ["users", "#security"]]), "packer: Stock → Inventory and Users & Security → Security only");
+  await packer.evaluate(() => { location.hash = "#security"; });
+  await packer.waitForSelector('[data-section="security"]:not([hidden])');
+  check(await visibleTabs(packer) === "security", "packer: only the Security tab");
+  await packer.evaluate(() => { location.hash = "#inventory"; });
+  await packer.waitForSelector('[data-section="inventory"]:not([hidden])');
+  check(await visibleTabs(packer) === "inventory", "packer: only the Inventory tab under Stock");
   await packer.evaluate(() => { location.hash = "#team"; });
   await packer.waitForFunction(() => location.hash === "#orders");
   check(true, "a packer cannot open owner screens");
@@ -60,12 +69,17 @@ const visibleNav = (page) => page.$$eval(".sidebar-nav:not(.simple-nav) [data-na
   const sNav = await visibleNav(support);
   check(sNav.includes("messages") && sNav.includes("chat") && sNav.includes("reviews") && !sNav.includes("inventory") && !sNav.includes("products"), "support sees messages, chat, reviews and orders only");
 
+  check(JSON.stringify(await visibleFamilies(support)) === JSON.stringify([["inbox", "#messages"], ["users", "#security"]]), "support: Inbox → Messages and Users & Security → Security only");
+  check(await visibleTabs(support) === "messages,chat", "support: Inbox tabs are Messages and Live Chat (no Customer Inquiries)");
+
   const nobody = await signIn(browser, null, errors);
   await nobody.waitForSelector("#denied-view:not([hidden])");
   check(true, "an account with no role is turned away");
 
   const owner = await signIn(browser, "owner", errors);
   await owner.waitForSelector("#app-view:not([hidden])");
+  const oFam = await visibleFamilies(owner);
+  check(oFam.length === 14 && JSON.stringify(oFam.find((f) => f[0] === "inbox")) === JSON.stringify(["inbox", "#inquiries"]), "owner: all 14 family links, Inbox opens Customer Inquiries");
   await owner.evaluate(() => { location.hash = "#team"; });
   await owner.waitForSelector("#staff-add");
   await owner.fill("#staff-add [name=email]", "packer@example.com");

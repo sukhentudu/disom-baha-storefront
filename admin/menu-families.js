@@ -25,6 +25,9 @@
   const labelOf = (name) => $(".nav-label", memberLink(name))?.textContent.trim() || name;
   const familyOf = (name) => FAMILIES.find((f) => f.members.includes(name)) || null;
   let current = "dashboard";
+  // Staff roles (staff-roles.js): null for owners, else the screens allowed.
+  let allowedList = null;
+  const allowed = (m) => !allowedList || allowedList.includes(m) || allowedList.includes(VIEW_ALIASES[m]?.section);
 
   FAMILIES.forEach((fam) => {
     const links = fam.members.map(memberLink).filter(Boolean);
@@ -45,7 +48,7 @@
     const fam = familyOf(name);
     $$(".fam-link", menu).forEach((a) => a.classList.toggle("is-active", a.dataset.family === fam?.key));
     if (!fam) { tabs.hidden = true; tabs.innerHTML = ""; return; }
-    tabs.innerHTML = fam.members.map((m) => `<a href="#${m}" data-tab="${m}"${m === name ? ' aria-current="page"' : ""}><span>${esc(labelOf(m))}</span> <span class="fam-badge" hidden></span></a>`).join("");
+    tabs.innerHTML = fam.members.map((m) => `<a href="#${m}" data-tab="${m}"${m === name ? ' aria-current="page"' : ""}${allowed(m) ? "" : " hidden"}><span>${esc(labelOf(m))}</span> <span class="fam-badge" hidden></span></a>`).join("");
     tabs.hidden = false;
     paintBadges();
   }
@@ -68,5 +71,19 @@
   // Simple ↔ All tools: the CSS hides the strip in Simple mode; keep it current.
   document.addEventListener("click", (event) => { if (event.target.closest("[data-mode]")) setTimeout(() => sync(current), 0); });
 
-  window.menuFamilies = { FAMILIES, familyOf, sync, applyRole: () => {} };
+  // A family link shows when its role may open any member, and opens the
+  // first one it may; tabs it may not open are hidden (in sync).
+  function applyRole(list) {
+    allowedList = list;
+    FAMILIES.forEach((fam) => {
+      const link = $(`.fam-link[data-family="${fam.key}"]`, menu);
+      const first = fam.members.find(allowed);
+      if (!link) return;
+      link.hidden = !first;
+      if (first) link.setAttribute("href", `#${first}`);
+    });
+    sync(current);
+  }
+
+  window.menuFamilies = { FAMILIES, familyOf, sync, applyRole };
 })();
