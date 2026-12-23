@@ -18,6 +18,15 @@
   try { sameSite = window.top.location.origin === window.location.origin; } catch { /* Another site. */ }
   if (!sameSite) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch { /* Stay hidden. */ } }
 })();
+// Page-to-page view transitions (styles.css: @view-transition). If a second
+// navigation replaces the first before it finishes (a visitor clicking twice,
+// the Website Builder canvas switching pages quickly), Chrome skips the
+// transition and rejects its `ready` promise ("Transition was skipped.
+// Navigation aborted"). That only means "no animation this time", so handle it
+// instead of leaving an uncaught error. Test: tests/browser/view-transitions.test.js.
+for (const type of ["pageswap", "pagereveal"]) {
+  window.addEventListener(type, (event) => { event.viewTransition?.ready.catch(() => { /* Skipped: no animation. */ }); });
+}
 (() => {
   const root = document.documentElement;
   // Keep the owner-editable parts (menus, footer, texts, images) out of sight

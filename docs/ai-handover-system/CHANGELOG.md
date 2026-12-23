@@ -2,6 +2,13 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-23
+
+### Builder test no longer flaky: skipped page transitions are handled
+- `tests/browser/builder-workspace.test.js` failed about 2 runs in 5 with the uncaught error "Transition was skipped. Navigation aborted". Cause: `styles.css` turns on page-to-page view transitions (`@view-transition { navigation: auto }`). When the builder canvas (`page.html` in `#builder-frame`) is sent to another page while its previous navigation is still finishing (new page, then the page switcher), Chrome skips the outgoing page's transition and rejects its `ready` promise, and nothing handled it. The same happens to a visitor who clicks two links quickly. The admin has no `startViewTransition` call of its own.
+- Fix: `shared/theme-mode.js` (in `<head>` on every page that loads `styles.css`) handles `event.viewTransition.ready` on `pageswap` and `pagereveal`. A skipped transition now means "no animation this time" with no error. The animation itself is unchanged.
+- New `tests/browser/view-transitions.test.js`: starts a second navigation from inside the outgoing page's `pageswap` event, which skips the transition every time; it failed before the fix and passes after. Without the fix, builder-workspace failed 5 of 18 runs under load; with it, 10 of 10 runs one at a time and 24 of 24 under load passed. All 35 browser tests pass.
+
 ## 2026-12-18
 
 ### Admin menu: 36 links, tabs for related screens (step 3 of the menu cleanup)
