@@ -900,10 +900,9 @@ body.drawer-open { overflow: hidden; }
 .chat-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px; gap: 8px; }
 .chat-intro { display: flex; flex-direction: column; gap: 14px; padding: 8px 2px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
 .chat-intro p { margin: 0; }
-.chat-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 44px; border: 1px solid var(--palette-blue-87); border-radius: 22px; background: var(--color-white); color: var(--palette-neutral-12); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.chat-google svg { width: 18px; height: 18px; }
-.chat-google:hover { background: var(--palette-neutral-97); }
-.chat-alt { font-size: 12px; color: var(--ink-soft); text-decoration: underline; }
+.chat-whatsapp { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 46px; border-radius: 23px; background: var(--palette-green-33); color: var(--color-on-primary); font-size: 14px; font-weight: 600; text-decoration: none; transition: background .2s; }
+.chat-whatsapp:hover { background: var(--palette-green-26); }
+.chat-whatsapp svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .chat-note { color: var(--ink-soft); font-size: 13px; }
 .chat-messages { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 2px; display: flex; flex-direction: column; gap: 8px; }
 .chat-empty { margin: auto 0; color: var(--ink-soft); font-size: 13px; text-align: center; line-height: 1.6; }

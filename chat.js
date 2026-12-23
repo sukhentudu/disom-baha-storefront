@@ -1,6 +1,8 @@
-// Disom Baha customer chat. Customers sign in with Google, then chat with the
-// shop; replies arrive live and by email. The database only lets each customer
-// read their own conversation (see supabase/schema.sql, "Customer chat").
+// Disom Baha customer chat. The chat box sends customers to WhatsApp ("Chat on
+// WhatsApp", the shop's number from Admin → Content). Google sign-in is not
+// used; a conversation from an earlier sign-in still opens here, with replies
+// live and by email. The database only lets each customer read their own
+// conversation (see supabase/schema.sql, "Customer chat").
 // Shown only when chat is switched on in the admin panel (Content).
 (() => {
   "use strict";
@@ -188,19 +190,17 @@
     if (!panel) return;
     const body = $(".chat-body", panel);
     const who = $(".chat-who", panel);
-    if (!db) { body.innerHTML = '<p class="chat-note">Loading…</p>'; return; }
-    if (!session) {
+    // Not signed in: the chat happens on WhatsApp (no Google sign-in).
+    if (!session && (db || !hasStoredSession())) {
       who.textContent = "We usually reply within a few hours";
       body.innerHTML = `
         <div class="chat-intro">
-          <p>Questions about plants, delivery or an order? Sign in with Google so we can reply and keep your conversation safe.</p>
-          <button class="chat-google" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6c1.9-5.6 7.2-9.7 13.6-9.7z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.4-.8-3-.8-4.8s.3-3.3.8-4.8l-7.8-6C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.4 0-11.7-4.1-13.6-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
-          <p class="chat-error" role="alert"></p>
-          <a class="chat-alt" href="${whatsappUrl()}" target="_blank" rel="noopener noreferrer">Prefer WhatsApp? Chat there instead ↗</a>
+          <p>Questions about plants, delivery or an order? Message us on WhatsApp and we'll reply there.</p>
+          <a class="chat-whatsapp" href="${whatsappUrl()}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8.4 8.4 0 0 1-12.5 7.3L4 20l1.2-3.3A8.4 8.4 0 1 1 20 11.5Z"/><path d="M9 8.5c.4 2.3 2.2 4.1 4.5 4.5l1-1 2 1c-.2 1.1-1.1 1.8-2.2 1.8-3.8-.1-7.4-3.7-7.5-7.5 0-1.1.7-2 1.8-2.2l1 2-1 1.4Z"/></svg>Chat on WhatsApp</a>
         </div>`;
-      $(".chat-google", body).addEventListener("click", signIn);
       return;
     }
+    if (!db) { body.innerHTML = '<p class="chat-note">Loading…</p>'; return; }
     const meta = session.user.user_metadata || {};
     who.textContent = `${meta.full_name || meta.name || ""}${meta.full_name || meta.name ? " · " : ""}${session.user.email || ""}`;
     body.innerHTML = `
@@ -253,7 +253,8 @@
     document.body.classList.add("chat-open");
     render();
     try {
-      if (!db) { await loadClient(); const { data } = await db.auth.getSession(); session = data.session; await refresh(); }
+      // The sign-in library is only needed for a conversation started before.
+      if (!db && hasStoredSession()) { await loadClient(); const { data } = await db.auth.getSession(); session = data.session; await refresh(); }
       else if (thread?.customer_unread) markRead();
     } catch (error) {
       $(".chat-body", panel).innerHTML = '<p class="chat-note"></p>';
@@ -261,7 +262,7 @@
       return;
     }
     startPolling();
-    (panel.querySelector("textarea, .chat-google") || panel).focus();
+    (panel.querySelector("textarea, .chat-whatsapp") || panel).focus();
   }
 
   function close() {
@@ -271,16 +272,6 @@
     document.body.classList.remove("chat-open");
     stopPolling();
     launcher.focus();
-  }
-
-  async function signIn() {
-    showError("");
-    const back = new URL(window.location.href);
-    back.hash = "";
-    back.searchParams.delete("code");
-    back.searchParams.set("chat", "open");
-    const { error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: back.href } });
-    if (error) showError(`Sign-in isn't available right now (${error.message}).`);
   }
 
   async function signOut() {

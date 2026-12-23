@@ -147,6 +147,8 @@ Refund from the Razorpay dashboard. The admin panel's **Open in Razorpay** link 
 
 ## 7. Customer chat with Google sign-in
 
+> **Now (23 Dec 2026):** the chat box sends customers to WhatsApp with a **Chat on WhatsApp** button (your number from Admin → Content → WhatsApp number), so none of the Google steps below are needed. Switch the chat box on or off in step 7.4. The steps below are kept in case you want in-site chat with Google sign-in later; that also needs a change to `chat.js`.
+
 The chat box (`chat.js`) adds a **Chat** button to every page. Customers sign in with their Google account, then chat with you. You answer in the admin panel under **Chat**: replies appear instantly in their chat box and are emailed to them from your Gmail. You get an email when a customer writes, at most one per conversation until you reply. Each customer can only ever see their own conversation, and you can close, block or delete a conversation.
 
 The chat box stays hidden until you switch it on (step 7.4).
