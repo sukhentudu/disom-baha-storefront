@@ -1,5 +1,6 @@
-// Disom Baha customer chat. The chat box sends customers to WhatsApp ("Chat on
-// WhatsApp", the shop's number from Admin → Content). Google sign-in is not
+// Disom Baha customer chat. Customers type a message in the chat box and Send
+// opens WhatsApp with it filled in (wa.me/<number>?text=…, the shop's number
+// from Admin → Content). Google sign-in is not
 // used; a conversation from an earlier sign-in still opens here, with replies
 // live and by email. The database only lets each customer read their own
 // conversation (see supabase/schema.sql, "Customer chat").
@@ -195,9 +196,25 @@
       who.textContent = "We usually reply within a few hours";
       body.innerHTML = `
         <div class="chat-intro">
-          <p>Questions about plants, delivery or an order? Message us on WhatsApp and we'll reply there.</p>
-          <a class="chat-whatsapp" href="${whatsappUrl()}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8.4 8.4 0 0 1-12.5 7.3L4 20l1.2-3.3A8.4 8.4 0 1 1 20 11.5Z"/><path d="M9 8.5c.4 2.3 2.2 4.1 4.5 4.5l1-1 2 1c-.2 1.1-1.1 1.8-2.2 1.8-3.8-.1-7.4-3.7-7.5-7.5 0-1.1.7-2 1.8-2.2l1 2-1 1.4Z"/></svg>Chat on WhatsApp</a>
-        </div>`;
+          <p>Questions about plants, delivery or an order? Type your message and tap send: it opens WhatsApp with your message ready, and we'll reply there.</p>
+        </div>
+        <form class="chat-form chat-wa-form">
+          <label class="sr-only" for="chat-wa-input">Your message</label>
+          <textarea id="chat-wa-input" name="message" rows="2" maxlength="1000" placeholder="Type your message…"></textarea>
+          <button class="chat-send" type="submit" aria-label="Send on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8.4 8.4 0 0 1-12.5 7.3L4 20l1.2-3.3A8.4 8.4 0 1 1 20 11.5Z"/><path d="M9 8.5c.4 2.3 2.2 4.1 4.5 4.5l1-1 2 1c-.2 1.1-1.1 1.8-2.2 1.8-3.8-.1-7.4-3.7-7.5-7.5 0-1.1.7-2 1.8-2.2l1 2-1 1.4Z"/></svg></button>
+        </form>
+        <p class="chat-wa-note">Sends on WhatsApp</p>`;
+      const form = $(".chat-wa-form", body);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const text = form.elements.message.value.trim();
+        if (!text) { form.elements.message.focus(); return; }
+        window.open(`${whatsappUrl()}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+        form.elements.message.value = "";
+      });
+      form.elements.message.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); form.requestSubmit(); }
+      });
       return;
     }
     if (!db) { body.innerHTML = '<p class="chat-note">Loading…</p>'; return; }
@@ -262,7 +279,7 @@
       return;
     }
     startPolling();
-    (panel.querySelector("textarea, .chat-whatsapp") || panel).focus();
+    (panel.querySelector("textarea") || panel).focus();
   }
 
   function close() {

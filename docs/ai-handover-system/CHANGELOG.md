@@ -5,7 +5,8 @@ This changelog records meaningful project and development-process changes. Add n
 ## 2026-12-23
 
 ### Chat box: WhatsApp instead of Google sign-in
-- "Continue with Google" led to Supabase's "Unsupported provider: provider is not enabled" page (Google sign-in and new sign-ups are off in Supabase Auth). The chat box's main button is now **Chat on WhatsApp** (wa.me with `whatsapp_number` from Admin → Content), in the floating WhatsApp button's green; the extra "Prefer WhatsApp?" link is gone.
+- Customers type their message in the chat box; Send (or Enter) opens WhatsApp to the shop's number with the message filled in (`wa.me/<number>?text=…`), and they confirm the send in WhatsApp. An empty message opens nothing.
+- "Continue with Google" led to Supabase's "Unsupported provider: provider is not enabled" page (Google sign-in and new sign-ups are off in Supabase Auth). The chat box now sends to WhatsApp (`whatsapp_number` from Admin → Content), with a send button in the floating WhatsApp button's green; the extra "Prefer WhatsApp?" link is gone.
 - `chat.js` no longer loads the Supabase sign-in library or calls Google; a conversation from an earlier sign-in (stored session) still opens as before. `signIn()` and the `.chat-google` / `.chat-alt` styles are removed.
 - New `tests/browser/chat-whatsapp.test.js` (desktop and phone; works with the sign-in library blocked). All 35 browser tests pass.
 

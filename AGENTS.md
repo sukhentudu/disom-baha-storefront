@@ -28,7 +28,7 @@ Disom Baha (https://disombaha.com) is an Indian online plant shop. The website i
 | `styles.css` | All storefront styles. **Every colour is a token** in `:root`: brand roles `--color-*` (text, bg, surface, primary, accent, border, …) and palette shades `--palette-*`. Never add a hard-coded colour outside `:root` (the token test fails); reuse a role, or add a palette token. |
 | `script.js` | Storefront logic: catalogue loading from Supabase, filters, cart, checkout (`place_order`), settings-driven text, breadcrumbs. |
 | `homepage.js` | Homepage hero carousel and section order (from `hero_slides` + `site_settings`). |
-| `chat.js` | Chat box: sends customers to WhatsApp ("Chat on WhatsApp"); Google sign-in is not used (it is off in Supabase Auth). A conversation from an earlier sign-in still opens. |
+| `chat.js` | Chat box: the customer types a message and Send opens WhatsApp with it filled in; Google sign-in is not used (it is off in Supabase Auth). A conversation from an earlier sign-in still opens. |
 | `catalog.js` | Demo catalogue used only when Supabase is not configured. |
 | `site-config.js` | Supabase URL + publishable key, site URL. |
 | `admin/index.html`, `admin/admin.js`, `admin/admin.css` | Admin panel: orders, products, customers, messages, chat, reviews, content, pages, SEO, analytics, uptime, team. |

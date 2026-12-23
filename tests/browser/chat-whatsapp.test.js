@@ -1,6 +1,6 @@
-// Chat box: customers are sent to WhatsApp (Google sign-in is not used). The
-// chat button opens a panel whose main action is "Chat on WhatsApp" with the
-// shop's number from Admin → Content settings.
+// Chat box: customers type a message and Send opens WhatsApp with it filled in
+// (wa.me/<shop number>?text=…). Google sign-in is not used. The number comes
+// from Admin → Content settings.
 //
 //   python3 -m http.server 8765 &        # from the repository root
 //   node tests/browser/chat-whatsapp.test.js http://localhost:8765
@@ -30,13 +30,25 @@ const settings = [{ key: "chat_enabled", value: "true" }, { key: "whatsapp_numbe
     await page.goto(`${base}/shop.html`, { waitUntil: "networkidle" });
     await page.waitForSelector(".chat-launcher");
     await page.click(".chat-launcher");
-    await page.waitForSelector(".chat-panel:not([hidden]) .chat-whatsapp");
+    await page.waitForSelector(".chat-panel:not([hidden]) .chat-wa-form");
 
     check(!(await page.$(".chat-panel .chat-google")) && !(await page.textContent(".chat-panel")).includes("Google"), `${label}: no Google sign-in in the chat box`);
-    const link = await page.$eval(".chat-whatsapp", (a) => ({ href: a.getAttribute("href"), target: a.target, rel: a.rel, text: a.textContent.trim() }));
-    check(link.href === "https://wa.me/919876543210" && link.target === "_blank" && link.rel.includes("noopener") && link.text === "Chat on WhatsApp", `${label}: "Chat on WhatsApp" opens wa.me with the shop's number in a new tab`);
-    check((await page.textContent(".chat-intro")).includes("WhatsApp") && !(await page.$(".chat-alt")), `${label}: the intro points to WhatsApp, no second WhatsApp link`);
-    check(await page.isVisible(".chat-whatsapp") && await page.evaluate(() => document.activeElement?.classList.contains("chat-whatsapp")), `${label}: the WhatsApp button is visible and focused`);
+    check(await page.evaluate(() => document.activeElement?.id === "chat-wa-input"), `${label}: the message box is focused when the chat opens`);
+    const opened = [];
+    await page.exposeFunction("__recordOpen", (url) => opened.push(url));
+    await page.evaluate(() => { window.open = (url) => { window.__recordOpen(url); return null; }; });
+    await page.click(".chat-wa-form .chat-send");
+    check(opened.length === 0, `${label}: an empty message does not open WhatsApp`);
+    await page.fill("#chat-wa-input", "Hi! Is the Snake Plant in stock? & price?");
+    await page.click(".chat-wa-form .chat-send");
+    await page.waitForTimeout(100);
+    check(opened[0] === "https://wa.me/919876543210?text=" + encodeURIComponent("Hi! Is the Snake Plant in stock? & price?"), `${label}: Send opens WhatsApp to the shop's number with the typed message`);
+    check(await page.inputValue("#chat-wa-input") === "", `${label}: the message box is cleared after sending`);
+    await page.fill("#chat-wa-input", "Second line");
+    await page.press("#chat-wa-input", "Enter");
+    await page.waitForTimeout(100);
+    check(opened[1]?.endsWith("?text=Second%20line"), `${label}: Enter sends too`);
+    check((await page.textContent(".chat-intro")).includes("WhatsApp"), `${label}: the box says the message is sent on WhatsApp`);
     check(authCalls.length === 0, `${label}: no sign-in request is made`);
     check(errors.length === 0, `${label}: no script errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
     await context.close();
