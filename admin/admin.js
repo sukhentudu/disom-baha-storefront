@@ -2007,7 +2007,8 @@ async function runGlobalSearch(term) {
   const box = $("#global-results");
   if (term.length < 2) { box.hidden = true; return; }
   const q = term.toLowerCase();
-  const menu = $$(".sidebar-nav a[data-nav]").filter((a) => a.textContent.toLowerCase().includes(q)).slice(0, 5)
+  // Menu links, plus the family links (menu-families.js) that group screens.
+  const menu = $$(".sidebar-nav a[data-nav], .sidebar-nav a.fam-link:not([hidden])").filter((a) => a.textContent.toLowerCase().includes(q)).slice(0, 5)
     .map((a) => `<a href="${a.getAttribute("href")}">${icon("chevron")}<span>${esc($(".nav-label", a).textContent)}</span><small>Admin page</small></a>`);
   const like = `%${term.replace(/[%_,()]/g, " ")}%`;
   const [prods, ords] = await Promise.all([

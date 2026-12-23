@@ -2,6 +2,17 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2026-12-18
+
+### Admin menu: 36 links, tabs for related screens (step 3 of the menu cleanup)
+- The full menu ("Show all tools") goes from 72 links to 36, in the same 8 groups. Related screens share one menu link and a tab strip under the top bar: Categories & Collections, Stock, All Customers, Inbox, Discounts & Coupons, Email & Campaigns, Homepage, Publishing, Blog Posts, SEO, Sales Reports, General Settings, Users & Security, Integrations.
+- New `admin/menu-families.js` holds the family table. Member links stay in the page with class `fam-member` (hidden by CSS) because the breadcrumb, admin search, badges and staff roles read them; every address (`#drafts`, `#sitemap`, `#orders-pending`, …) still opens its screen with the family link highlighted and its tab selected. It wraps `updateShell()` to draw the tabs.
+- Family links show the total of their screens' badges (Inbox = messages + chats), each tab its own; the group badge does not count them twice (`.fam-badge`, not `.nav-badge`).
+- Staff: `staff-roles.js` calls `menuFamilies.applyRole()`; a family link shows if the role may open any of its screens and opens the first allowed one, and tabs it may not open are hidden.
+- Simple mode is unchanged (no tab strip). No screen, address or database change.
+- New `tests/browser/menu-families.test.js`; `staff-roles.test.js` checks family links and tabs per role; `admin-mfa.test.js` reaches Security through Users & Security. All 34 browser tests pass.
+- Design and plan: `docs/superpowers/specs/2026-12-18-admin-menu-step3-design.md`, `docs/superpowers/plans/2026-12-18-admin-menu-step3.md`.
+
 ## 2026-12-17
 
 ### Admin: no more blocked-script error in the console

@@ -11,13 +11,15 @@
   function apply(role) {
     document.body.classList.remove("role-packer", "role-support");
     const list = allowed(role);
-    if (!list) return;
+    if (!list) { window.menuFamilies?.applyRole(null); return; }
     document.body.classList.add(`role-${role}`);
     const ok = (name) => list.includes(name) || list.includes(VIEW_ALIASES[name]?.section) || (name.startsWith("orders-") && list.includes("orders"));
     $$(".sidebar-nav a[href^='#'], .sidebar-nav [data-nav]").forEach((link) => {
       const name = link.dataset.nav || link.getAttribute("href").slice(1);
       link.hidden = !ok(name);
     });
+    // Family links (menu-families.js) show if any of their screens is allowed.
+    window.menuFamilies?.applyRole(list);
     $$(".sidebar-nav details.nav-grp").forEach((grp) => { grp.hidden = !$$("a", grp).some((a) => !a.hidden); });
   }
 
