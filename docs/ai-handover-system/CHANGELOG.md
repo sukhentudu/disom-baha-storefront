@@ -2,6 +2,12 @@
 
 This changelog records meaningful project and development-process changes. Add newest entries first. Do not invent historical entries from commit titles alone; link to the relevant pull request or commit where available.
 
+## 2027-01-01
+
+### Product photos: 14 main plant photos updated to studio woven-basket style (Batch 1)
+- Replaced 14 raw product photos under `assets/products/` (`aglaonema`, `aloe-vera`, `aparajita`, `areca-palm`, `bougainvillea`, `hibiscus`, `ixora`, `jade-plant`, `jasmine`, `mammillaria`, `marigold`, `orchid`, `rose`, `syngonium`) with realistic `900×900` WebP studio photographs matching the woven water-hyacinth basket and warm cream background aesthetic.
+- Remaining 14 main photos and 7-angle extra gallery sets per plant (`product_images`) are tracked for subsequent batches.
+
 ## 2026-12-23
 
 ### Chat box: WhatsApp instead of Google sign-in
