@@ -63,10 +63,13 @@ window.DISOM_BAHA_CONFIG = {
 };
 
 // Turns a Supabase storage photo address into the copy in assets/media/ when
-// there is one, else into the imageBaseUrl address (same bucket/path). Any
-// other address is returned unchanged.
+// there is one, else into the imageBaseUrl address (same bucket/path). Also
+// turns siteUrl/assets/ gallery addresses into relative paths so they work
+// locally as well as on GitHub Pages. Any other address is returned unchanged.
 window.disomImage = (url) => {
   const c = window.DISOM_BAHA_CONFIG, value = String(url || "").trim();
+  const site = String(c.siteUrl || "").trim().replace(/\/+$/, "");
+  if (site && value.startsWith(`${site}/assets/`)) return value.slice(site.length + 1);
   const from = `${String(c.supabaseUrl || "").trim().replace(/\/+$/, "")}/storage/v1/object/public/`;
   if (!c.supabaseUrl || !value.startsWith(from)) return value;
   const key = value.slice(from.length).split(/[?#]/)[0];
